@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.0.1">
+  <link rel="stylesheet" href="/static/css/style.css?v=2.1.0">
 </head>
 
 <body>
@@ -71,6 +71,13 @@
       </button>
     </div>
   </header>
+
+  <!-- Xatolik banneri -->
+  <div id="errorBanner" class="error-banner" style="display: none; position: fixed; top: 75px; left: 50%; transform: translateX(-50%); z-index: 9999; background: #ef4444; color: #ffffff; padding: 12px 20px; border-radius: 8px; box-shadow: 0 4px 16px rgba(0,0,0,0.5); font-size: 13px; font-weight: 500; align-items: center; gap: 10px; max-width: 90%;">
+    <i class="fa-solid fa-circle-exclamation"></i>
+    <span id="errorBannerText"></span>
+    <button type="button" onclick="document.getElementById('errorBanner').style.display='none'" style="background: none; border: none; color: #fff; cursor: pointer; margin-left: 12px; font-size: 14px;"><i class="fa-solid fa-xmark"></i></button>
+  </div>
 
   <!-- ==========================================================================
        Main Workspace: 2-Column Grid
@@ -257,6 +264,14 @@
           <div class="crop-rec-badge" id="recMethodBadge">Faziy-Kosinus</div>
         </div>
 
+        <!-- Yer turi: sug'oriladigan / lalmi (iqlim omillari shunga qarab hisoblanadi) -->
+        <div class="land-type-box" id="landTypeBox">
+          <span class="land-type-label">Yer turi:</span>
+          <button type="button" class="land-type-btn active" data-land-type="sugoriladigan" id="btnLandIrrigated">Sug'oriladigan</button>
+          <button type="button" class="land-type-btn" data-land-type="lalmi" id="btnLandRainfed">Lalmi</button>
+        </div>
+        <div class="climate-note" id="climateNote" style="display: none;"></div>
+
         <!-- Sho'rlanish va pH ogohlantirishlari -->
         <div class="salinity-warning" id="salinityWarningBox" style="display: none;">
           <i class="fa-solid fa-triangle-exclamation"></i>
@@ -268,7 +283,7 @@
           <div class="factor-chip"><span class="factor-lbl">O'rtacha pH:</span> <strong id="calcPhVal">-</strong></div>
           <div class="factor-chip"><span class="factor-lbl">Gumus:</span> <strong id="calcGumusVal">-</strong></div>
           <div class="factor-chip"><span class="factor-lbl">Tekstura:</span> <strong id="calcTextureVal">-</strong></div>
-          <div class="factor-chip"><span class="factor-lbl">Vaznlar:</span> <strong>pH 0.4 / Gumus 0.3 / Tek 0.3</strong></div>
+          <div class="factor-chip"><span class="factor-lbl">Vaznlar:</span> <strong id="calcWeightsVal">pH - / Gumus - / Tek -</strong></div>
         </div>
 
         <!-- Ekinlar ro'yxati -->
@@ -281,10 +296,18 @@
         <!-- Qo'shimcha ekinlarni ko'rsatish tugmasi -->
         <div class="crop-toggle-row">
           <button id="btnToggleAllCrops" class="btn-text" type="button">
-            <span id="btnToggleText">Barcha 10 ta ekinni ko'rish</span>
+            <span id="btnToggleText">Barcha ekinlarni ko'rish</span>
             <i class="fa-solid fa-chevron-down" id="btnToggleIcon"></i>
           </button>
         </div>
+      </div>
+
+      <!-- Ob-havo / iqlim (ERA5-Land, Copernicus) -->
+      <div class="weather-card" id="weatherCard">
+        <div class="weather-title"><i class="fa-solid fa-cloud-sun-rain"></i> Ob-havo va iqlim (ERA5-Land)</div>
+        <div id="weatherMessage" class="weather-message">Nuqta tanlanganda ob-havo ma'lumotlari yuklanadi.</div>
+        <div id="weatherTableWrap" class="weather-table-wrap" style="display: none;"></div>
+        <div id="weatherSource" class="weather-source"></div>
       </div>
 
       <!-- Tuproq Mexanik Tarkibi (Granulometrik / Tekstura) -->
@@ -344,6 +367,7 @@
           <div class="chart-container" style="height: 180px;">
             <canvas id="textureChart"></canvas>
           </div>
+          <div id="textureChartNote" style="font-size: 11px; color: var(--accent-amber); text-align: center; margin-top: 6px;"></div>
         </div>
       </div>
 
@@ -383,6 +407,9 @@
     <div style="font-size: 11px; color: var(--text-secondary);">
       SoilGrids v2.0 & O'zbekiston GIS bazasi
     </div>
+    <span id="loadingDelayedMsg" style="display: none; margin-top: 8px; font-size: 12px; color: #fbbf24; font-weight: 500;">
+      ISRIC serveri javobi kechikmoqda, iltimos kuting (1 daqiqagacha)...
+    </span>
   </div>
 
   <!-- Leaflet JS -->

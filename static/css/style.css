@@ -1032,6 +1032,151 @@ body {
   color: #67e8f9;
 }
 
+/* Yer turi tanlovi, iqlim xabari, ob-havo kartasi */
+.land-type-box {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+}
+
+.land-type-label {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-weight: 600;
+}
+
+.land-type-btn {
+  padding: 5px 12px;
+  background: rgba(255, 255, 255, 0.03);
+  border: 1px solid var(--border-color);
+  border-radius: 20px;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.land-type-btn:hover {
+  color: var(--text-primary);
+}
+
+.land-type-btn.active {
+  background: rgba(16, 185, 129, 0.18);
+  border-color: rgba(16, 185, 129, 0.45);
+  color: var(--accent-emerald);
+}
+
+.climate-note {
+  margin-bottom: 12px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(6, 182, 212, 0.08);
+  border: 1px solid rgba(6, 182, 212, 0.25);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.45;
+}
+
+.climate-note.warn {
+  background: rgba(245, 158, 11, 0.1);
+  border-color: rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+}
+
+.crop-climate-chips {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 3px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  color: var(--accent-cyan);
+}
+
+.weather-card {
+  padding: 14px;
+  border-radius: var(--radius-md, 12px);
+  background: var(--bg-card);
+  border: 1px solid var(--border-color);
+  font-size: 12px;
+}
+
+.weather-title {
+  font-weight: 700;
+  color: var(--text-primary);
+  margin-bottom: 8px;
+}
+
+.weather-title i {
+  color: var(--accent-cyan);
+  margin-right: 6px;
+}
+
+.weather-message {
+  color: var(--text-secondary);
+  line-height: 1.45;
+}
+
+.weather-message.warn {
+  color: var(--accent-amber);
+}
+
+.weather-table-wrap {
+  overflow-x: auto;
+}
+
+.weather-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 11.5px;
+}
+
+.weather-table th,
+.weather-table td {
+  padding: 5px 6px;
+  text-align: right;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.weather-table th:first-child,
+.weather-table td:first-child {
+  text-align: left;
+  color: var(--text-secondary);
+}
+
+.weather-table th {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.weather-table td {
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
+.weather-sub {
+  margin: 10px 0 4px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.weather-monthly th,
+.weather-monthly td {
+  padding: 4px 4px;
+  font-size: 10.5px;
+}
+
+.weather-source {
+  margin-top: 8px;
+  font-size: 10px;
+  line-height: 1.4;
+  color: var(--text-muted);
+}
+
 /* Responsive */
 @media (max-width: 1024px) {
   .main-container {

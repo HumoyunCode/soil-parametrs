@@ -3,17 +3,41 @@ SoilGrids API va Tuproq Parametrlari Xizmati
 PhD tadqiqotlari uchun O'zbekiston tuproq qatlamlari tahlili moduli
 """
 
-import math
-import hashlib
-from typing import Dict, Any, List, Optional
+import time
+import logging
+import threading
+from typing import Dict, Any, List, Optional, Tuple
 import requests
 import ekin_tavsiya
+
+logger = logging.getLogger("soilgrids")
+
+
+class SoilGridsUnavailable(Exception):
+    """ISRIC SoilGrids serveri bilan bog'lanishda xatolik yuz berganda chaqiriladi."""
+    def __init__(self, kind: str, message: str):
+        super().__init__(message)
+        self.kind = kind  # "timeout" | "rate_limit" | "server_error" | "bad_response"
+        self.message = message
+
+
+class NoSoilDataError(Exception):
+    """Berilgan koordinatada tuproq qatlamlari ma'lumotlari mavjud bo'lmaganda chaqiriladi."""
+    def __init__(self, message: str = "Bu nuqtada SoilGrids tuproq ma'lumoti yo'q (suv, shahar yoki toshloq yer bo'lishi mumkin). Boshqa nuqta tanlang."):
+        super().__init__(message)
+        self.message = message
+
 
 # Tuproq qatlamlari chuqurliklari
 DEPTHS = ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm"]
 
 # O'rganiladigan asosiy parametrlar
 PROPERTIES = ["phh2o", "soc", "clay", "sand", "silt", "nitrogen", "cec", "bdod"]
+
+# Server vaqt chegaralari (soniyalarda)
+SOILGRIDS_CONNECT_TIMEOUT = 5
+SOILGRIDS_READ_TIMEOUT = 90  # to'liq so'rov (40 qatlam) ISRIC'da ~25-45 s olishi mumkin
+CACHE_TTL_SECONDS = 3600.0  # 1 soat TTL (tuproq ma'lumotlari statik)
 
 # O'zbekiston viloyatlari va ma'lumot markazlari (Preset hududlar)
 UZBEKISTAN_REGIONS = [
@@ -33,189 +57,211 @@ UZBEKISTAN_REGIONS = [
     {"name": "Qoraqalpog'iston (Nukus)", "lat": 42.4602, "lon": 59.6166, "desc": "Amudaryo deltasi, sho'rlangan o'tloqi va taqirli tuproqlar"},
 ]
 
+USDA_TEXTURE_MAP: Dict[str, Dict[str, str]] = {
+    "clay": {
+        "usda": "Clay",
+        "uz": "Gilli tuproq",
+        "category": "Og'ir mexanik tarkibli",
+    },
+    "sandy clay": {
+        "usda": "Sandy clay",
+        "uz": "Qumli gilli tuproq",
+        "category": "Og'ir",
+    },
+    "silty clay": {
+        "usda": "Silty clay",
+        "uz": "Sozli gilli tuproq",
+        "category": "Og'ir sozli",
+    },
+    "sandy clay loam": {
+        "usda": "Sandy clay loam",
+        "uz": "Qumloq og'ir qumoq",
+        "category": "O'rta-og'ir qumloq",
+    },
+    "clay loam": {
+        "usda": "Clay loam",
+        "uz": "Og'ir qumoq",
+        "category": "Og'ir qumoq",
+    },
+    "silty clay loam": {
+        "usda": "Silty clay loam",
+        "uz": "Sozloq og'ir qumoq",
+        "category": "O'rta-og'ir sozloq",
+    },
+    "sand": {
+        "usda": "Sand",
+        "uz": "Qumli tuproq",
+        "category": "O'ta engil qum",
+    },
+    "loamy sand": {
+        "usda": "Loamy sand",
+        "uz": "Qumloq tuproq",
+        "category": "Engil qumloq",
+    },
+    "sandy loam": {
+        "usda": "Sandy loam",
+        "uz": "Engil qumoq",
+        "category": "Engil mexanik tarkibli",
+    },
+    "loam": {
+        "usda": "Loam",
+        "uz": "O'rta qumoq",
+        "category": "O'rta mexanik tarkibli (Optimal)",
+    },
+    "silt loam": {
+        "usda": "Silt loam",
+        "uz": "Sozli qumoq",
+        "category": "O'rta qumoq",
+    },
+    "silt": {
+        "usda": "Silt",
+        "uz": "Changli soz",
+        "category": "Changli engil",
+    },
+}
+
 
 def classify_texture(clay: float, sand: float, silt: float) -> Dict[str, str]:
-    """USDA va O'zbekiston agronomik tasnifi bo'yicha tuproq mexanik tarkibini aniqlaydi."""
-    # Normallashtirish
+    """USDA va O'zbekiston agronomik tasnifi bo'yicha tuproq mexanik tarkibini aniqlaydi.
+    
+    ekin_tavsiya.usda_sinf dan foydalanadi va alohida nomlar xaritasiga moslaydi.
+    """
     total = clay + sand + silt
     if total > 0:
-      c = (clay / total) * 100
-      s = (sand / total) * 100
-      si = (silt / total) * 100
+        c = (clay / total) * 100.0
+        s = (sand / total) * 100.0
+        si = (silt / total) * 100.0
     else:
-      c, s, si = clay, sand, silt
+        c, s, si = clay, sand, silt
 
-    if c >= 40:
-      if s <= 45 and si < 40:
-        return {
-            "usda": "Clay",
-            "uz": "Gilli tuproq",
-            "category": "Og'ir mexanik tarkibli",
-        }
-      elif s > 45:
-        return {
-            "usda": "Sandy clay",
-            "uz": "Qumli gilli tuproq",
-            "category": "Og'ir",
-        }
-      else:
-        return {
-            "usda": "Silty clay",
-            "uz": "Sozli gilli tuproq",
-            "category": "Og'ir sozli",
-        }
-    elif c >= 27:
-      if s >= 45:
-        return {
-            "usda": "Sandy clay loam",
-            "uz": "Qumloq og'ir qumoq",
-            "category": "O'rta-og'ir qumloq",
-        }
-      elif s <= 20:
-        return {
-            "usda": "Silty clay loam",
-            "uz": "Sozloq og'ir qumoq",
-            "category": "O'rta-og'ir sozloq",
-        }
-      else:
-        return {
-            "usda": "Clay loam",
-            "uz": "Og'ir qumoq",
-            "category": "Og'ir qumoq",
-        }
-    else:
-      if si >= 50 and c < 12:
-        return {
-            "usda": "Silt",
-            "uz": "Changli soz",
-            "category": "Changli engil",
-        }
-      elif si >= 50 and c >= 12:
-        return {
-            "usda": "Silt loam",
-            "uz": "Sozli qumoq",
-            "category": "O'rta qumoq",
-        }
-      elif s >= 70:
-        if c >= 10:
-          return {
-              "usda": "Sandy loam",
-              "uz": "Engil qumoq",
-              "category": "Engil mexanik tarkibli",
-          }
-        elif s >= 85:
-          return {
-              "usda": "Sand",
-              "uz": "Qumli tuproq",
-              "category": "O'ta engil qum",
-          }
-        else:
-          return {
-              "usda": "Loamy sand",
-              "uz": "Qumloq tuproq",
-              "category": "Engil qumloq",
-          }
-      elif s >= 43 and c <= 20:
-        return {
-            "usda": "Sandy loam",
-            "uz": "Qumoq (engil-o'rta)",
-            "category": "Engil-o'rta qumoq",
-        }
-      else:
-        return {
-            "usda": "Loam",
-            "uz": "O'rta qumoq",
-            "category": "O'rta mexanik tarkibli (Optimal)",
-        }
+    usda_raw = ekin_tavsiya.usda_sinf(qum=s, chang=si, gil=c)
+    usda_key = usda_raw.lower().strip()
+
+    if usda_key in USDA_TEXTURE_MAP:
+        return USDA_TEXTURE_MAP[usda_key].copy()
+
+    return {
+        "usda": usda_raw.capitalize(),
+        "uz": USDA_TEXTURE_MAP.get(usda_key, {}).get("uz", "O'rta qumoq"),
+        "category": "O'rta mexanik tarkibli",
+    }
 
 
 def interpret_soil_parameters(parsed_layers: Dict[str, Any]) -> Dict[str, Any]:
     """Agronomik xulosa va agromeliorativ baholashni ishlab chiqadi."""
-    # 0-5cm va 15-30cm qatlamlarini solishtiramiz
-    top = parsed_layers.get("0-5cm", {})
-    plow = parsed_layers.get("15-30cm", top)
+    top = parsed_layers.get("0-5cm", {}) if parsed_layers else {}
+    plow = parsed_layers.get("15-30cm", top) if parsed_layers else {}
 
-    ph_val = plow.get("phh2o", {}).get("value", 7.5)
-    som_val = top.get("gumus", {}).get("value", 1.2)  # Gumus %
-    n_val = top.get("nitrogen", {}).get("value", 1.0)
-    clay_val = top.get("clay", {}).get("value", 20.0)
-    sand_val = top.get("sand", {}).get("value", 40.0)
-    silt_val = top.get("silt", {}).get("value", 40.0)
+    # Jim sukutiy konstantalarsiz (silent defaults siz) qiymatlarni olish
+    ph_raw = plow.get("phh2o", {}).get("value") if isinstance(plow.get("phh2o"), dict) else None
+    som_raw = top.get("gumus", {}).get("value") if isinstance(top.get("gumus"), dict) else None
+    n_raw = top.get("nitrogen", {}).get("value") if isinstance(top.get("nitrogen"), dict) else None
+    clay_raw = top.get("clay", {}).get("value") if isinstance(top.get("clay"), dict) else None
+    sand_raw = top.get("sand", {}).get("value") if isinstance(top.get("sand"), dict) else None
+    silt_raw = top.get("silt", {}).get("value") if isinstance(top.get("silt"), dict) else None
 
     # pH bahosi
-    if ph_val < 6.5:
-      ph_grade = "Kuchsiz kislotali"
-      ph_status = "warning"
-      ph_advice = "Ohaklash talab etilishi mumkin (kam uchraydi)."
-    elif 6.5 <= ph_val <= 7.5:
-      ph_grade = "Neytral (Optimal)"
-      ph_status = "success"
-      ph_advice = "Ko'pgina qishloq xo'jaligi ekinlari uchun eng qulay muhit."
-    elif 7.5 < ph_val <= 8.2:
-      ph_grade = "Kuchsiz ishqoriy"
-      ph_status = "success"
-      ph_advice = (
-          "O'zbekiston sug'oriladigan bo'z tuproqlari uchun xos me'yoriy"
-          " ko'rsatkich."
-      )
-    elif 8.2 < ph_val <= 8.6:
-      ph_grade = "O'rtacha ishqoriy"
-      ph_status = "warning"
-      ph_advice = (
-          "Fosfor va mikroelementlar (Fe, Zn) o'zlashtirilishi pasayadi."
-          " Fiziologik nordon o'g'itlar tavsiya etiladi."
-      )
+    if ph_raw is None:
+        ph_val = None
+        ph_grade = "Ma'lumot yo'q"
+        ph_status = "unknown"
+        ph_advice = ""
     else:
-      ph_grade = "Kuchli ishqoriy (Sho'rxok/Taqirli)"
-      ph_status = "danger"
-      ph_advice = (
-          "Sho'r yuvish va gipslash talab etiladi. Sho'rga chidamli ekinlar"
-          " ekish lozim."
-      )
+        ph_val = round(float(ph_raw), 2)
+        if ph_val < 6.5:
+            ph_grade = "Kuchsiz kislotali"
+            ph_status = "warning"
+            ph_advice = "Ohaklash talab etilishi mumkin (kam uchraydi)."
+        elif 6.5 <= ph_val <= 7.5:
+            ph_grade = "Neytral (Optimal)"
+            ph_status = "success"
+            ph_advice = "Ko'pgina qishloq xo'jaligi ekinlari uchun eng qulay muhit."
+        elif 7.5 < ph_val <= 8.2:
+            ph_grade = "Kuchsiz ishqoriy"
+            ph_status = "success"
+            ph_advice = (
+                "O'zbekiston sug'oriladigan bo'z tuproqlari uchun xos me'yoriy"
+                " ko'rsatkich."
+            )
+        elif 8.2 < ph_val <= 8.6:
+            ph_grade = "O'rtacha ishqoriy"
+            ph_status = "warning"
+            ph_advice = (
+                "Fosfor va mikroelementlar (Fe, Zn) o'zlashtirilishi pasayadi."
+                " Fiziologik nordon o'g'itlar tavsiya etiladi."
+            )
+        else:
+            ph_grade = "Kuchli ishqoriy (Sho'rxok/Taqirli)"
+            ph_status = "danger"
+            ph_advice = (
+                "Sho'r yuvish va gipslash talab etiladi. Sho'rga chidamli ekinlar"
+                " ekish lozim."
+            )
 
     # Gumus bahosi
-    if som_val < 0.8:
-      som_grade = "Juda kam ta'minlangan"
-      som_status = "danger"
-      som_advice = (
-          "Gektariga 20-25 tonna go'ng yoki kompost solish va siderat ekinlar"
-          " ekish zarur."
-      )
-    elif 0.8 <= som_val < 1.2:
-      som_grade = "Kam ta'minlangan"
-      som_status = "warning"
-      som_advice = (
-          "Gumus zaxirasini oshirish uchun organik o'g'itlar va almashlab"
-          " ekishni yo'lga qo'yish lozim."
-      )
-    elif 1.2 <= som_val < 1.8:
-      som_grade = "O'rtacha ta'minlangan"
-      som_status = "success"
-      som_advice = (
-          "Me'yordagi agrotexnik tadbirlar bilan hosildorlikni barqaror saqlash"
-          " mumkin."
-      )
+    if som_raw is None:
+        som_val = None
+        som_grade = "Ma'lumot yo'q"
+        som_status = "unknown"
+        som_advice = ""
     else:
-      som_grade = "Yuqori ta'minlangan"
-      som_status = "success"
-      som_advice = (
-          "Tuproq biologik faolligi va unumdorligi yuqori darajada."
-      )
+        som_val = round(float(som_raw), 2)
+        if som_val < 0.8:
+            som_grade = "Juda kam ta'minlangan"
+            som_status = "danger"
+            som_advice = (
+                "Gektariga 20-25 tonna go'ng yoki kompost solish va siderat ekinlar"
+                " ekish zarur."
+            )
+        elif 0.8 <= som_val < 1.2:
+            som_grade = "Kam ta'minlangan"
+            som_status = "warning"
+            som_advice = (
+                "Gumus zaxirasini oshirish uchun organik o'g'itlar va almashlab"
+                " ekishni yo'lga qo'yish lozim."
+            )
+        elif 1.2 <= som_val < 1.8:
+            som_grade = "O'rtacha ta'minlangan"
+            som_status = "success"
+            som_advice = (
+                "Me'yordagi agrotexnik tadbirlar bilan hosildorlikni barqaror saqlash"
+                " mumkin."
+            )
+        else:
+            som_grade = "Yuqori ta'minlangan"
+            som_status = "success"
+            som_advice = (
+                "Tuproq biologik faolligi va unumdorligi yuqori darajada."
+            )
 
-    texture_info = classify_texture(clay_val, sand_val, silt_val)
+    # Azot bahosi
+    if n_raw is None:
+        n_val = None
+        n_status = "unknown"
+    else:
+        n_val = round(float(n_raw), 2)
+        n_status = "normal" if n_val >= 0.9 else "low"
+
+    # Mexanik tarkib (faqat har uchala qiymat mavjud bo'lgandagina chaqiriladi)
+    if clay_raw is not None and sand_raw is not None and silt_raw is not None:
+        texture_info = classify_texture(float(clay_raw), float(sand_raw), float(silt_raw))
+    else:
+        texture_info = None
 
     # Matematik model (Faziy-kosinus va Libix modeli) bo'yicha ekinlar tavsiyasi
+    recommendation_errors: Dict[str, str] = {}
     crops_suitability = []
     profile_calc = {}
     crop_warnings = []
     recommendations_by_depth = {}
+    crops = ""
 
+    # 1. 0-30 sm haydalma qatlam umumiy profili
     try:
-        # 1. 0-30 sm haydalma qatlam umumiy profili
         recommendation_res = ekin_tavsiya.tavsiya_ber(parsed_layers)
         crops_suitability = recommendation_res["natijalar_list"]
         profile_calc = recommendation_res["profil_dict"]
-        crop_warnings = recommendation_res["profil"].ogohlantirishlar
+        crop_warnings = list(recommendation_res["profil"].ogohlantirishlar)
 
         recommendations_by_depth["0-30cm"] = {
             "crop_suitability": crops_suitability,
@@ -224,18 +270,6 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any]) -> Dict[str, Any]:
             "depth_label": "0–30 sm Haydalma qatlam",
         }
 
-        # 2. Har bir chuqurlik qatlami uchun alohida tavsiyalar
-        for d in DEPTHS:
-            if d in parsed_layers:
-                rec_d = ekin_tavsiya.tavsiya_qatlam(parsed_layers[d], d)
-                recommendations_by_depth[d] = {
-                    "crop_suitability": rec_d["natijalar_list"],
-                    "profile": rec_d["profil_dict"],
-                    "warnings": rec_d["profil"].ogohlantirishlar,
-                    "depth_label": f"{d} qatlami",
-                }
-
-        # Eng yuqori mos keluvchi ekinlarni qisqa matn sifatida ham shakllantiramiz
         top_crops = [
             f"{c['ekin']} ({c['percent']}%)"
             for c in crops_suitability
@@ -246,30 +280,41 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any]) -> Dict[str, Any]:
         else:
             crops = "Mos ekinlar topilmadi (pH yoki boshqa cheklovlar sababli rad etildi)"
     except Exception as e:
-        crop_warnings = [f"Hisoblashda xatolik: {str(e)}"]
-        if texture_info["usda"] in ["Sandy loam", "Loamy sand", "Sand"]:
-            crops = "Meva-sabzavot, poliz ekinlari, uzumzorlar, erta pishar sabzavotlar, yeryong'oq."
-        elif texture_info["usda"] in ["Clay", "Silty clay"]:
-            crops = "G'alla (bug'doy, arpa), sholi, beda, kechki ekinlar."
-        else:
-            crops = "G'o'za (paxta), g'alla, makkajo'xori, mevali bog'lar, dukkakli ekinlar (mosh, no'xat, soya)."
+        recommendation_errors["0-30cm"] = str(e)
+        profile_calc = {}
+        crop_warnings = []
+        crops = f"Hisoblanmadi: {str(e)}"
+
+    # 2. Har bir chuqurlik qatlami uchun alohida tavsiyalar
+    for d in DEPTHS:
+        if d in parsed_layers:
+            try:
+                rec_d = ekin_tavsiya.tavsiya_qatlam(parsed_layers[d], d)
+                recommendations_by_depth[d] = {
+                    "crop_suitability": rec_d["natijalar_list"],
+                    "profile": rec_d["profil_dict"],
+                    "warnings": rec_d["profil"].ogohlantirishlar,
+                    "depth_label": f"{d} qatlami",
+                }
+            except Exception as e:
+                recommendation_errors[d] = str(e)
 
     return {
         "ph": {
-            "value": round(ph_val, 2),
+            "value": ph_val,
             "grade": ph_grade,
             "status": ph_status,
             "advice": ph_advice,
         },
         "humus": {
-            "value": round(som_val, 2),
+            "value": som_val,
             "grade": som_grade,
             "status": som_status,
             "advice": som_advice,
         },
         "nitrogen": {
-            "value": round(n_val, 2),
-            "status": "normal" if n_val >= 0.9 else "low",
+            "value": n_val,
+            "status": n_status,
         },
         "texture": texture_info,
         "recommended_crops": crops,
@@ -277,10 +322,12 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any]) -> Dict[str, Any]:
         "weighted_profile": profile_calc,
         "crop_warnings": crop_warnings,
         "recommendations_by_depth": recommendations_by_depth,
+        "recommendation_errors": recommendation_errors,
+        "weights": ekin_tavsiya.VAZNLAR,
     }
 
 
-def get_soilgrids_live(lat: float, lon: float) -> Optional[Dict[str, Any]]:
+def get_soilgrids_live(lat: float, lon: float) -> Dict[str, Any]:
     """ISRIC SoilGrids v2.0 REST API orqali jonli tuproq ma'lumotlarini so'raydi."""
     url = "https://rest.isric.org/soilgrids/v2.0/properties/query"
     params = {
@@ -295,370 +342,263 @@ def get_soilgrids_live(lat: float, lon: float) -> Optional[Dict[str, Any]]:
         "User-Agent": "SoilGridsUzbekistanPhD/1.0",
     }
 
-    try:
-      response = requests.get(url, params=params, headers=headers, timeout=5)
-      if response.status_code == 200:
-        data = response.json()
-        if "properties" in data and "layers" in data["properties"]:
-          return data
-    except Exception:
-      pass
-    return None
+    for attempt in (1, 2):
+        start_time = time.time()
+        try:
+            response = requests.get(
+                url,
+                params=params,
+                headers=headers,
+                timeout=(SOILGRIDS_CONNECT_TIMEOUT, SOILGRIDS_READ_TIMEOUT),
+            )
+        except requests.exceptions.ReadTimeout as e:
+            elapsed = time.time() - start_time
+            logger.info("SoilGrids API so'rovi davomiyligi: %.2f soniya (lat=%.4f, lon=%.4f) - ReadTimeout", elapsed, lat, lon)
+            raise SoilGridsUnavailable("timeout", f"ISRIC SoilGrids read timeout: {e}")
+        except requests.exceptions.ConnectTimeout as e:
+            elapsed = time.time() - start_time
+            logger.info("SoilGrids API so'rovi davomiyligi: %.2f soniya (lat=%.4f, lon=%.4f) - ConnectTimeout", elapsed, lat, lon)
+            raise SoilGridsUnavailable("timeout", f"ISRIC SoilGrids connect timeout: {e}")
+        except requests.exceptions.ConnectionError as e:
+            elapsed = time.time() - start_time
+            logger.info("SoilGrids API so'rovi davomiyligi: %.2f soniya (lat=%.4f, lon=%.4f) - ConnectionError", elapsed, lat, lon)
+            if attempt == 1:
+                time.sleep(1.0)
+                continue
+            raise SoilGridsUnavailable("server_error", f"ISRIC SoilGrids connection error: {e}")
+        except Exception as e:
+            elapsed = time.time() - start_time
+            logger.info("SoilGrids API so'rovi davomiyligi: %.2f soniya (lat=%.4f, lon=%.4f) - Xato: %s", elapsed, lat, lon, e)
+            raise SoilGridsUnavailable("bad_response", f"ISRIC SoilGrids so'rovida kutilmagan xatolik: {e}")
 
+        elapsed = time.time() - start_time
+        logger.info("SoilGrids API so'rovi davomiyligi: %.2f soniya (lat=%.4f, lon=%.4f, status=%d)", elapsed, lat, lon, response.status_code)
 
-def calculate_uzbekistan_calibrated_profile(
-    lat: float, lon: float
-) -> Dict[str, Any]:
-  """O'zbekiston agro-iqlimiy mintaqalari va tuproq xaritalari asosida
+        if response.status_code == 429:
+            raise SoilGridsUnavailable("rate_limit", "ISRIC so'rovlar limitiga yetildi (429)")
 
-  yuqori aniqlikdagi kalibrlangan tuproq parametrlarini hisoblaydi. Bu model
-  ISRIC REST serveri 503 band yoki to'xtatilgan vaqtlarda PhD tadqiqotlarining
-  to'xtab qolmasligini ta'minlaydi.
-  """
-  # Koordinatalar bo'yicha deterministik psevdo-tasodifiy tebranish (aniq koordinata har xil bo'lishi uchun)
-  coord_hash = int(
-      hashlib.md5(f"{lat:.4f}_{lon:.4f}".encode("utf-8")).hexdigest()[:8], 16
-  )
-  noise = (coord_hash % 1000) / 1000.0  # 0.0 dan 1.0 gacha
+        if 500 <= response.status_code < 600:
+            if attempt == 1:
+                time.sleep(1.0)
+                continue
+            raise SoilGridsUnavailable("server_error", f"ISRIC SoilGrids server xatosi ({response.status_code})")
 
-  # Hududiy bazaviy qiymatlarni aniqlash
-  # Farg'ona vodiysi (Namangan, Andijon, Farg'ona)
-  if 40.0 <= lat <= 41.6 and 70.4 <= lon <= 73.2:
-    zone_name = "Farg'ona vodiysi agro-ekologik mintaqasi"
-    base_ph = 7.7 + noise * 0.4
-    base_soc = 11.5 + noise * 3.5  # g/kg
-    base_clay = 23.0 + noise * 6.0
-    base_sand = 33.0 + noise * 8.0
-    base_nitrogen = 1.05 + noise * 0.35
-    base_cec = 17.5 + noise * 4.0
-    base_bdod = 1.30 + noise * 0.06
+        if response.status_code != 200:
+            raise SoilGridsUnavailable("bad_response", f"ISRIC SoilGrids kutilmagan status kod ({response.status_code})")
 
-  # Toshkent va Chirchiq-Ohangaron vohasi
-  elif 40.6 <= lat <= 42.2 and 68.7 <= lon <= 70.6:
-    zone_name = "Toshkent-Chirchiq agro-ekologik mintaqasi"
-    base_ph = 7.4 + noise * 0.4
-    base_soc = 13.0 + noise * 4.0
-    base_clay = 21.0 + noise * 6.0
-    base_sand = 36.0 + noise * 7.0
-    base_nitrogen = 1.18 + noise * 0.35
-    base_cec = 18.0 + noise * 4.5
-    base_bdod = 1.28 + noise * 0.06
+        try:
+            data = response.json()
+        except Exception as e:
+            raise SoilGridsUnavailable("bad_response", f"ISRIC SoilGrids JSON formati noto'g'ri: {e}")
 
-  # Samarqand va Zarafshon vodiysi
-  elif 39.2 <= lat <= 40.5 and 65.5 <= lon <= 67.8:
-    zone_name = "Zarafshon vodiysi agro-ekologik mintaqasi"
-    base_ph = 7.6 + noise * 0.4
-    base_soc = 11.0 + noise * 3.5
-    base_clay = 24.0 + noise * 5.0
-    base_sand = 35.0 + noise * 7.0
-    base_nitrogen = 1.00 + noise * 0.30
-    base_cec = 17.0 + noise * 3.5
-    base_bdod = 1.31 + noise * 0.05
+        if not isinstance(data, dict) or "properties" not in data or "layers" not in data.get("properties", {}):
+            raise SoilGridsUnavailable("bad_response", "ISRIC SoilGrids javobida 'properties.layers' mavjud emas")
 
-  # Buxoro va Quyi Zarafshon
-  elif 39.0 <= lat <= 40.8 and 63.2 <= lon <= 65.5:
-    zone_name = "Buxoro vohasi (Quyi Zarafshon) mintaqasi"
-    base_ph = 8.1 + noise * 0.5
-    base_soc = 8.0 + noise * 2.8
-    base_clay = 16.0 + noise * 6.0
-    base_sand = 52.0 + noise * 10.0
-    base_nitrogen = 0.75 + noise * 0.25
-    base_cec = 14.0 + noise * 3.5
-    base_bdod = 1.36 + noise * 0.06
+        return data
 
-  # Qashqadaryo va Qarshi cho'li
-  elif 38.2 <= lat <= 39.7 and 64.8 <= lon <= 67.4:
-    zone_name = "Qashqadaryo vohasi va Qarshi cho'li"
-    base_ph = 7.9 + noise * 0.4
-    base_soc = 9.2 + noise * 3.0
-    base_clay = 22.0 + noise * 5.0
-    base_sand = 42.0 + noise * 8.0
-    base_nitrogen = 0.85 + noise * 0.28
-    base_cec = 15.5 + noise * 3.5
-    base_bdod = 1.34 + noise * 0.05
-
-  # Surxondaryo (Termiz va Hisor janubi)
-  elif 37.0 <= lat <= 38.6 and 66.6 <= lon <= 68.6:
-    zone_name = "Surxondaryo subtropik mintaqasi"
-    base_ph = 7.7 + noise * 0.5
-    base_soc = 10.5 + noise * 3.2
-    base_clay = 20.0 + noise * 6.0
-    base_sand = 44.0 + noise * 7.0
-    base_nitrogen = 0.95 + noise * 0.30
-    base_cec = 16.5 + noise * 4.0
-    base_bdod = 1.32 + noise * 0.06
-
-  # Mirzacho'l (Jizzax va Sirdaryo)
-  elif 39.9 <= lat <= 41.2 and 67.4 <= lon <= 69.4:
-    zone_name = "Mirzacho'l sug'orma dehqonchilik mintaqasi"
-    base_ph = 7.8 + noise * 0.4
-    base_soc = 10.0 + noise * 3.0
-    base_clay = 25.0 + noise * 6.0
-    base_sand = 32.0 + noise * 7.0
-    base_nitrogen = 0.92 + noise * 0.28
-    base_cec = 16.8 + noise * 3.5
-    base_bdod = 1.33 + noise * 0.06
-
-  # Xorazm va Quyi Amudaryo
-  elif 41.0 <= lat <= 42.4 and 59.8 <= lon <= 61.8:
-    zone_name = "Xorazm vohasi allyuvial-o'tloqi mintaqasi"
-    base_ph = 8.0 + noise * 0.4
-    base_soc = 8.5 + noise * 2.5
-    base_clay = 19.0 + noise * 5.0
-    base_sand = 48.0 + noise * 8.0
-    base_nitrogen = 0.80 + noise * 0.25
-    base_cec = 15.0 + noise * 3.0
-    base_bdod = 1.35 + noise * 0.05
-
-  # Qoraqalpog'iston va Orolbo'yi
-  elif 42.0 <= lat <= 45.6 and 56.0 <= lon <= 62.0:
-    zone_name = "Qoraqalpog'iston va Janubiy Orolbo'yi mintaqasi"
-    base_ph = 8.2 + noise * 0.5
-    base_soc = 6.2 + noise * 2.5
-    base_clay = 17.0 + noise * 5.0
-    base_sand = 54.0 + noise * 10.0
-    base_nitrogen = 0.65 + noise * 0.22
-    base_cec = 13.5 + noise * 3.0
-    base_bdod = 1.38 + noise * 0.06
-
-  # Qizilqum cho'l hududi
-  else:
-    zone_name = "Qizilqum cho'l va yaylov mintaqasi"
-    base_ph = 8.3 + noise * 0.5
-    base_soc = 4.5 + noise * 2.0
-    base_clay = 10.0 + noise * 4.0
-    base_sand = 72.0 + noise * 8.0
-    base_nitrogen = 0.45 + noise * 0.18
-    base_cec = 11.0 + noise * 2.5
-    base_bdod = 1.45 + noise * 0.06
-
-  # Chuqurlik bo'yicha profil dinamikasi koeffitsiyentlari
-  depth_factors = {
-      "0-5cm": {
-          "soc_mult": 1.00,
-          "n_mult": 1.00,
-          "ph_add": 0.00,
-          "bdod_mult": 0.96,
-          "clay_mult": 0.98,
-      },
-      "5-15cm": {
-          "soc_mult": 0.86,
-          "n_mult": 0.88,
-          "ph_add": 0.08,
-          "bdod_mult": 1.00,
-          "clay_mult": 1.00,
-      },
-      "15-30cm": {
-          "soc_mult": 0.68,
-          "n_mult": 0.72,
-          "ph_add": 0.15,
-          "bdod_mult": 1.04,
-          "clay_mult": 1.03,
-      },
-      "30-60cm": {
-          "soc_mult": 0.46,
-          "n_mult": 0.50,
-          "ph_add": 0.25,
-          "bdod_mult": 1.08,
-          "clay_mult": 1.06,
-      },
-      "60-100cm": {
-          "soc_mult": 0.28,
-          "n_mult": 0.32,
-          "ph_add": 0.35,
-          "bdod_mult": 1.12,
-          "clay_mult": 1.08,
-      },
-  }
-
-  results = {}
-  for d in DEPTHS:
-    f = depth_factors.get(
-        d,
-        {
-            "soc_mult": 0.5,
-            "n_mult": 0.5,
-            "ph_add": 0.2,
-            "bdod_mult": 1.05,
-            "clay_mult": 1.0,
-        },
-    )
-
-    d_clay = max(2.0, min(80.0, base_clay * f["clay_mult"]))
-    d_sand = max(5.0, min(95.0, base_sand * (2.0 - f["clay_mult"])))
-    d_silt = max(5.0, 100.0 - (d_clay + d_sand))
-    # Qayta muvozanatlashtirish
-    tot = d_clay + d_sand + d_silt
-    d_clay = round((d_clay / tot) * 100.0, 1)
-    d_sand = round((d_sand / tot) * 100.0, 1)
-    d_silt = round(100.0 - d_clay - d_sand, 1)
-
-    d_soc = round(base_soc * f["soc_mult"], 2)
-    # Gumus = SOC * 1.724 / 10
-    d_som = round(d_soc * 1.724 / 10.0, 2)
-    d_ph = round(base_ph + f["ph_add"], 2)
-    d_n = round(base_nitrogen * f["n_mult"], 2)
-    d_cec = round(base_cec * (0.85 + 0.15 * f["soc_mult"]), 1)
-    d_bdod = round(base_bdod * f["bdod_mult"], 2)
-
-    results[d] = {
-        "phh2o": {
-            "value": d_ph,
-            "unit": "pH",
-            "display": f"{d_ph:.2f} pH birligi",
-        },
-        "soc": {
-            "value": d_soc,
-            "unit": "g/kg",
-            "display": f"{d_soc:.2f} g/kg (uglerod)",
-        },
-        "gumus": {
-            "value": d_som,
-            "unit": "%",
-            "display": f"{d_som:.2f} % (gumus/chirindi)",
-        },
-        "clay": {"value": d_clay, "unit": "%", "display": f"{d_clay:.1f} %"},
-        "sand": {"value": d_sand, "unit": "%", "display": f"{d_sand:.1f} %"},
-        "silt": {"value": d_silt, "unit": "%", "display": f"{d_silt:.1f} %"},
-        "nitrogen": {
-            "value": d_n,
-            "unit": "g/kg",
-            "display": f"{d_n:.2f} g/kg (azot)",
-        },
-        "cec": {
-            "value": d_cec,
-            "unit": "cmol(+)/kg",
-            "display": f"{d_cec:.1f} cmol(+)/kg",
-        },
-        "bdod": {
-            "value": d_bdod,
-            "unit": "g/cm³",
-            "display": f"{d_bdod:.2f} g/sm³ (zichlik)",
-        },
-    }
-
-  return {
-      "layers": results,
-      "zone_name": zone_name,
-      "source": "regional_calibrated",
-      "source_note": (
-          "SoilGrids rasmiy REST API (rest.isric.org) serveri ISRIC tomonidan"
-          " vaqtincha to'xtatilgan yoki band bo'lgani sababli, O'zbekiston"
-          " tuproq xaritalari asosidagi yuqori aniqlikdagi kalibrlangan model"
-          " ma'lumotlari taqdim etilmoqda."
-      ),
-  }
+    raise SoilGridsUnavailable("server_error", "ISRIC SoilGrids so'rovlari muvaffaqiyatsiz tugadi")
 
 
 def parse_soilgrids_layers(data: dict) -> Dict[str, Any]:
-  """SoilGrids rasmiy JSON natijasini agronomik birliklarga aylantiradi."""
-  layers_raw = data.get("properties", {}).get("layers", [])
-  results = {}
+    """SoilGrids rasmiy JSON natijasini agronomik birliklarga aylantiradi."""
+    layers_raw = data.get("properties", {}).get("layers", [])
+    if not layers_raw:
+        raise NoSoilDataError()
 
-  for layer in layers_raw:
-    prop_name = layer["name"]
-    unit = layer.get("unit_measure", {}).get("target_units", "")
+    # R4: non-null "mean" tekshiruvi (agar birorta ham qatlamda qiymat bo'lmasa -> NoSoilDataError)
+    has_any_mean = False
+    for layer in layers_raw:
+        for depth_info in layer.get("depths", []):
+            if depth_info.get("values", {}).get("mean") is not None:
+                has_any_mean = True
+                break
+        if has_any_mean:
+            break
 
-    for depth_info in layer["depths"]:
-      depth_label = depth_info["label"]
-      raw_value = depth_info.get("values", {}).get("mean")
+    if not has_any_mean:
+        raise NoSoilDataError()
 
-      if raw_value is None:
-        continue
+    results: Dict[str, Dict[str, Any]] = {d: {} for d in DEPTHS}
 
-      if prop_name == "phh2o":
-        converted_val = raw_value / 10.0
-        unit_display = "pH birligi"
-        unit_str = "pH"
-      elif prop_name == "soc":
-        converted_val = raw_value / 10.0  # g/kg
-        unit_display = "g/kg (uglerod)"
-        unit_str = "g/kg"
-      elif prop_name in ["clay", "sand", "silt"]:
-        converted_val = raw_value / 10.0  # %
-        unit_display = "%"
-        unit_str = "%"
-      elif prop_name == "nitrogen":
-        converted_val = raw_value / 100.0  # g/kg
-        unit_display = "g/kg (azot)"
-        unit_str = "g/kg"
-      elif prop_name == "cec":
-        converted_val = raw_value / 10.0  # cmol(+)/kg
-        unit_display = "cmol(+)/kg"
-        unit_str = "cmol(+)/kg"
-      elif prop_name == "bdod":
-        converted_val = raw_value / 100.0  # g/cm³
-        unit_display = "g/sm³"
-        unit_str = "g/cm³"
-      else:
-        converted_val = float(raw_value)
-        unit_display = unit
-        unit_str = unit
+    for layer in layers_raw:
+        prop_name = layer.get("name")
+        unit = layer.get("unit_measure", {}).get("target_units", "")
 
-      if depth_label not in results:
-        results[depth_label] = {}
+        for depth_info in layer.get("depths", []):
+            depth_label = depth_info.get("label")
+            if depth_label not in results:
+                results[depth_label] = {}
 
-      results[depth_label][prop_name] = {
-          "value": round(converted_val, 2),
-          "unit": unit_str,
-          "display": f"{converted_val:.2f} {unit_display}",
-      }
+            raw_value = depth_info.get("values", {}).get("mean")
+            if raw_value is None:
+                continue
 
-  # Har bir qatlamda Gumus % va Silt hisoblash
-  for depth_label, props in results.items():
-    if "soc" in props:
-      soc_v = props["soc"]["value"]
-      som_v = round(soc_v * 1.724 / 10.0, 2)
-      props["gumus"] = {
-          "value": som_v,
-          "unit": "%",
-          "display": f"{som_v:.2f} % (gumus/chirindi)",
-      }
+            if prop_name == "phh2o":
+                converted_val = raw_value / 10.0
+                unit_display = "pH birligi"
+                unit_str = "pH"
+            elif prop_name == "soc":
+                converted_val = raw_value / 10.0  # g/kg
+                unit_display = "g/kg (uglerod)"
+                unit_str = "g/kg"
+            elif prop_name in ["clay", "sand", "silt"]:
+                converted_val = raw_value / 10.0  # %
+                unit_display = "%"
+                unit_str = "%"
+            elif prop_name == "nitrogen":
+                converted_val = raw_value / 100.0  # g/kg
+                unit_display = "g/kg (azot)"
+                unit_str = "g/kg"
+            elif prop_name == "cec":
+                converted_val = raw_value / 10.0  # cmol(+)/kg
+                unit_display = "cmol(+)/kg"
+                unit_str = "cmol(+)/kg"
+            elif prop_name == "bdod":
+                converted_val = raw_value / 100.0  # g/cm³
+                unit_display = "g/sm³"
+                unit_str = "g/cm³"
+            else:
+                converted_val = float(raw_value)
+                unit_display = unit
+                unit_str = unit
 
-    if "clay" in props and "sand" in props and "silt" not in props:
-      silt_v = round(
-          max(0.0, 100.0 - (props["clay"]["value"] + props["sand"]["value"])), 1
-      )
-      props["silt"] = {
-          "value": silt_v,
-          "unit": "%",
-          "display": f"{silt_v:.1f} %",
-      }
+            results[depth_label][prop_name] = {
+                "value": round(converted_val, 2),
+                "unit": unit_str,
+                "display": f"{converted_val:.2f} {unit_display}",
+            }
 
-  return {
-      "layers": results,
-      "zone_name": "ISRIC SoilGrids v2.0 Global ma'lumotlar bazasi",
-      "source": "isric_live",
-      "source_note": (
-          "Ma'lumotlar to'g'ridan-to'g'ri ISRIC SoilGrids v2.0 REST API serveri"
-          " orqali yuklandi."
-      ),
-  }
+    # Har bir qatlamda Gumus % va Silt hisoblash
+    for depth_label, props in results.items():
+        if "soc" in props and props["soc"].get("value") is not None:
+            soc_v = props["soc"]["value"]
+            som_v = round(soc_v * 1.724 / 10.0, 2)
+            props["gumus"] = {
+                "value": som_v,
+                "unit": "%",
+                "display": f"{som_v:.2f} % (gumus/chirindi)",
+            }
+
+        if "clay" in props and "sand" in props and "silt" not in props:
+            clay_val = props["clay"].get("value")
+            sand_val = props["sand"].get("value")
+            if clay_val is not None and sand_val is not None:
+                silt_v = round(
+                    max(0.0, 100.0 - (clay_val + sand_val)), 1
+                )
+                props["silt"] = {
+                    "value": silt_v,
+                    "unit": "%",
+                    "display": f"{silt_v:.1f} %",
+                }
+
+    return {
+        "layers": results,
+        "zone_name": "ISRIC SoilGrids v2.0 Global ma'lumotlar bazasi",
+        "source": "isric_live",
+        "source_note": (
+            "Ma'lumotlar to'g'ridan-to'g'ri ISRIC SoilGrids v2.0 REST API serveri"
+            " orqali yuklandi."
+        ),
+    }
 
 
 def get_soil_profile(lat: float, lon: float) -> Dict[str, Any]:
-  """Koordinata bo'yicha to'liq tuproq profilini oladi:
-
-  Avval SoilGrids REST API so'raladi, agar server band/ishlamasa kalibrlangan
-  modeldan foydalaniladi.
-  """
-  # 1. SoilGrids Jonli API
-  live_data = get_soilgrids_live(lat, lon)
-  if live_data:
+    """Koordinata bo'yicha to'liq tuproq profilini oladi."""
+    live_data = get_soilgrids_live(lat, lon)
     profile_data = parse_soilgrids_layers(live_data)
-  else:
-    # 2. Kalibrlangan zaxira model
-    profile_data = calculate_uzbekistan_calibrated_profile(lat, lon)
+    assessment = interpret_soil_parameters(profile_data["layers"])
 
-  # Agronomik baholash va tavsiyalar
-  assessment = interpret_soil_parameters(profile_data["layers"])
+    return {
+        "coordinates": {"lat": lat, "lon": lon},
+        "layers": profile_data["layers"],
+        "assessment": assessment,
+        "zone_name": profile_data["zone_name"],
+        "source": profile_data["source"],
+        "source_note": profile_data["source_note"],
+        "depths": DEPTHS,
+    }
 
-  return {
-      "coordinates": {"lat": lat, "lon": lon},
-      "layers": profile_data["layers"],
-      "assessment": assessment,
-      "zone_name": profile_data["zone_name"],
-      "source": profile_data["source"],
-      "source_note": profile_data["source_note"],
-      "depths": DEPTHS,
-  }
+
+_SOIL_PROFILE_CACHE: Dict[Tuple[float, float], Tuple[float, Dict[str, Any]]] = {}
+_CACHE_MAX_ENTRIES = 1000
+
+# _CACHE_LOCK keshni va _KEY_LOCKS lug'atini himoya qiladi (qisqa vaqtga ushlanadi, tarmoq so'rovi vaqtida emas).
+_CACHE_LOCK = threading.Lock()
+# Bir xil nuqtaga bir vaqtda kelgan so'rovlar uchun: kalit -> [Lock, kutayotganlar soni]
+_KEY_LOCKS: Dict[Tuple[float, float], list] = {}
+
+
+def _with_coords(profile: Dict[str, Any], lat: float, lon: float) -> Dict[str, Any]:
+    res = dict(profile)
+    res["coordinates"] = {"lat": lat, "lon": lon}
+    return res
+
+
+def _cache_lookup(key: Tuple[float, float], ttl: float) -> Optional[Dict[str, Any]]:
+    with _CACHE_LOCK:
+        item = _SOIL_PROFILE_CACHE.get(key)
+        if item is None:
+            return None
+        cached_time, cached_data = item
+        if time.time() - cached_time < ttl:
+            return cached_data
+        return None
+
+
+def _cache_store(key: Tuple[float, float], profile: Dict[str, Any], ttl: float) -> None:
+    with _CACHE_LOCK:
+        now = time.time()
+        if key not in _SOIL_PROFILE_CACHE and len(_SOIL_PROFILE_CACHE) >= _CACHE_MAX_ENTRIES:
+            # Avval muddati o'tganlarni tozalaymiz
+            for k in [k for k, (t, _) in _SOIL_PROFILE_CACHE.items() if now - t >= ttl]:
+                _SOIL_PROFILE_CACHE.pop(k, None)
+            # Hali ham to'la bo'lsa, eng eskilarini o'chiramiz
+            if len(_SOIL_PROFILE_CACHE) >= _CACHE_MAX_ENTRIES:
+                oldest = sorted(_SOIL_PROFILE_CACHE.items(), key=lambda kv: kv[1][0])
+                for k, _ in oldest[: len(_SOIL_PROFILE_CACHE) - (_CACHE_MAX_ENTRIES - 1)]:
+                    _SOIL_PROFILE_CACHE.pop(k, None)
+        _SOIL_PROFILE_CACHE[key] = (now, profile)
+
+
+def get_cached_soil_profile(
+    lat: float, lon: float, ttl: float = CACHE_TTL_SECONDS
+) -> Dict[str, Any]:
+    """
+    Koordinatalar (4 xonagacha yaxlitlangan) bo'yicha profilni TTL keshdan qaytaradi yoki yangitdan hisoblaydi.
+    Bir xil nuqtaga bir vaqtda kelgan so'rovlar ISRIC'ga bitta so'rov yuboradi; qolganlari natijani kutib, keshdan oladi.
+    Faqat muvaffaqiyatli natija keshlanadi; xatolikda exception ko'tariladi va keshga yozilmaydi.
+    """
+    key = (round(lat, 4), round(lon, 4))
+
+    hit = _cache_lookup(key, ttl)
+    if hit is not None:
+        return _with_coords(hit, lat, lon)
+
+    with _CACHE_LOCK:
+        entry = _KEY_LOCKS.get(key)
+        if entry is None:
+            entry = [threading.Lock(), 0]
+            _KEY_LOCKS[key] = entry
+        entry[1] += 1
+
+    try:
+        with entry[0]:
+            # Kutish paytida boshqa oqim natijani keshga yozgan bo'lishi mumkin
+            hit = _cache_lookup(key, ttl)
+            if hit is not None:
+                return _with_coords(hit, lat, lon)
+            profile = get_soil_profile(lat, lon)
+            _cache_store(key, profile, ttl)
+            return _with_coords(profile, lat, lon)
+    finally:
+        with _CACHE_LOCK:
+            entry[1] -= 1
+            if entry[1] == 0 and _KEY_LOCKS.get(key) is entry:
+                del _KEY_LOCKS[key]
+
+
+def clear_soil_cache() -> None:
+    """Keshni tozalash (testlar uchun)."""
+    with _CACHE_LOCK:
+        _SOIL_PROFILE_CACHE.clear()

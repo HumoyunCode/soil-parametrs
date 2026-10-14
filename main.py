@@ -7,12 +7,25 @@ import io
 import csv
 import json
 import os
+import math
+import logging
 from fastapi import FastAPI, Query, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
 
 import soil_service
+import weather_service
+import iqlim_model
+import ekin_tavsiya
+
+# Loglar (masalan ISRIC so'rovi davomiyligi) konsolda ko'rinishi uchun
+logging.basicConfig(
+    level=logging.INFO,
+    format="%(asctime)s %(levelname)s %(name)s: %(message)s",
+)
+# Root logger'da boshqa handler oldindan bo'lsa ham (basicConfig e'tiborsiz qoladi) ISRIC loglari INFO bo'lib chiqsin
+logging.getLogger("soilgrids").setLevel(logging.INFO)
 
 app = FastAPI(
     title="O'zbekiston Tuproq Qatlamlari Tahlili (SoilGrids GIS)",
@@ -20,11 +33,11 @@ app = FastAPI(
     version="1.0.0"
 )
 
-# CORS sozlamalari
+# CORS sozlamalari: "*" bilan allow_credentials=True olib tashlangan
 app.add_middleware(
     CORSMiddleware,
     allow_origins=["*"],
-    allow_credentials=True,
+    allow_credentials=False,
     allow_methods=["*"],
     allow_headers=["*"],
 )
@@ -47,6 +60,120 @@ if os.path.exists(STATIC_DIR):
     app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 
 
+def _load_uzbekistan_polygon():
+    """O'zbekiston chegarasi GeoJSON poligon koordinatalarini yuklaydi."""
+    file_path = os.path.join(STATIC_DIR, "data", "uzbekistan.geojson")
+    if not os.path.exists(file_path):
+        raise RuntimeError(f"O'zbekiston GeoJSON chegaralar fayli topilmadi: {file_path}")
+    try:
+        with open(file_path, "r", encoding="utf-8") as f:
+            data = json.load(f)
+        geom = data.get("geometry", {})
+        coords = geom.get("coordinates", [])
+        geom_type = geom.get("type", "Polygon")
+        if not coords:
+            raise RuntimeError("O'zbekiston GeoJSON faylida poligon koordinatalari bo'sh")
+        return coords, geom_type
+    except Exception as e:
+        if isinstance(e, RuntimeError):
+            raise
+        raise RuntimeError(f"O'zbekiston GeoJSON faylini o'qishda xatolik: {e}")
+
+
+UZBEKISTAN_COORDINATES, UZBEKISTAN_GEOM_TYPE = _load_uzbekistan_polygon()
+
+
+def _point_in_ring(x: float, y: float, ring: list) -> bool:
+    """Ray-casting algoritmi orqali nuqtaning halqa ichida ekanligini tekshiradi."""
+    inside = False
+    n = len(ring)
+    for i in range(n):
+        x1, y1 = ring[i]
+        x2, y2 = ring[(i + 1) % n]
+        if (y1 > y) != (y2 > y):
+            x_int = x1 + (y - y1) * (x2 - x1) / (y2 - y1)
+            if x < x_int:
+                inside = not inside
+    return inside
+
+
+def _dist_to_segment_km(plat: float, plon: float, lat1: float, lon1: float, lat2: float, lon2: float) -> float:
+    """Nuqtadan to'g'ri chiziq kesmasigacha bo'lgan masofani (km) hisoblaydi."""
+    cos_lat = math.cos(math.radians((lat1 + lat2 + plat) / 3.0))
+    x = (plon - lon1) * 111.32 * cos_lat
+    y = (plat - lat1) * 110.57
+    dx = (lon2 - lon1) * 111.32 * cos_lat
+    dy = (lat2 - lat1) * 110.57
+    seg_len_sq = dx * dx + dy * dy
+    if seg_len_sq == 0:
+        return math.hypot(x, y)
+    t = max(0.0, min(1.0, (x * dx + y * dy) / seg_len_sq))
+    return math.hypot(x - t * dx, y - t * dy)
+
+
+def is_inside_uzbekistan(lon: float, lat: float) -> bool:
+    """
+    Ray-casting va chegara yaqinligi (3 km bufer) orqali (lon, lat) nuqtasi
+    O'zbekiston GeoJSON chegarasi ichida ekanligini aniqlaydi.
+    """
+    # 1. To'g'ridan-to'g'ri poligon ichida ekanligini tekshirish
+    if UZBEKISTAN_GEOM_TYPE == "MultiPolygon":
+        for poly in UZBEKISTAN_COORDINATES:
+            if _point_in_ring(lon, lat, poly[0]):
+                in_hole = False
+                for hole in poly[1:]:
+                    if _point_in_ring(lon, lat, hole):
+                        in_hole = True
+                        break
+                if not in_hole:
+                    return True
+    else:
+        if _point_in_ring(lon, lat, UZBEKISTAN_COORDINATES[0]):
+            in_hole = False
+            for hole in UZBEKISTAN_COORDINATES[1:]:
+                if _point_in_ring(lon, lat, hole):
+                    in_hole = True
+                    break
+            if not in_hole:
+                return True
+
+    # 2. Chegara chizig'idan 3 km masofagacha bo'lgan nuqtalarni ham qabul qilish
+    min_dist = float("inf")
+    rings = []
+    if UZBEKISTAN_GEOM_TYPE == "MultiPolygon":
+        for poly in UZBEKISTAN_COORDINATES:
+            rings.append(poly[0])
+    else:
+        rings.append(UZBEKISTAN_COORDINATES[0])
+
+    for ring in rings:
+        n = len(ring)
+        for i in range(n):
+            p1 = ring[i]
+            p2 = ring[(i + 1) % n]
+            d = _dist_to_segment_km(lat, lon, p1[1], p1[0], p2[1], p2[0])
+            if d < min_dist:
+                min_dist = d
+                if min_dist <= 3.0:
+                    return True
+
+    return min_dist <= 3.0
+
+
+_SOILGRIDS_ERROR_MAP = {
+    "rate_limit": (429, "ISRIC so'rovlar limitiga yetildi. Bir daqiqadan keyin qayta urinib ko'ring."),
+    "timeout": (503, "ISRIC SoilGrids serveri bilan bog'lanishda kechikish bor. Iltimos, 1-2 daqiqadan keyin qayta urinib ko'ring."),
+    "server_error": (503, "ISRIC SoilGrids serveri vaqtincha ishlamayapti. 1-2 daqiqadan keyin qayta urinib ko'ring."),
+    "bad_response": (503, "ISRIC SoilGrids kutilmagan javob qaytardi. Birozdan keyin qayta urinib ko'ring."),
+}
+
+
+def _soilgrids_http_error(e: "soil_service.SoilGridsUnavailable") -> HTTPException:
+    """SoilGridsUnavailable turini (kind) mos HTTP status va o'zbekcha xabarga aylantiradi."""
+    status, detail = _SOILGRIDS_ERROR_MAP.get(e.kind, _SOILGRIDS_ERROR_MAP["bad_response"])
+    return HTTPException(status_code=status, detail=detail)
+
+
 @app.get("/", response_class=HTMLResponse)
 async def index():
     """Bosh sahifani uzatish."""
@@ -58,19 +185,143 @@ async def index():
 
 
 @app.get("/api/soil")
-async def get_soil_data(
-    lat: float = Query(..., description="Kenglik (Latitude), masalan 41.3"),
-    lon: float = Query(..., description="Uzunlik (Longitude), masalan 69.2")
+def get_soil_data(
+    lat: float = Query(..., ge=37.0, le=46.0, description="Kenglik (Latitude), masalan 41.3"),
+    lon: float = Query(..., ge=55.0, le=74.0, description="Uzunlik (Longitude), masalan 69.2")
 ):
     """Berilgan koordinatalar bo'yicha tuproq qatlamlari ma'lumotlarini qaytaradi."""
+    if not is_inside_uzbekistan(lon, lat):
+        raise HTTPException(
+            status_code=422,
+            detail="Koordinatalar O'zbekiston hududidan tashqarida"
+        )
     try:
-        profile = soil_service.get_soil_profile(lat=lat, lon=lon)
+        profile = soil_service.get_cached_soil_profile(lat=lat, lon=lon)
         return {
             "status": "success",
+            "lat": lat,
+            "lon": lon,
             "data": profile
         }
+    except soil_service.NoSoilDataError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except soil_service.SoilGridsUnavailable as e:
+        raise _soilgrids_http_error(e)
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Xatolik yuz berdi: {str(e)}")
+
+
+@app.get("/api/weather")
+def get_weather_data(
+    lat: float = Query(..., ge=37.0, le=46.0, description="Kenglik (Latitude)"),
+    lon: float = Query(..., ge=55.0, le=74.0, description="Uzunlik (Longitude)")
+):
+    """
+    Tanlangan nuqta uchun ob-havo (ERA5-Land): joriy yil (recent) va 1991-2020 me'yori (normals).
+    Yuklab bo'lmasa ham 200 qaytadi: tegishli bo'limda available=false va "Ob-havo ma'lumotlari yuklanmadi" xabari bo'ladi,
+    tuproq ma'lumotiga (/api/soil) ta'sir qilmaydi.
+    """
+    if not is_inside_uzbekistan(lon, lat):
+        raise HTTPException(
+            status_code=422,
+            detail="Koordinatalar O'zbekiston hududidan tashqarida"
+        )
+    try:
+        weather = weather_service.get_weather(lat=lat, lon=lon)
+    except Exception as e:
+        logging.getLogger("weather").exception("Ob-havo xizmatida kutilmagan xatolik")
+        raise HTTPException(status_code=500, detail=f"Xatolik yuz berdi: {str(e)}")
+    return {"status": "success", "lat": lat, "lon": lon, "weather": weather}
+
+
+IQLIM_ANNUAL_NOTE = (
+    "Ekin tavsiyasi 1991-2020 ko'p yillik YILLIK iqlim me'yori (ERA5-Land, Copernicus) asosida hisoblandi; "
+    "joriy yil ma'lumoti tavsiyaga kirmaydi."
+)
+IQLIM_OBSERVED_NOTE = (
+    "Ekin tavsiyasi {davr} oralig'idagi (mavsum yili) KUZATILGAN ob-havo (ERA5-Land, Copernicus) asosida hisoblandi; "
+    "ko'p yillik me'yor ham, kelgusi oylar prognozi ham ishlatilmadi."
+)
+IQLIM_SOILONLY_NOTE = "Ob-havo ma'lumotlari yuklanmadi - tavsiya faqat tuproq ma'lumotlari bo'yicha hisoblandi."
+
+
+@app.get("/api/recommend")
+def get_recommendation(
+    lat: float = Query(..., ge=37.0, le=46.0, description="Kenglik (Latitude)"),
+    lon: float = Query(..., ge=55.0, le=74.0, description="Uzunlik (Longitude)"),
+    yer_turi: str = Query("sugoriladigan", pattern="^(sugoriladigan|lalmi)$",
+                          description="Yer turi: sugoriladigan yoki lalmi"),
+    davr: str = Query("kuzatuv", pattern="^(kuzatuv|meyor)$",
+                      description="Iqlim manbai: kuzatuv (mavsum yili, kuzatilgan ob-havo) yoki meyor (1991-2020)"),
+):
+    """
+    Tuproq + iqlim asosida ekinlar moslik indeksi. davr=kuzatuv (standart): mavsum yili (oldingi yil oktyabr -
+    joriy yil sentyabr) KUZATILGAN ob-havosi; davr=meyor: 1991-2020 ko'p yillik yillik me'yor.
+    sug'oriladigan yerda suv taqchilligi minimal (suv omili 1), lalmi yerda yog'in bo'yicha baholanadi.
+    Ob-havo yuklanmasa: tavsiya faqat tuproq bo'yicha hisoblanadi va aniq xabar beriladi (taxminiy iqlim qiymati qo'shilmaydi).
+    """
+    if not is_inside_uzbekistan(lon, lat):
+        raise HTTPException(status_code=422, detail="Koordinatalar O'zbekiston hududidan tashqarida")
+    try:
+        profile = soil_service.get_cached_soil_profile(lat=lat, lon=lon)
+    except soil_service.NoSoilDataError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except soil_service.SoilGridsUnavailable as e:
+        raise _soilgrids_http_error(e)
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"Xatolik yuz berdi: {str(e)}")
+
+    iqlim = None
+    iqlim_message = IQLIM_SOILONLY_NOTE
+    iqlim_detail = None
+    try:
+        if davr == "meyor":
+            weather = weather_service.get_weather(lat=lat, lon=lon)
+            iqlim = iqlim_model.profil_yasash(weather.get("normals"), yer_turi)
+            iqlim_message = IQLIM_ANNUAL_NOTE
+        else:
+            agro = weather_service.get_agro_year(weather_service._cell(lat, lon))
+            iqlim = iqlim_model.profil_kuzatuv(agro, yer_turi)
+            iqlim_message = IQLIM_OBSERVED_NOTE.format(davr=iqlim.davr)
+    except weather_service.WeatherUnavailable as e:
+        iqlim_detail = e.message
+    except iqlim_model.IqlimYetarliEmas as e:
+        iqlim_detail = str(e)
+    except Exception as e:  # noqa: BLE001
+        logging.getLogger("weather").exception("Tavsiya uchun ob-havo olinmadi")
+        iqlim_detail = str(e)
+
+    try:
+        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim)
+    except ValueError as e:
+        raise HTTPException(status_code=422, detail=f"Tavsiyani hisoblab bo'lmadi: {str(e)}")
+
+    warnings = list(res["profil"].ogohlantirishlar) + (iqlim.ogohlantirishlar if iqlim else [])
+    if iqlim is not None:
+        soil_only = [c["ekin"] for c in res["natijalar_list"] if not c.get("iqlim_ishlatildi")]
+        if soil_only:
+            warnings.append("Ob-havo to'liq bo'lmagani uchun faqat tuproq bo'yicha baholangan ekinlar (ballari boshqa "
+                            "ekinlar bilan to'liq solishtirilmaydi): " + ", ".join(soil_only))
+    return {
+        "status": "success",
+        "lat": lat,
+        "lon": lon,
+        "yer_turi": yer_turi,
+        "davr": davr,
+        "iqlim": {
+            "used": iqlim is not None,
+            "message": iqlim_message,
+            "detail": iqlim_detail,
+            "info": iqlim.to_dict() if iqlim else None,
+        },
+        "profile": res["profil_dict"],
+        "crop_suitability": res["natijalar_list"],
+        "warnings": warnings,
+        "weights": ekin_tavsiya.IQLIM_VAZNLAR if iqlim else ekin_tavsiya.VAZNLAR,
+        "gamma": res["gamma"],
+    }
 
 
 @app.get("/api/regions")
@@ -79,6 +330,15 @@ async def get_regions():
     return {
         "status": "success",
         "regions": soil_service.UZBEKISTAN_REGIONS
+    }
+
+
+@app.get("/api/weights")
+def get_weights():
+    """Ekin tavsiya modeli uchun parametr vaznlarini qaytaradi."""
+    return {
+        "status": "success",
+        "weights": ekin_tavsiya.VAZNLAR
     }
 
 
@@ -92,54 +352,71 @@ async def get_uzbekistan_geojson():
 
 
 @app.get("/api/export/csv")
-async def export_csv(
-    lat: float = Query(..., description="Kenglik"),
-    lon: float = Query(..., description="Uzunlik")
+def export_csv(
+    lat: float = Query(..., ge=37.0, le=46.0, description="Kenglik"),
+    lon: float = Query(..., ge=55.0, le=74.0, description="Uzunlik")
 ):
     """Tanlangan nuqta tuproq profili ma'lumotlarini CSV formatida yuklab beradi."""
-    profile = soil_service.get_soil_profile(lat=lat, lon=lon)
-    layers = profile.get("layers", {})
-    
-    output = io.StringIO()
-    writer = csv.writer(output)
-    
-    # Sarlavhalar
-    writer.writerow([
-        "Qatlam (Chuqurlik)", 
-        "pH (H2O)", 
-        "Organik uglerod (g/kg)", 
-        "Gumus (%)", 
-        "Loy / Gil (%)", 
-        "Qum (%)", 
-        "Chang / Soz (%)", 
-        "Umumiy Azot (g/kg)", 
-        "CEC (cmol(+)/kg)", 
-        "Zichlik (g/sm3)"
-    ])
-    
-    for depth in soil_service.DEPTHS:
-        layer_data = layers.get(depth, {})
+    if not is_inside_uzbekistan(lon, lat):
+        raise HTTPException(
+            status_code=422,
+            detail="Koordinatalar O'zbekiston hududidan tashqarida"
+        )
+    try:
+        profile = soil_service.get_cached_soil_profile(lat=lat, lon=lon)
+        layers = profile.get("layers", {})
+        source_val = profile.get("source", "isric_live")
+        
+        output = io.StringIO()
+        writer = csv.writer(output)
+        
+        # Sarlavhalar - source ustuni bilan
         writer.writerow([
-            depth,
-            layer_data.get("phh2o", {}).get("value", "-"),
-            layer_data.get("soc", {}).get("value", "-"),
-            layer_data.get("gumus", {}).get("value", "-"),
-            layer_data.get("clay", {}).get("value", "-"),
-            layer_data.get("sand", {}).get("value", "-"),
-            layer_data.get("silt", {}).get("value", "-"),
-            layer_data.get("nitrogen", {}).get("value", "-"),
-            layer_data.get("cec", {}).get("value", "-"),
-            layer_data.get("bdod", {}).get("value", "-")
+            "Qatlam (Chuqurlik)", 
+            "pH (H2O)", 
+            "Organik uglerod (g/kg)", 
+            "Gumus (%)", 
+            "Loy / Gil (%)", 
+            "Qum (%)", 
+            "Chang / Soz (%)", 
+            "Umumiy Azot (g/kg)", 
+            "CEC (cmol(+)/kg)", 
+            "Zichlik (g/sm3)",
+            "source"
         ])
-    
-    output.seek(0)
-    filename = f"tuproq_profili_{lat:.4f}_{lon:.4f}.csv"
-    
-    return StreamingResponse(
-        io.BytesIO(output.getvalue().encode("utf-8-sig")),  # UTF-8 with BOM for Excel
-        media_type="text/csv",
-        headers={"Content-Disposition": f'attachment; filename="{filename}"'}
-    )
+        
+        for depth in soil_service.DEPTHS:
+            layer_data = layers.get(depth, {})
+            writer.writerow([
+                depth,
+                layer_data.get("phh2o", {}).get("value", "-"),
+                layer_data.get("soc", {}).get("value", "-"),
+                layer_data.get("gumus", {}).get("value", "-"),
+                layer_data.get("clay", {}).get("value", "-"),
+                layer_data.get("sand", {}).get("value", "-"),
+                layer_data.get("silt", {}).get("value", "-"),
+                layer_data.get("nitrogen", {}).get("value", "-"),
+                layer_data.get("cec", {}).get("value", "-"),
+                layer_data.get("bdod", {}).get("value", "-"),
+                source_val
+            ])
+        
+        output.seek(0)
+        filename = f"tuproq_profili_{lat:.4f}_{lon:.4f}.csv"
+        
+        return StreamingResponse(
+            io.BytesIO(output.getvalue().encode("utf-8-sig")),  # UTF-8 with BOM for Excel
+            media_type="text/csv",
+            headers={"Content-Disposition": f'attachment; filename="{filename}"'}
+        )
+    except soil_service.NoSoilDataError as e:
+        raise HTTPException(status_code=404, detail=str(e))
+    except soil_service.SoilGridsUnavailable as e:
+        raise _soilgrids_http_error(e)
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=f"CSV eksport qilishda xatolik yuz berdi: {str(e)}")
 
 
 if __name__ == "__main__":

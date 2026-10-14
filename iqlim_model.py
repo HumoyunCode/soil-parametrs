@@ -1,0 +1,276 @@
+# -*- coding: utf-8 -*-
+"""
+iqlim_model.py - ekin moslik modeliga iqlim a'zolik funksiyalari (harorat, sovuqsiz davr, suv).
+
+Ekin talablari: FAO EcoCrop ma'lumotlar bazasi (Hijmans va boshq.; R paketi "Recocrop" ichidagi ecocrop.rds, 1710 ekin).
+EcoCrop parametrlari (har bir ekin uchun):
+    TMIN, TOPMN, TOPMX, TMAX  - o'suv mavsumi o'rtacha haroratining trapesiyasi (degC)
+    RMIN, ROPMN, ROPMX, RMAX  - o'suv davri uchun jami suv (yog'in) trapesiyasi (mm)
+    GMIN                      - eng qisqa o'suv davri (kun)
+
+Model (ekin_tavsiya.py ga qo'shimcha):
+    mu_harorat  = trapesiya(T_mavsum;  TMIN, TOPMN, TOPMX, TMAX)
+    mu_sovuqsiz = osuvchi(sovuqsiz_kun;  0.5*GMIN, GMIN)            (faqat sovuqqa sezgir issiqsevar ekinlar)
+                  sovuqsiz_kun = P10: 10 yilning 9 tasida kafolatlangan sovuqsiz davr (o'rtacha emas);
+                  P10 faylda bo'lmasa o'rtacha ishlatiladi va ogohlantirish beriladi
+    mu_suv      = trapesiya(P_mavsum;  RMIN, ROPMN, ROPMX, RMAX)    (lalmi yer)
+                = 1.0                                                (sug'oriladigan yer: suv taqchilligi minimal)
+
+Iqlim kirishi (ikki rejim):
+    "kuzatuv" (standart): MAVSUM YILI (Y-1)-oktyabr ... Y-sentyabr kuzatilgan oylik harorat va yog'in (ERA5-Land,
+              recent fayllari). Ekin mavsumi shu 12 oydan olinadi. Ko'p yillik me'yor ham, kelgusi prognoz ham ishlatilmaydi.
+              Yetishmagan oy None bo'ladi (to'qilmaydi): shu oyga bog'liq ekin faqat tuproq bo'yicha baholanadi.
+    "meyor"   : 1991-2020 YILLIK ko'p yillik me'yor (normals fayli).
+
+DIQQAT - agronom tasdiqlashi kerak bo'lgan qiymatlar (EcoCrop da yo'q, mening taklifim):
+    MAVSUM oylari (har bir ekin uchun ekish-yig'ish oylari) va sovuq_sezgir bayrog'i.
+    Ular quyidagi jadvalda ochiq turibdi; o'zingizning agronomik ma'lumotingiz bo'lsa almashtiring.
+"""
+
+from dataclasses import dataclass, field
+from typing import Any, Dict, List, Optional, Sequence, Tuple
+
+YER_TURLARI = ("sugoriladigan", "lalmi")
+YER_TURI_NOMI = {"sugoriladigan": "sug'oriladigan yer", "lalmi": "lalmi yer"}
+
+MANBA = (
+    "Ekin talablari: FAO EcoCrop (R paketi Recocrop, ecocrop.rds). "
+    "Iqlim: ERA5-Land reanalizi (Copernicus C3S)."
+)
+
+# ---------------------------------------------------------------------------
+# Ekin iqlim jadvali. Kalitlar ekin_tavsiya.EKINLAR kalitlari bilan bir xil bo'lishi shart.
+#   EcoCrop maydonlari (tmin..rmax, gmin): FAO EcoCrop qiymatlari, o'zgartirilmagan.
+#   harorat_oylar / yogin_oylar: ekin mavsumi (MENING TAKLIFIM, agronom tekshirsin)
+#   sovuq_sezgir: issiqsevar ekin (sovuqsiz davr cheklov) - MENING TAKLIFIM
+# ---------------------------------------------------------------------------
+EKIN_IQLIM: Dict[str, Dict[str, Any]] = {
+    "Kuzgi bug'doy": {
+        "ecocrop": "Wheat, common (Triticum aestivum L.)",
+        "gmin": 90, "tmin": 5, "topmn": 15, "topmx": 23, "tmax": 27,
+        "rmin": 300, "ropmn": 750, "ropmx": 900, "rmax": 1600,
+        # kuzgi ekin: harorat uchun qishki tinim oylari (dek-fev) hisobga olinmaydi, suv uchun oktabr-iyun
+        "harorat_oylar": (10, 11, 3, 4, 5, 6), "yogin_oylar": (10, 11, 12, 1, 2, 3, 4, 5, 6),
+        "sovuq_sezgir": False,
+    },
+    "G'o'za (paxta)": {
+        "ecocrop": "Cotton, American upland (Gossypium hirsutum L.)",
+        "gmin": 150, "tmin": 15, "topmn": 22, "topmx": 36, "tmax": 42,
+        "rmin": 450, "ropmn": 750, "ropmx": 1200, "rmax": 1500,
+        "harorat_oylar": (4, 5, 6, 7, 8, 9), "yogin_oylar": (4, 5, 6, 7, 8, 9),
+        "sovuq_sezgir": True,
+    },
+    "Makkajo'xori (don)": {
+        "ecocrop": "Maize (Zea mays L. s. mays)",
+        "gmin": 65, "tmin": 10, "topmn": 18, "topmx": 33, "tmax": 47,
+        "rmin": 400, "ropmn": 600, "ropmx": 1200, "rmax": 1800,
+        "harorat_oylar": (5, 6, 7, 8, 9), "yogin_oylar": (5, 6, 7, 8, 9),
+        "sovuq_sezgir": True,
+    },
+    "Mosh (takroriy)": {
+        "ecocrop": "Mung bean (Vigna radiata (L.) Wilczek)",
+        "gmin": 50, "tmin": 8, "topmn": 21, "topmx": 36, "tmax": 40,
+        "rmin": 500, "ropmn": 650, "ropmx": 900, "rmax": 1250,
+        "harorat_oylar": (7, 8, 9), "yogin_oylar": (7, 8, 9),
+        "sovuq_sezgir": True,
+    },
+    "Yeryong'oq": {
+        "ecocrop": "Groundnut (Arachis hypogaea L.)",
+        "gmin": 90, "tmin": 10, "topmn": 22, "topmx": 32, "tmax": 45,
+        "rmin": 400, "ropmn": 600, "ropmx": 1500, "rmax": 4000,
+        "harorat_oylar": (5, 6, 7, 8, 9), "yogin_oylar": (5, 6, 7, 8, 9),
+        "sovuq_sezgir": True,
+    },
+    "Loviya": {
+        "ecocrop": "Bean, Common (Phaseolus vulgaris L.)",
+        "gmin": 50, "tmin": 7, "topmn": 16, "topmx": 25, "tmax": 32,
+        "rmin": 300, "ropmn": 500, "ropmx": 2000, "rmax": 4300,
+        "harorat_oylar": (5, 6, 7, 8), "yogin_oylar": (5, 6, 7, 8),
+        "sovuq_sezgir": True,
+    },
+    "Soya": {
+        "ecocrop": "Soyabean (Glycine max (L.) Merrill)",
+        "gmin": 75, "tmin": 10, "topmn": 20, "topmx": 33, "tmax": 38,
+        "rmin": 450, "ropmn": 600, "ropmx": 1500, "rmax": 1800,
+        "harorat_oylar": (5, 6, 7, 8, 9), "yogin_oylar": (5, 6, 7, 8, 9),
+        "sovuq_sezgir": True,
+    },
+    "Kungaboqar": {
+        "ecocrop": "Sunflower (Helianthus annuus L v macro)",
+        "gmin": 70, "tmin": 5, "topmn": 17, "topmx": 34, "tmax": 45,
+        "rmin": 300, "ropmn": 600, "ropmx": 1000, "rmax": 1600,
+        "harorat_oylar": (4, 5, 6, 7, 8), "yogin_oylar": (4, 5, 6, 7, 8),
+        "sovuq_sezgir": False,
+    },
+    "Sabzi": {
+        "ecocrop": "Carrot (Daucus carota L.)",
+        "gmin": 40, "tmin": 3, "topmn": 15, "topmx": 24, "tmax": 30,
+        "rmin": 400, "ropmn": 600, "ropmx": 1200, "rmax": 4000,
+        "harorat_oylar": (3, 4, 5, 6, 7), "yogin_oylar": (3, 4, 5, 6, 7),
+        "sovuq_sezgir": False,
+    },
+    "Kartoshka": {
+        "ecocrop": "Potato (Solanum tuberosum L.)",
+        "gmin": 90, "tmin": 7, "topmn": 15, "topmx": 25, "tmax": 30,
+        "rmin": 250, "ropmn": 500, "ropmx": 800, "rmax": 2000,
+        "harorat_oylar": (3, 4, 5, 6, 7), "yogin_oylar": (3, 4, 5, 6, 7),
+        "sovuq_sezgir": True,      # kartoshka nihollari bahorgi sovuqda zararlanadi
+    },
+}
+
+
+class IqlimYetarliEmas(ValueError):
+    """Iqlim ma'lumoti modelga kiritish uchun to'liq emas (oylik qator yoki me'yor yo'q)."""
+
+
+@dataclass
+class IqlimProfil:
+    oy_t: List[Optional[float]]    # 12 ta oylik o'rtacha harorat, degC (yanvar..dekabr); yetishmagan oy None
+    oy_p: List[Optional[float]]    # 12 ta oylik yog'in, mm; yetishmagan oy None
+    sovuqsiz_kun: Optional[float]  # modelda ishlatiladigan sovuqsiz davr (kun): P10, yo'q bo'lsa o'rtacha; None bo'lsa omil yo'q
+    yer_turi: str                  # "sugoriladigan" | "lalmi"
+    davr: str = "1991-2020"
+    rejim: str = "meyor"                       # "meyor" | "kuzatuv"
+    ogohlantirishlar: List[str] = field(default_factory=list)
+    sovuqsiz_manba: Optional[str] = None       # "p10" | "ortacha" | None
+    sovuqsiz_ortacha: Optional[float] = None   # ma'lumot uchun: yillik o'rtacha sovuqsiz davr (kun)
+
+    def yetishmaydigan_oylar(self) -> List[int]:
+        """Harorat yoki yog'ini yo'q kalendar oylari (1..12)."""
+        return [m for m in range(1, 13) if self.oy_t[m - 1] is None or self.oy_p[m - 1] is None]
+
+    def to_dict(self) -> Dict[str, Any]:
+        toliq = not self.yetishmaydigan_oylar()
+        return {
+            "yer_turi": self.yer_turi,
+            "yer_turi_nomi": YER_TURI_NOMI[self.yer_turi],
+            "davr": self.davr,
+            "rejim": self.rejim,
+            "oylar_toliq": toliq,
+            "yetishmaydigan_oylar": self.yetishmaydigan_oylar(),
+            "yillik_t_c": round(sum(self.oy_t) / 12.0, 2) if toliq else None,
+            "yillik_yogin_mm": round(sum(self.oy_p), 1) if toliq else None,
+            "sovuqsiz_kun": self.sovuqsiz_kun,
+            "sovuqsiz_manba": self.sovuqsiz_manba,
+            "sovuqsiz_ortacha_kun": self.sovuqsiz_ortacha,
+            "manba": MANBA,
+        }
+
+
+def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil:
+    """
+    weather_service.get_weather()["normals"] bo'limidan IqlimProfil yasaydi.
+    Ma'lumot yetarli bo'lmasa IqlimYetarliEmas (hech narsa to'qilmaydi, taxminiy qiymat yo'q).
+    """
+    if yer_turi not in YER_TURLARI:
+        raise ValueError(f"yer_turi {YER_TURLARI} dan biri bo'lishi kerak, berilgan: {yer_turi!r}")
+    if not normals or not normals.get("available"):
+        raise IqlimYetarliEmas("1991-2020 iqlim me'yori mavjud emas")
+    mon = normals.get("monthly")
+    if not isinstance(mon, dict):
+        raise IqlimYetarliEmas("iqlim faylida oylik qatorlar yo'q (iqlim fayllarini qayta quring)")
+    t, p = mon.get("t"), mon.get("p")
+    for nom, qator in (("harorat", t), ("yog'in", p)):
+        if not isinstance(qator, list) or len(qator) != 12 or any(v is None for v in qator):
+            raise IqlimYetarliEmas(f"oylik {nom} qatori to'liq emas (12 oy kerak)")
+    ogoh: List[str] = []
+    metrics = normals.get("metrics") or {}
+    ffd_mean = metrics.get("frost_free_days")
+    ffd_p10 = metrics.get("frost_free_days_p10")
+    if ffd_p10 is not None:
+        ffd, manba = float(ffd_p10), "p10"
+    elif ffd_mean is not None:
+        ffd, manba = float(ffd_mean), "ortacha"
+        ogoh.append("sovuqsiz davrning 90% ishonchli (P10) qiymati faylda yo'q: o'rtacha qiymat ishlatildi "
+                    "(iqlim fayllarini yangi skript bilan qayta quring)")
+    else:
+        ffd, manba = None, None
+        ogoh.append("sovuqsiz davr ma'lumoti yo'q: issiqsevar ekinlar uchun sovuqsiz omili hisobga olinmadi")
+    return IqlimProfil(
+        oy_t=[float(v) for v in t], oy_p=[float(v) for v in p],
+        sovuqsiz_kun=ffd, yer_turi=yer_turi, ogohlantirishlar=ogoh,
+        sovuqsiz_manba=manba, sovuqsiz_ortacha=None if ffd_mean is None else float(ffd_mean),
+    )
+
+
+def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil:
+    """
+    weather_service.get_agro_year() natijasidan (kuzatilgan mavsum yili) IqlimProfil yasaydi.
+    Oylik qatorda yetishmagan oy None bo'lib qoladi; shu oyga bog'liq ekinlar faqat tuproq bo'yicha baholanadi.
+    Hech bir oy bo'lmasa IqlimYetarliEmas.
+    """
+    if yer_turi not in YER_TURLARI:
+        raise ValueError(f"yer_turi {YER_TURLARI} dan biri bo'lishi kerak, berilgan: {yer_turi!r}")
+    if not agro or not agro.get("available"):
+        raise IqlimYetarliEmas("mavsum yili ob-havosi mavjud emas")
+    mon = agro.get("monthly")
+    if not isinstance(mon, dict):
+        raise IqlimYetarliEmas("mavsum yili oylik qatorlari yo'q (iqlim fayllarini qayta quring)")
+    t, p = mon.get("t"), mon.get("p")
+    for nom, qator in (("harorat", t), ("yog'in", p)):
+        if not isinstance(qator, list) or len(qator) != 12:
+            raise IqlimYetarliEmas(f"mavsum yili {nom} qatori 12 oydan iborat bo'lishi kerak")
+    if all(v is None for v in t) or all(v is None for v in p):
+        raise IqlimYetarliEmas("mavsum yili oylik qatorlari bo'sh")
+    w = agro.get("window") or {}
+    davr = f"{w.get('start', '?')} - {w.get('end', '?')}"
+    ogoh: List[str] = []
+    ffd = agro.get("frost_free_days")
+    ffd_f = None if ffd is None else float(ffd)
+    if ffd_f is None:
+        manba = None
+        ogoh.append("sovuqsiz davr ma'lumoti yo'q: issiqsevar ekinlar uchun sovuqsiz omili hisobga olinmadi")
+    else:
+        manba = "kuzatuv_davom" if agro.get("frost_free_ongoing") else "kuzatuv"
+    profil = IqlimProfil(
+        oy_t=[None if v is None else float(v) for v in t],
+        oy_p=[None if v is None else float(v) for v in p],
+        sovuqsiz_kun=ffd_f, yer_turi=yer_turi, davr=davr, rejim="kuzatuv", ogohlantirishlar=ogoh,
+        sovuqsiz_manba=manba, sovuqsiz_ortacha=None,
+    )
+    yet = agro.get("missing_months") or []
+    if yet:
+        ogoh.append("Ob-havo qatorida yetishmaydigan oylar: " + ", ".join(yet)
+                    + ". Shu oylar mavsumiga kiradigan ekinlar faqat tuproq bo'yicha baholandi.")
+    return profil
+
+
+def mavsum_harorati(profil: IqlimProfil, oylar: Sequence[int]) -> Optional[float]:
+    vals = [profil.oy_t[m - 1] for m in oylar]
+    return None if any(v is None for v in vals) else sum(vals) / len(vals)
+
+
+def mavsum_yogini(profil: IqlimProfil, oylar: Sequence[int]) -> Optional[float]:
+    vals = [profil.oy_p[m - 1] for m in oylar]
+    return None if any(v is None for v in vals) else sum(vals)
+
+
+def iqlim_mulari(profil: IqlimProfil, ekin: str) -> Optional[Dict[str, Any]]:
+    """
+    Bitta ekin uchun iqlim a'zolik darajalari.
+    Qaytaradi: {"harorat": mu, "sovuqsiz": mu | None, "suv": mu, "t_mavsum": degC, "p_mavsum": mm}
+    Ekin mavsumi oylaridan birining ob-havosi yo'q bo'lsa (lalmi yerda yog'in ham) - None: iqlim baholanmaydi
+    (to'qilmaydi), ekin faqat tuproq bo'yicha baholanadi.
+    """
+    from ekin_tavsiya import osuvchi, trapesiya  # kech import: doiraviy bog'liqlikdan qochish uchun
+
+    if ekin not in EKIN_IQLIM:
+        raise KeyError(f"'{ekin}' uchun iqlim talablari jadvalda yo'q")
+    k = EKIN_IQLIM[ekin]
+    t_m = mavsum_harorati(profil, k["harorat_oylar"])
+    p_m = mavsum_yogini(profil, k["yogin_oylar"])
+    if t_m is None or (profil.yer_turi == "lalmi" and p_m is None):
+        return None
+
+    mu_t = trapesiya(t_m, k["tmin"], k["topmn"], k["topmx"], k["tmax"])
+
+    mu_f: Optional[float] = None
+    if k["sovuq_sezgir"] and profil.sovuqsiz_kun is not None:
+        mu_f = osuvchi(profil.sovuqsiz_kun, 0.5 * k["gmin"], float(k["gmin"]))
+
+    if profil.yer_turi == "sugoriladigan":
+        mu_w = 1.0        # sug'oriladigan yer: suv taqchilligi minimal (0), omil modelda qoladi
+    else:
+        mu_w = trapesiya(p_m, k["rmin"], k["ropmn"], k["ropmx"], k["rmax"])
+
+    return {"harorat": mu_t, "sovuqsiz": mu_f, "suv": mu_w, "t_mavsum": t_m, "p_mavsum": p_m}

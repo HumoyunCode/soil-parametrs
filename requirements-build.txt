@@ -1,0 +1,5 @@
+# Faqat iqlim fayllarini qurish uchun (scripts/build_climatology.py). Veb-ilovaning ishlashi uchun kerak EMAS.
+cdsapi>=0.7.0
+xarray>=2024.1.0
+netCDF4>=1.6.0
+numpy>=1.26
