@@ -259,7 +259,7 @@ def test_old_format_recent_without_monthly_series_falls_back(env):
 
 
 def test_invalid_davr_is_422(env):
-    assert client.get(URL_OBS + "&davr=prognoz").status_code == 422
+    assert client.get(URL_OBS + "&davr=xyz").status_code == 422
 
 
 def test_unexpected_agro_exception_does_not_break_soil_result(env, monkeypatch):

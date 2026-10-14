@@ -442,6 +442,8 @@ function weatherData(o = {}) {
   };
 }
 const UNAV = { available: false, reason: "no_data", detail: "x", message: "Ob-havo ma'lumotlari yuklanmadi" };
+// /api/weather haqiqiy javob shakli: {status, lat, lon, weather: {...}}
+const wxEnv = (w) => ({ status: "success", lat: 41, lon: 69, weather: w });
 // tuproq javobini beradi, /api/recommend va /api/weather so'rovlarini qaytaradi
 async function loadPoint(sb, lat = 41, lon = 69, depth = "0-30cm") {
   sb.ev(`currentSelectedDepth = '${depth}'`);
@@ -590,6 +592,27 @@ test("G6b: noto'g'ri yer turi e'tiborsiz; tuproq yuklanmagan bo'lsa so'rov yubor
   assert.strictEqual(sb.fetches.length, 0);
 });
 
+test("G6d: ob-havo manbai 'prognoz' ga o'tsa faqat recommend davr=prognoz bilan qayta so'raladi", async () => {
+  const sb = makeSandbox();
+  const bObs = makeEl("o", "BUTTON"); bObs.attrs["data-davr"] = "kuzatuv"; bObs.classList.add("active");
+  const bFc = makeEl("f", "BUTTON"); bFc.attrs["data-davr"] = "prognoz";
+  sb.qsa[".davr-btn"] = [bObs, bFc];
+  const { rec, wx } = await loadPoint(sb);
+  assert.ok(rec.url.includes("davr=kuzatuv"), rec.url);
+  const before = sb.fetches.length;
+  sb.ev("setDavr('prognoz')");
+  await sb.flush();
+  assert.strictEqual(sb.fetches.length, before + 1);
+  const last = sb.fetches[sb.fetches.length - 1];
+  assert.ok(last.url.startsWith("/api/recommend") && last.url.includes("davr=prognoz"), last.url);
+  assert.strictEqual(rec.opts.signal.aborted, true);
+  assert.strictEqual(wx.opts.signal.aborted, false);
+  assert.strictEqual(bFc.isActive(), true);
+  assert.strictEqual(bObs.isActive(), false);
+  sb.ev("setDavr('boshqa')");
+  assert.strictEqual(sb.ev("currentDavr"), "prognoz");
+});
+
 test("G6c: yer turi o'zgarganda eski natija yo'qoladi (yuklanmoqda), yangi javob kelgach yangilanadi", async () => {
   const sb = makeSandbox();
   const { rec } = await loadPoint(sb);
@@ -624,7 +647,7 @@ test("W1: ob-havo kartasi: me'yor va joriy yil qiymatlari, manba va atribut ko'r
   const sb = makeSandbox();
   const { wx } = await loadPoint(sb);
   assert.ok(sb.el("weatherMessage").textContent.includes("yuklanmoqda"));
-  wx.resolve(resp(200, weatherData()));
+  wx.resolve(resp(200, wxEnv(weatherData())));
   await sb.flush();
   const t = sb.el("weatherTableWrap").innerHTML;
   assert.ok(t.includes("1991–2020"), t);
@@ -641,7 +664,7 @@ test("W1c: P10 sovuqsiz davr qatori me'yor ustunida ko'rinadi, joriy yil ustunid
   const { wx } = await loadPoint(sb);
   const w = weatherData();
   w.normals.metrics.frost_free_days_p10 = 188;
-  wx.resolve(resp(200, w));
+  wx.resolve(resp(200, wxEnv(w)));
   await sb.flush();
   const t = sb.el("weatherTableWrap").innerHTML;
   assert.ok(t.includes("10 yilning 9 tasida kafolat), kun</td><td>188</td><td>-</td>"), t);
@@ -650,7 +673,7 @@ test("W1c: P10 sovuqsiz davr qatori me'yor ustunida ko'rinadi, joriy yil ustunid
 test("W7: me'yor fayli bo'lmasa (faqat joriy yil) - ogohlantirish yo'q, me'yor ustuni va P10 qatori ko'rsatilmaydi", async () => {
   const sb = makeSandbox();
   const { wx } = await loadPoint(sb);
-  wx.resolve(resp(200, weatherData({ normals: UNAV })));
+  wx.resolve(resp(200, wxEnv(weatherData({ normals: UNAV }))));
   await sb.flush();
   const t = sb.el("weatherTableWrap").innerHTML;
   assert.ok(t.includes("15.1") && !t.includes("1991") && !t.includes("kafolat"), t);
@@ -668,7 +691,7 @@ test("W8: joriy yil oylik jadvali: yanvar-sentyabr ustunlari, qiymatlar va null 
     e: [20, 30, 60, 100, 150, 190, 210, 190, 130],
     h: [0, 0, 0, 0, 0, 3, 12, 8, 0],
   };
-  wx.resolve(resp(200, w));
+  wx.resolve(resp(200, wxEnv(w)));
   await sb.flush();
   const t = sb.el("weatherTableWrap").innerHTML;
   assert.ok(t.includes("Oylar bo'yicha"), t);
@@ -683,7 +706,7 @@ test("W9: eski fayl (ET0/issiq kunlar qatori yo'q) - faqat harorat va yog'in qat
   const { wx } = await loadPoint(sb);
   const w = weatherData();
   w.recent.monthly = { t: [1, 2, 3], p: [10, 20, 30] };
-  wx.resolve(resp(200, w));
+  wx.resolve(resp(200, wxEnv(w)));
   await sb.flush();
   const t = sb.el("weatherTableWrap").innerHTML;
   assert.ok(t.includes("<td>Harorat, \u00b0C</td>") && t.includes("<td>Yog&#39;in, mm</td>"), t);
@@ -693,7 +716,7 @@ test("W9: eski fayl (ET0/issiq kunlar qatori yo'q) - faqat harorat va yog'in qat
 test("W10: joriy yil yo'q bo'lsa oylik jadval chizilmaydi", async () => {
   const sb = makeSandbox();
   const { wx } = await loadPoint(sb);
-  wx.resolve(resp(200, weatherData({ recent: UNAV })));
+  wx.resolve(resp(200, wxEnv(weatherData({ recent: UNAV }))));
   await sb.flush();
   assert.ok(!sb.el("weatherTableWrap").innerHTML.includes("Oylar bo'yicha"));
 });
@@ -703,7 +726,7 @@ test("W1b: null qiymat '-' ko'rsatiladi (to'qilmaydi)", async () => {
   const { wx } = await loadPoint(sb);
   const w = weatherData();
   w.normals.metrics.hot_days_35 = null;
-  wx.resolve(resp(200, w));
+  wx.resolve(resp(200, wxEnv(w)));
   await sb.flush();
   const t = sb.el("weatherTableWrap").innerHTML;
   assert.ok(t.includes("Issiq kunlar (&gt;35°C), kun</td><td>-</td>"), t);
@@ -731,7 +754,45 @@ test("W2b: weather tarmoq xatosi (reject) -> xuddi shu xabar", async () => {
 test("W3: ikki bo'lim ham mavjud emas (available=false) -> serverdagi xabar, jadval yo'q", async () => {
   const sb = makeSandbox();
   const { wx } = await loadPoint(sb);
-  wx.resolve(resp(200, weatherData({ normals: UNAV, recent: UNAV })));
+  wx.resolve(resp(200, wxEnv(weatherData({ normals: UNAV, recent: UNAV }))));
+  await sb.flush();
+  assert.strictEqual(sb.el("weatherMessage").textContent, "Ob-havo ma'lumotlari yuklanmadi");
+  assert.strictEqual(sb.el("weatherTableWrap").style.display, "none");
+});
+
+const FC = {
+  available: true, init: "2026-10", months: ["2026-10", "2026-11", "2026-12", "2027-01", "2027-02", "2027-03"],
+  monthly: { t: [14.1, 7.2, 2.0, -0.5, 1.5, 8.0], p: [20, 35, 40, 45, 50, null], e: [80, 40, 20, 18, 30, 60] },
+  cell_lat: 41, cell_lon: 69, source: { name: "C3S ECMWF SEAS5", type: "prognoz", resolution: "~100 km" },
+};
+
+test("W3b: prognoz bo'limi jadvalda (oy-yil sarlavhalari, null '-'), manba va boshlanish oyi yoziladi", async () => {
+  const sb = makeSandbox();
+  const { wx } = await loadPoint(sb);
+  wx.resolve(resp(200, wxEnv(Object.assign(weatherData(), { forecast: FC }))));
+  await sb.flush();
+  const t = sb.el("weatherTableWrap").innerHTML;
+  assert.ok(t.includes("Prognoz (keyingi 6 oy)"), t);
+  assert.ok(t.includes("27</th>"), "yil sarlavhada bo'lishi kerak");
+  assert.ok(t.includes("14.1") && t.includes("C3S ECMWF SEAS5") && t.includes("boshlanish: 2026-10"));
+  assert.ok(!t.includes("Issiq kunlar (>35°C)</td><td>0"), "prognozda issiq kunlar qatori bo'lmasligi kerak");
+});
+
+test("W3c: faqat prognoz bor (kuzatuv va me'yor yo'q) - prognoz ko'rsatiladi, joriy yil xabari bilan", async () => {
+  const sb = makeSandbox();
+  const { wx } = await loadPoint(sb);
+  wx.resolve(resp(200, wxEnv(Object.assign(weatherData({ normals: UNAV, recent: UNAV }), { forecast: FC }))));
+  await sb.flush();
+  const t = sb.el("weatherTableWrap").innerHTML;
+  assert.strictEqual(sb.el("weatherTableWrap").style.display, "block");
+  assert.ok(t.includes("Prognoz") && !t.includes("me'yor (yillik)"), t);
+  assert.ok(sb.el("weatherMessage").textContent.includes("yuklanmadi"));
+});
+
+test("W3d: javobda 'weather' bo'lmasa (eski/noto'g'ri shakl) - xato sifatida, jadval yo'q", async () => {
+  const sb = makeSandbox();
+  const { wx } = await loadPoint(sb);
+  wx.resolve(resp(200, weatherData()));           // ichki qatlamsiz: API bunday qaytarmaydi
   await sb.flush();
   assert.strictEqual(sb.el("weatherMessage").textContent, "Ob-havo ma'lumotlari yuklanmadi");
   assert.strictEqual(sb.el("weatherTableWrap").style.display, "none");
@@ -740,7 +801,7 @@ test("W3: ikki bo'lim ham mavjud emas (available=false) -> serverdagi xabar, jad
 test("W4: faqat joriy yil yo'q bo'lsa - me'yor ko'rsatiladi, joriy yil ustuni '-' va aniq xabar", async () => {
   const sb = makeSandbox();
   const { wx } = await loadPoint(sb);
-  wx.resolve(resp(200, weatherData({ recent: UNAV })));
+  wx.resolve(resp(200, wxEnv(weatherData({ recent: UNAV }))));
   await sb.flush();
   const t = sb.el("weatherTableWrap").innerHTML;
   assert.ok(t.includes("13.4"), t);
@@ -755,7 +816,7 @@ test("W5: eski nuqtaning ob-havo javobi yangi nuqta kartasini bosib ketmaydi", a
   sb.ev("fetchSoilData(42, 70)");
   sb.fetches[sb.fetches.length - 1].resolve(resp(200, soilWithRecs(42, 70)));
   await sb.flush();
-  wx.resolve(resp(200, weatherData()));   // eski, allaqachon bekor qilingan so'rov
+  wx.resolve(resp(200, wxEnv(weatherData())));   // eski, allaqachon bekor qilingan so'rov
   await sb.flush();
   assert.ok(sb.el("weatherMessage").textContent.includes("yuklanmoqda"), sb.el("weatherMessage").textContent);
   assert.strictEqual(sb.el("weatherTableWrap").style.display, "none");
@@ -772,7 +833,7 @@ test("W5b: abortni e'tiborsiz qoldiruvchi fetch bilan eski ob-havo javobi yangi 
   sb.ev("fetchSoilData(42, 70)");
   sb.fetches[sb.fetches.length - 1].resolve(resp(200, soilWithRecs(42, 70)));
   await sb.flush();
-  wx.resolve(resp(200, weatherData()));
+  wx.resolve(resp(200, wxEnv(weatherData())));
   await sb.flush();
   assert.ok(sb.el("weatherMessage").textContent.includes("yuklanmoqda"), sb.el("weatherMessage").textContent);
   assert.strictEqual(sb.ev("currentWeather"), null);

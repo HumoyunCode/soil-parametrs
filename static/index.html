@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.1.0">
+  <link rel="stylesheet" href="/static/css/style.css?v=2.2.0">
 </head>
 
 <body>
@@ -270,6 +270,12 @@
           <button type="button" class="land-type-btn active" data-land-type="sugoriladigan" id="btnLandIrrigated">Sug'oriladigan</button>
           <button type="button" class="land-type-btn" data-land-type="lalmi" id="btnLandRainfed">Lalmi</button>
         </div>
+        <!-- Iqlim manbai: o'tgan mavsum kuzatuvi / joriy mavsum (kuzatuv + C3S 6 oylik prognoz) -->
+        <div class="land-type-box" id="davrBox">
+          <span class="land-type-label">Ob-havo:</span>
+          <button type="button" class="davr-btn active" data-davr="kuzatuv" id="btnDavrObserved">Kuzatilgan mavsum</button>
+          <button type="button" class="davr-btn" data-davr="prognoz" id="btnDavrForecast">Prognoz bilan (6 oy)</button>
+        </div>
         <div class="climate-note" id="climateNote" style="display: none;"></div>
 
         <!-- Sho'rlanish va pH ogohlantirishlari -->
@@ -420,7 +426,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <!-- App Script -->
-  <script src="/static/js/app.js?v=2.0.1"></script>
+  <script src="/static/js/app.js?v=2.1.1"></script>
 </body>
 
 </html>

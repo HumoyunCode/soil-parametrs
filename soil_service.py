@@ -3,12 +3,14 @@ SoilGrids API va Tuproq Parametrlari Xizmati
 PhD tadqiqotlari uchun O'zbekiston tuproq qatlamlari tahlili moduli
 """
 
+import os
 import time
 import logging
 import threading
 from typing import Dict, Any, List, Optional, Tuple
 import requests
 import ekin_tavsiya
+import soil_raster
 
 logger = logging.getLogger("soilgrids")
 
@@ -38,6 +40,10 @@ PROPERTIES = ["phh2o", "soc", "clay", "sand", "silt", "nitrogen", "cec", "bdod"]
 SOILGRIDS_CONNECT_TIMEOUT = 5
 SOILGRIDS_READ_TIMEOUT = 90  # to'liq so'rov (40 qatlam) ISRIC'da ~25-45 s olishi mumkin
 CACHE_TTL_SECONDS = 3600.0  # 1 soat TTL (tuproq ma'lumotlari statik)
+
+# Tuproq manbai: "raster" (files.isric.org COG, ~2 s; xato bo'lsa REST ga o'tadi) yoki "rest" (faqat REST API, ~27 s).
+# Muhit o'zgaruvchisi SOIL_BACKEND bilan almashtiriladi.
+DEFAULT_SOIL_BACKEND = "raster"
 
 # O'zbekiston viloyatlari va ma'lumot markazlari (Preset hududlar)
 UZBEKISTAN_REGIONS = [
@@ -503,10 +509,34 @@ def parse_soilgrids_layers(data: dict) -> Dict[str, Any]:
     }
 
 
+def soil_backend() -> str:
+    v = os.environ.get("SOIL_BACKEND", DEFAULT_SOIL_BACKEND).strip().lower()
+    return v if v in ("raster", "rest") else DEFAULT_SOIL_BACKEND
+
+
+def _read_raster(lat: float, lon: float) -> Optional[dict]:
+    """Raster yo'li; ishlamasa None (REST ga o'tiladi). Barcha qiymat nodata bo'lsa ham javob qaytadi (REST ham null beradi)."""
+    if soil_backend() != "raster" or not soil_raster.available(PROPERTIES, DEPTHS):
+        return None
+    start_time = time.time()
+    try:
+        data = soil_raster.read_point(lat, lon, PROPERTIES, DEPTHS)
+    except soil_raster.RasterUnavailable as e:
+        logger.warning("SoilGrids raster o'qilmadi, REST API ga o'tiladi (lat=%.4f, lon=%.4f): %s", lat, lon, e)
+        return None
+    logger.info("SoilGrids raster o'qish davomiyligi: %.2f soniya (lat=%.4f, lon=%.4f)", time.time() - start_time, lat, lon)
+    return data
+
+
 def get_soil_profile(lat: float, lon: float) -> Dict[str, Any]:
-    """Koordinata bo'yicha to'liq tuproq profilini oladi."""
-    live_data = get_soilgrids_live(lat, lon)
-    profile_data = parse_soilgrids_layers(live_data)
+    """Koordinata bo'yicha to'liq tuproq profilini oladi (avval raster, so'ng REST API)."""
+    raster_data = _read_raster(lat, lon)
+    profile_data = parse_soilgrids_layers(raster_data if raster_data is not None else get_soilgrids_live(lat, lon))
+    if raster_data is not None:
+        profile_data["source"] = "isric_raster"
+        profile_data["source_note"] = (
+            "Ma'lumotlar ISRIC SoilGrids v2.0 rasterlaridan (files.isric.org, 250 m) to'g'ridan-to'g'ri o'qildi."
+        )
     assessment = interpret_soil_parameters(profile_data["layers"])
 
     return {

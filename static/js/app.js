@@ -17,6 +17,7 @@ let currentSoilAbortController = null;
 const SOILONLY_NOTE = "Ob-havo ma'lumotlari yuklanmadi - tavsiya faqat tuproq ma'lumotlari bo'yicha hisoblandi.";
 const WEATHER_UNAVAILABLE = "Ob-havo ma'lumotlari yuklanmadi";
 let currentLandType = "sugoriladigan";   // sugoriladigan | lalmi
+let currentDavr = "kuzatuv";              // kuzatuv (o'tgan mavsum) | prognoz (joriy mavsum: kuzatuv + C3S prognozi)
 let currentRecommendation = null;        // /api/recommend javobi (faqat joriy nuqta + yer turi uchun)
 let climateState = "idle";               // idle | loading | ready | error
 let currentWeather = null;               // /api/weather javobi
@@ -889,6 +890,7 @@ async function fetchClimateRecommendation(lat, lon) {
   recommendAbortController = controller;
   const isCurrent = () => recommendAbortController === controller;
   const landType = currentLandType;
+  const davr = currentDavr;
 
   currentRecommendation = null;
   climateState = "loading";
@@ -896,7 +898,7 @@ async function fetchClimateRecommendation(lat, lon) {
 
   try {
     const response = await fetch(
-      `/api/recommend?lat=${lat}&lon=${lon}&yer_turi=${encodeURIComponent(landType)}`,
+      `/api/recommend?lat=${lat}&lon=${lon}&yer_turi=${encodeURIComponent(landType)}&davr=${encodeURIComponent(davr)}`,
       { signal: controller.signal }
     );
     if (controller.signal.aborted || !isCurrent()) return;
@@ -931,8 +933,11 @@ async function fetchWeatherData(lat, lon) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const json = await response.json();
     if (controller.signal.aborted || !isCurrent()) return;
-    currentWeather = json;
-    renderWeatherCard(json, "ready");
+    // /api/weather javobi: {status, lat, lon, weather: {...}} - kartaga ichki "weather" beriladi
+    const weather = json && typeof json.weather === "object" && json.weather !== null ? json.weather : null;
+    if (!weather) throw new Error("kutilmagan javob");
+    currentWeather = weather;
+    renderWeatherCard(weather, "ready");
   } catch (err) {
     if (err && err.name === "AbortError") return;
     if (!isCurrent()) return;
@@ -948,6 +953,19 @@ function setLandType(type) {
   currentLandType = type;
   document.querySelectorAll(".land-type-btn").forEach((b) => {
     if (b.getAttribute("data-land-type") === type) b.classList.add("active");
+    else b.classList.remove("active");
+  });
+  if (currentSoilData) {
+    fetchClimateRecommendation(lastSuccessfulLat, lastSuccessfulLon);
+  }
+}
+
+// Ob-havo manbai o'zgarganda faqat tavsiya qayta hisoblanadi
+function setDavr(davr) {
+  if (davr !== "kuzatuv" && davr !== "prognoz") return;
+  currentDavr = davr;
+  document.querySelectorAll(".davr-btn").forEach((b) => {
+    if (b.getAttribute("data-davr") === davr) b.classList.add("active");
     else b.classList.remove("active");
   });
   if (currentSoilData) {
@@ -1062,6 +1080,34 @@ function monthlyTableHtml(recent) {
     + `<table class="weather-table weather-monthly"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`;
 }
 
+// C3S mavsumiy prognozi (6 oy); bo'lmasa bo'sh qaytaradi
+function forecastTableHtml(forecast) {
+  if (!forecast || !forecast.available || !Array.isArray(forecast.months) || !forecast.monthly) return "";
+  const months = forecast.months;
+  let head = "<th></th>";
+  months.forEach((ym) => {
+    const parts = String(ym).split("-");
+    const mi = parseInt(parts[1], 10) - 1;
+    const label = mi >= 0 && mi < 12 ? MONTH_LABELS[mi] : ym;
+    head += `<th>${escapeHtml(label)} ${escapeHtml(String(parts[0]).slice(2))}</th>`;
+  });
+  let body = "";
+  MONTH_ROWS.forEach(([key, label, digits]) => {
+    const series = Array.isArray(forecast.monthly[key]) ? forecast.monthly[key] : null;
+    if (!series) return;                                           // prognozda issiq kunlar yo'q
+    let tds = "";
+    for (let i = 0; i < months.length; i++) tds += `<td>${fmtMetric(series[i], digits)}</td>`;
+    body += `<tr><td>${escapeHtml(label)}</td>${tds}</tr>`;
+  });
+  if (!body) return "";
+  const s = forecast.source || {};
+  const note = `${s.name || "C3S mavsumiy prognozi"}; ${s.type || ""}; ${s.resolution || ""}; `
+    + `boshlanish: ${forecast.init || "?"}; katak: ${forecast.cell_lat}, ${forecast.cell_lon}`;
+  return `<div class="weather-sub">Prognoz (keyingi ${months.length} oy)</div>`
+    + `<table class="weather-table weather-monthly"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table>`
+    + `<div class="weather-forecast-note">${escapeHtml(note)}</div>`;
+}
+
 function renderWeatherCard(data, state) {
   const msg = document.getElementById("weatherMessage");
   const wrap = document.getElementById("weatherTableWrap");
@@ -1091,7 +1137,8 @@ function renderWeatherCard(data, state) {
 
   const normals = data.normals || {};
   const recent = data.recent || {};
-  if (!normals.available && !recent.available) {
+  const forecast = data.forecast || {};
+  if (!normals.available && !recent.available && !forecast.available) {
     setMsg(data.message || WEATHER_UNAVAILABLE, true);
     wrap.style.display = "none";
     wrap.innerHTML = "";
@@ -1119,10 +1166,14 @@ function renderWeatherCard(data, state) {
       + (showNormals ? `<td>${fmtMetric(nm[key], digits)}</td>` : "")
       + `<td>${recent.available ? fmtMetric(rm[key], digits) : "-"}</td></tr>`;
   });
-  let html = `<table class="weather-table"><thead><tr><th></th>`
-    + (showNormals ? `<th>1991–2020 me'yor (yillik)</th>` : "")
-    + `<th>${period}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  let html = "";
+  if (recent.available || showNormals) {
+    html += `<table class="weather-table"><thead><tr><th></th>`
+      + (showNormals ? `<th>1991–2020 me'yor (yillik)</th>` : "")
+      + `<th>${period}</th></tr></thead><tbody>${rows}</tbody></table>`;
+  }
   html += monthlyTableHtml(recent);
+  html += forecastTableHtml(forecast);
   wrap.innerHTML = html;
   wrap.style.display = "block";
 
@@ -1391,6 +1442,9 @@ function setupEventListeners() {
   // Yer turi (sug'oriladigan / lalmi)
   document.querySelectorAll(".land-type-btn").forEach((btn) => {
     btn.addEventListener("click", () => setLandType(btn.getAttribute("data-land-type")));
+  });
+  document.querySelectorAll(".davr-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setDavr(btn.getAttribute("data-davr")));
   });
 
   // Hudud tanlash select

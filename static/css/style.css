@@ -1047,7 +1047,8 @@ body {
   font-weight: 600;
 }
 
-.land-type-btn {
+.land-type-btn,
+.davr-btn {
   padding: 5px 12px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-color);
@@ -1059,11 +1060,13 @@ body {
   transition: var(--transition);
 }
 
-.land-type-btn:hover {
+.land-type-btn:hover,
+.davr-btn:hover {
   color: var(--text-primary);
 }
 
-.land-type-btn.active {
+.land-type-btn.active,
+.davr-btn.active {
   background: rgba(16, 185, 129, 0.18);
   border-color: rgba(16, 185, 129, 0.45);
   color: var(--accent-emerald);
@@ -1196,4 +1199,10 @@ body {
     padding: 12px 16px;
     gap: 12px;
   }
+}
+
+.weather-forecast-note {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+  margin-top: 4px;
 }

@@ -244,7 +244,29 @@ IQLIM_OBSERVED_NOTE = (
     "Ekin tavsiyasi {davr} oralig'idagi (mavsum yili) KUZATILGAN ob-havo (ERA5-Land, Copernicus) asosida hisoblandi; "
     "ko'p yillik me'yor ham, kelgusi oylar prognozi ham ishlatilmadi."
 )
-IQLIM_SOILONLY_NOTE = "Ob-havo ma'lumotlari yuklanmadi - tavsiya faqat tuproq ma'lumotlari bo'yicha hisoblandi."
+IQLIM_FORECAST_NOTE = (
+    "Ekin tavsiyasi {davr} mavsum yili uchun hisoblandi: {manba}. Prognoz taxminiy; prognoz ham, kuzatuv ham "
+    "bo'lmagan oylar mavsumidagi ekinlar faqat tuproq bo'yicha baholandi."
+)
+IQLIM_NO_CROP_NOTE = (
+    "Ob-havo ma'lumoti ({oylar}) birorta ham ekinning butun o'suv mavsumini qamramaydi - tavsiya faqat tuproq "
+    "ma'lumotlari bo'yicha hisoblandi."
+)
+
+
+def _oylar_matni(oylar: list) -> str:
+    return f"{oylar[0]} - {oylar[-1]}" if len(oylar) > 1 else (oylar[0] if oylar else "")
+
+
+def _prognoz_manbai(agro: dict) -> str:
+    obs, fc = agro.get("observed_months") or [], agro.get("forecast_months") or []
+    parts = []
+    if obs:
+        parts.append(f"kuzatilgan ob-havo {_oylar_matni(obs)} (ERA5-Land)")
+    if fc:
+        parts.append(f"Copernicus C3S mavsumiy prognozi {_oylar_matni(fc)} (ECMWF SEAS5)")
+    return " + ".join(parts) if parts else "ob-havo yo'q"
+IQLIM_SOILONLY_NOTE ="Ob-havo ma'lumotlari yuklanmadi - tavsiya faqat tuproq ma'lumotlari bo'yicha hisoblandi."
 
 
 @app.get("/api/recommend")
@@ -253,12 +275,14 @@ def get_recommendation(
     lon: float = Query(..., ge=55.0, le=74.0, description="Uzunlik (Longitude)"),
     yer_turi: str = Query("sugoriladigan", pattern="^(sugoriladigan|lalmi)$",
                           description="Yer turi: sugoriladigan yoki lalmi"),
-    davr: str = Query("kuzatuv", pattern="^(kuzatuv|meyor)$",
-                      description="Iqlim manbai: kuzatuv (mavsum yili, kuzatilgan ob-havo) yoki meyor (1991-2020)"),
+    davr: str = Query("kuzatuv", pattern="^(kuzatuv|prognoz|meyor)$",
+                      description="Iqlim manbai: kuzatuv (mavsum yili, kuzatilgan ob-havo), prognoz (joriy mavsum: "
+                                  "kuzatuv + C3S mavsumiy prognozi) yoki meyor (1991-2020)"),
 ):
     """
     Tuproq + iqlim asosida ekinlar moslik indeksi. davr=kuzatuv (standart): mavsum yili (oldingi yil oktyabr -
-    joriy yil sentyabr) KUZATILGAN ob-havosi; davr=meyor: 1991-2020 ko'p yillik yillik me'yor.
+    joriy yil sentyabr) KUZATILGAN ob-havosi; davr=prognoz: joriy (yangi) mavsum yili, kuzatilgan oylar + C3S
+    prognozi (6 oy); davr=meyor: 1991-2020 ko'p yillik yillik me'yor.
     sug'oriladigan yerda suv taqchilligi minimal (suv omili 1), lalmi yerda yog'in bo'yicha baholanadi.
     Ob-havo yuklanmasa: tavsiya faqat tuproq bo'yicha hisoblanadi va aniq xabar beriladi (taxminiy iqlim qiymati qo'shilmaydi).
     """
@@ -274,6 +298,7 @@ def get_recommendation(
         raise HTTPException(status_code=500, detail=f"Xatolik yuz berdi: {str(e)}")
 
     iqlim = None
+    agro = None
     iqlim_message = IQLIM_SOILONLY_NOTE
     iqlim_detail = None
     try:
@@ -281,6 +306,10 @@ def get_recommendation(
             weather = weather_service.get_weather(lat=lat, lon=lon)
             iqlim = iqlim_model.profil_yasash(weather.get("normals"), yer_turi)
             iqlim_message = IQLIM_ANNUAL_NOTE
+        elif davr == "prognoz":
+            agro = weather_service.get_agro_year_forecast(lat, lon)
+            iqlim = iqlim_model.profil_kuzatuv(agro, yer_turi)
+            iqlim_message = IQLIM_FORECAST_NOTE.format(davr=iqlim.davr, manba=_prognoz_manbai(agro))
         else:
             agro = weather_service.get_agro_year(weather_service._cell(lat, lon))
             iqlim = iqlim_model.profil_kuzatuv(agro, yer_turi)
@@ -297,6 +326,19 @@ def get_recommendation(
         res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim)
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Tavsiyani hisoblab bo'lmadi: {str(e)}")
+
+    # Ob-havo bor, lekin birorta ham ekin iqlim bilan baholanmadi (masalan oktyabr prognozi okt-mar, ekin mavsumlari
+    # esa apr-sen): natija aslida faqat tuproq bo'yicha - shunday qayta hisoblanadi va shunday ko'rsatiladi
+    # (aks holda "tuproq + iqlim" belgisi va iqlim vaznlari chalg'itadi).
+    if iqlim is not None and not any(c.get("iqlim_ishlatildi") for c in res["natijalar_list"]):
+        if agro is not None and davr == "prognoz":
+            oylar = _oylar_matni(sorted((agro.get("observed_months") or []) + (agro.get("forecast_months") or [])))
+        else:
+            oylar = iqlim.davr
+        iqlim_detail = "ob-havosi yo'q oylar (kalendar): " + ", ".join(str(m) for m in iqlim.yetishmaydigan_oylar())
+        iqlim_message = IQLIM_NO_CROP_NOTE.format(oylar=oylar)
+        iqlim = None
+        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=None)
 
     warnings = list(res["profil"].ogohlantirishlar) + (iqlim.ogohlantirishlar if iqlim else [])
     if iqlim is not None:

@@ -130,7 +130,7 @@ class IqlimProfil:
     sovuqsiz_kun: Optional[float]  # modelda ishlatiladigan sovuqsiz davr (kun): P10, yo'q bo'lsa o'rtacha; None bo'lsa omil yo'q
     yer_turi: str                  # "sugoriladigan" | "lalmi"
     davr: str = "1991-2020"
-    rejim: str = "meyor"                       # "meyor" | "kuzatuv"
+    rejim: str = "meyor"                       # "meyor" | "kuzatuv" | "prognoz" (kuzatuv + C3S prognoz oylari)
     ogohlantirishlar: List[str] = field(default_factory=list)
     sovuqsiz_manba: Optional[str] = None       # "p10" | "ortacha" | None
     sovuqsiz_ortacha: Optional[float] = None   # ma'lumot uchun: yillik o'rtacha sovuqsiz davr (kun)
@@ -225,9 +225,15 @@ def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil
     profil = IqlimProfil(
         oy_t=[None if v is None else float(v) for v in t],
         oy_p=[None if v is None else float(v) for v in p],
-        sovuqsiz_kun=ffd_f, yer_turi=yer_turi, davr=davr, rejim="kuzatuv", ogohlantirishlar=ogoh,
+        sovuqsiz_kun=ffd_f, yer_turi=yer_turi, davr=davr, rejim=agro.get("rejim") or "kuzatuv", ogohlantirishlar=ogoh,
         sovuqsiz_manba=manba, sovuqsiz_ortacha=None,
     )
+    fc = agro.get("forecast_months") or []
+    if fc:
+        ogoh.append("Prognoz oylari (C3S ECMWF SEAS5, ~100 km, ansambl o'rtachasi, kuzatuv emas): " + ", ".join(fc)
+                    + ". Prognoz noaniqligi katta; shu oylarga tayangan baholar taxminiy.")
+    if agro.get("rejim") == "prognoz" and agro.get("forecast_note"):
+        ogoh.append(f"Prognoz yuklanmadi: {agro['forecast_note']}")
     yet = agro.get("missing_months") or []
     if yet:
         ogoh.append("Ob-havo qatorida yetishmaydigan oylar: " + ", ".join(yet)

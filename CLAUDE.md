@@ -10,7 +10,10 @@ ERA5-Land ob-havo -> ekin moslik tavsiyasi.
 - Tuproq: `ekin_tavsiya.py` (pH, gumus, tekstura; 0-30 sm). Iqlim: `iqlim_model.py` (FAO EcoCrop: harorat, sovuqsiz davr, suv).
 - Formula: S_final = K_hard * Sim_w * min(mu)^0.3 (vaznli kosinus o'xshashlik + Libix minimumi).
 - Ekin tavsiyasi MAVSUM YILI (Y-1 oktyabr ... Y sentyabr, hozir 2025-10..2026-09) KUZATILGAN ob-havosidan hisoblanadi.
-  Ko'p yillik me'yor va kelgusi prognoz ishlatilmaydi (`davr=meyor` faqat ixtiyoriy eski rejim). Foydalanuvchiga shu aytiladi.
+  Ko'p yillik me'yor ishlatilmaydi (`davr=meyor` faqat ixtiyoriy eski rejim). Foydalanuvchiga shu aytiladi.
+- `davr=prognoz` (frontendda "Prognoz bilan (6 oy)"): JORIY mavsum (oktyabrdan yangi), har oy avval kuzatuv, bo'lmasa
+  C3S ECMWF SEAS5 prognozi (6 oy, 1 daraja, ansambl o'rtachasi, bias tuzatishsiz), ikkalasi yo'q oy -> o'sha ekin faqat tuproq.
+  Oktyabr prognozi okt-mar: hech bir ekin to'liq qamralmaydi; aprel prognozi apr-sen yozgi ekinlarni qamraydi.
 - Sug'oriladigan yerda suv omili 1.0, lalmida yog'in bo'yicha baholanadi.
 - Hech qachon to'qima ob-havo qiymati qo'shilmasin. Ob-havo (yoki ekin mavsumi oyi) yo'q bo'lsa shu ekin faqat tuproq bo'yicha
   baholanadi, xabar: "Ob-havo ma'lumotlari yuklanmadi".
@@ -21,6 +24,9 @@ ERA5-Land ob-havo -> ekin moslik tavsiyasi.
 - Kerak fayllar: `recent_2026` (yanvar-sentyabr) va `recent_2025` (butun yil, okt-dek ishlatiladi):
   `python scripts/build_climatology.py --target recent --year 2026 --through 2026-09 --chunk year`
   `python scripts/build_climatology.py --target recent --year 2025 --chunk year`
+- Prognoz: `python scripts/build_forecast.py` (har oy 13-sanadan keyin) -> `climate_data/forecast_<yil>_<oy>.json.gz`.
+  CDS da `seasonal-monthly-single-levels` litsenziyasi qabul qilingan bo'lishi shart. CDS navbat limiti: so'rovlarni
+  parallel yubormang (`--workers 1`, bitta jarayon).
 - Tekshirish: `python scripts/check_weather_api.py` (5 shahar). Xom fayllar `climate_raw/` da keshlanadi.
 - Foydalanuvchi ~/.cdsapirc va CDS litsenziyalarini o'zi sozlagan. Parol/kalitni hech qayerga yozmang.
 
@@ -34,7 +40,7 @@ ERA5-Land ob-havo -> ekin moslik tavsiyasi.
    Oylik ET0 (`e`) va issiq kunlar (`h`) fayllarda bor, modelda hali ishlatilmaydi.
 4. Mavsum oylari va sovuqqa sezgirlik belgilari - agronom tasdiqlashi kerak: `docs/AGRONOM.md` (agronomga beriladi, javoblar `iqlim_model.py` ga).
 5. CSV eksportiga ob-havo ustunlari (ixtiyoriy). Dataset DOI larini CDS sahifasidan tekshirish.
-6. Keyingi bosqich (ixtiyoriy): keladigan oylar uchun Copernicus C3S mavsumiy prognozi.
+6. C3S prognozi qilindi (`scripts/build_forecast.py`, `davr=prognoz`). Ixtiyoriy: bias tuzatish (ERA5-Land me'yori kerak).
 
 ## Maqola uchun eslatma
 Tavsiya bitta mavsum ob-havosiga tayanadi; o'sha yil odatdagidan farq qilsa tavsiya siljiydi. ERA5-Land model reanalizi
@@ -42,3 +48,6 @@ Tavsiya bitta mavsum ob-havosiga tayanadi; o'sha yil odatdagidan farq qilsa tavs
 
 ## Token tejash
 Bitta sessiya = bitta vazifa. Katta fayllarni to'liq o'qima (kerakli qismini `grep`/`offset` bilan). Uzun chiqishni `| tail` bilan qisqartir.
+
+## Ochiq vazifalar (alohida fayl)
+- Tuproq: raster yo'li qilindi (`soil_raster.py`, `SOIL_BACKEND=raster|rest`), holat: `docs/TOPSHIRIQ_TUPROQ_TEZLIGI.md`.

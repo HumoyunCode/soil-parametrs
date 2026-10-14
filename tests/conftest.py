@@ -12,6 +12,9 @@ if ROOT not in sys.path:
 # Testlar ichidagi nisbiy yo'llar (masalan "static/...") ildizga nisbatan ishlashi uchun
 os.chdir(ROOT)
 
+# Testlarda haqiqiy raster (files.isric.org) o'qilmaydi; raster testlari SOIL_BACKEND ni o'zi yoqadi
+os.environ["SOIL_BACKEND"] = "rest"
+
 import soil_service  # noqa: E402
 
 
