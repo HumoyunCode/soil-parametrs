@@ -97,10 +97,10 @@ def test_yaroqsiz_ec_omilni_tushiradi(bad):
 def test_ishlatilgan_vaznlar():
     v = et.ishlatilgan_vaznlar(False, False)
     assert "ec" not in v and sum(v.values()) == pytest.approx(1.0, abs=1e-3)
-    assert et.ishlatilgan_vaznlar(False, True) == et.VAZNLAR
+    assert et.ishlatilgan_vaznlar(False, True, True, True) == et.VAZNLAR
     w = et.ishlatilgan_vaznlar(True, False)
     assert "ec" not in w and "harorat" in w and sum(w.values()) == pytest.approx(1.0, abs=1e-3)
-    assert et.ishlatilgan_vaznlar(True, True) == et.IQLIM_VAZNLAR
+    assert et.ishlatilgan_vaznlar(True, True, True, True) == et.IQLIM_VAZNLAR
 
 
 def test_tavsiya_qatlam_ecsiz():
@@ -201,7 +201,7 @@ def test_lalmi_iqlim_ec_vaznlar_va_mu():
     r = _get(res, "Makkajo'xori (don)")
     assert r.iqlim_ishlatildi and r.mu_ec == pytest.approx(0.9064)
     ec_bor = any(x.mu_ec is not None for x in res["natijalar"])
-    assert et.ishlatilgan_vaznlar(True, ec_bor) == et.IQLIM_VAZNLAR
+    assert et.ishlatilgan_vaznlar(True, ec_bor, True, True) == et.IQLIM_VAZNLAR
 
 
 @pytest.mark.parametrize("bad", [-1.0, float("nan"), float("inf"), True])

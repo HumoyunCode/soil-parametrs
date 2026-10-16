@@ -28,13 +28,28 @@ import iqlim_model
 CHUQURLIK_DAN = 0
 CHUQURLIK_GACHA = 30
 
-# Parametr vaznlari (yig'indisi 1 ga keltiriladi)
-VAZNLAR = {"ph": 0.30, "gumus": 0.25, "tekstura": 0.25, "ec": 0.20}
+# Parametr vaznlari (yig'indisi 1). A omillari (ph, gumus, tekstura, ec, iqlim) Libix va K_hard ga kiradi;
+# B omillari (bdod, azot) FAQAT vaznli kosinus Sim_w ga kiradi (kichik vazn, Libix/K_hard ga kirmaydi).
+B_OMILLAR = ("bdod", "azot")
+VAZNLAR = {"ph": 0.27, "gumus": 0.225, "tekstura": 0.225, "ec": 0.18, "bdod": 0.05, "azot": 0.05}
 
 # Iqlim qo'shilganda vaznlar (ekin uchun qo'llanmaydigan omil tushiriladi, qolganlari 1 ga keltiriladi).
-# Tuproq 0.60 (pH, gumus, tekstura, EC), iqlim 0.40.
-IQLIM_VAZNLAR = {"ph": 0.18, "gumus": 0.15, "tekstura": 0.15, "ec": 0.12,
-                 "harorat": 0.20, "sovuqsiz": 0.08, "suv": 0.12}
+# A omillari 0.90 (tuproq 0.54, iqlim 0.36), B omillari 0.10.
+IQLIM_VAZNLAR = {"ph": 0.162, "gumus": 0.135, "tekstura": 0.135, "ec": 0.108,
+                 "harorat": 0.18, "sovuqsiz": 0.072, "suv": 0.108, "bdod": 0.05, "azot": 0.05}
+assert abs(sum(VAZNLAR.values()) - 1.0) < 1e-9
+assert abs(sum(IQLIM_VAZNLAR.values()) - 1.0) < 1e-9
+
+# Azot "yetarli" chegarasi, g/kg. Model farazi: platformadagi 'normal' chegarasi (soil_service.interpret_soil_parameters
+# ham shu konstantadan foydalanadi); azot o'g'it bilan boshqariladi, shuning uchun faqat kichik vaznli B omili.
+AZOT_OPT = 0.9
+
+# Zichlik (bdod, g/sm3) chegaralari: milliy sinf guruhi -> (ideal, chegara).
+# Manba: USDA NRCS (2008) Soil Quality Indicators: Bulk Density, 1-jadval.
+BDOD_CHEGARA = {"qumli": (1.60, 1.80), "orta": (1.40, 1.65), "gilli": (1.10, 1.47)}
+# Haqiqiy bo'lishi mumkin oraliq (undan tashqari -> qiymat yo'q deb olinadi)
+BDOD_ORALIQ = (0.3, 2.7)
+AZOT_ORALIQ = (0.0, 30.0)
 
 # Libix kuchi
 GAMMA = 0.3  # [0.2 ; 0.5]
@@ -81,17 +96,18 @@ USDA_MILLIY = {
 #   gumus  = x_opt   (jadvaldagi pastki chegara)
 #   tekstura = optimal milliy sinflar to'plami
 #   ec     = (t, b): Maas-Hoffman sho'rlanishga chidamlilik, t (dS/m) - bo'sag'a, b (%/dS/m) - qiyalik.
+#   esp    = ESP chegarasi (%), qat'iy to'siq (faqat sezgir/yarim chidamli ekinlarda). Manba: FAO 29, 15-jadval.
 #            Manba: Ayers & Westcot (1985), FAO 29, 4-jadval; Mosh va Kungaboqar uchun FAO 61 (2007), A1.1-jadval.
 EKINLAR: Dict[str, dict] = {
-    "Kuzgi bug'doy": {"ph": (6.5, 7.5), "gumus": 1.2, "tekstura": {5, 6}, "ec": (6.0, 7.1)},
+    "Kuzgi bug'doy": {"ph": (6.5, 7.5), "gumus": 1.2, "tekstura": {5, 6}, "ec": (6.0, 7.1), "esp": 40},
     "G'o'za (paxta)": {"ph": (6.8, 8.0), "gumus": 1.0, "tekstura": {5}, "ec": (7.7, 5.2)},
-    "Makkajo'xori (don)": {"ph": (6.5, 7.5), "gumus": 1.5, "tekstura": {5}, "ec": (1.7, 12)},
-    "Mosh (takroriy)": {"ph": (6.5, 7.8), "gumus": 0.8, "tekstura": {4, 5}, "ec": (1.8, 20.7)},
-    "Yeryong'oq": {"ph": (6.0, 7.0), "gumus": 1.0, "tekstura": {2, 3, 4}, "ec": (3.2, 29)},
-    "Loviya": {"ph": (6.2, 7.2), "gumus": 1.2, "tekstura": {5}, "ec": (1.0, 19)},
+    "Makkajo'xori (don)": {"ph": (6.5, 7.5), "gumus": 1.5, "tekstura": {5}, "ec": (1.7, 12), "esp": 15},
+    "Mosh (takroriy)": {"ph": (6.5, 7.8), "gumus": 0.8, "tekstura": {4, 5}, "ec": (1.8, 20.7), "esp": 15},
+    "Yeryong'oq": {"ph": (6.0, 7.0), "gumus": 1.0, "tekstura": {2, 3, 4}, "ec": (3.2, 29), "esp": 15},
+    "Loviya": {"ph": (6.2, 7.2), "gumus": 1.2, "tekstura": {5}, "ec": (1.0, 19), "esp": 15},
     "Soya": {"ph": (6.5, 7.5), "gumus": 1.5, "tekstura": {5}, "ec": (5.0, 20)},
     "Kungaboqar": {"ph": (6.5, 8.0), "gumus": 1.0, "tekstura": {4, 5}, "ec": (4.8, 5.0)},
-    "Sabzi": {"ph": (6.0, 7.0), "gumus": 1.2, "tekstura": {3, 4}, "ec": (1.0, 14)},
+    "Sabzi": {"ph": (6.0, 7.0), "gumus": 1.2, "tekstura": {3, 4}, "ec": (1.0, 14), "esp": 40},
     "Kartoshka": {"ph": (5.5, 6.5), "gumus": 1.5, "tekstura": {4, 5}, "ec": (1.7, 12)},
 }
 
@@ -122,6 +138,29 @@ def osuvchi(x: float, x_krit: float, x_opt: float) -> float:
     if x >= x_opt:
         return 1.0
     return (x - x_krit) / (x_opt - x_krit)
+
+
+def mu_bdod(bdod: float, milliy_sinf: int) -> float:
+    """Zichlik (g/sm3) omili. Sinf 1-3: ideal 1.60/chegara 1.80; 4-6: 1.40/1.65; 7: 1.10/1.47.
+    bdod<=ideal -> 1; bdod>=chegara -> 0; oraliqda chiziqli. Manba: USDA NRCS (2008) Bulk Density, 1-jadval."""
+    if milliy_sinf in (1, 2, 3):
+        ideal, chegara = BDOD_CHEGARA["qumli"]
+    elif milliy_sinf in (4, 5, 6):
+        ideal, chegara = BDOD_CHEGARA["orta"]
+    elif milliy_sinf == 7:
+        ideal, chegara = BDOD_CHEGARA["gilli"]
+    else:
+        raise ValueError(f"milliy_sinf 1-7 bo'lishi kerak: {milliy_sinf}")
+    if bdod <= ideal:
+        return 1.0
+    if bdod >= chegara:
+        return 0.0
+    return (chegara - bdod) / (chegara - ideal)
+
+
+def mu_azot(n: float) -> float:
+    """Azot (g/kg) omili: osuvchi(n, 0, AZOT_OPT). Model farazi (AZOT_OPT izohiga qarang)."""
+    return osuvchi(n, 0.0, AZOT_OPT)
 
 
 def mu_ec(ec: float, t: float, b: float) -> float:
@@ -200,6 +239,8 @@ _ALIAS = {
     "clay": ("clay", "gil", "loy"),
     "sand": ("sand", "qum"),
     "silt": ("silt", "chang"),
+    "bdod": ("bdod",),
+    "azot": ("nitrogen", "azot"),
 }
 
 
@@ -246,6 +287,15 @@ def _qatlamlar(tuproq) -> List[Tuple[float, float, dict]]:
     return chiqish
 
 
+def _b_qiymat(qatlam: dict, nom: str) -> Optional[float]:
+    """B omili (bdod/azot) qiymati: yo'q, NaN, cheksiz yoki real oraliqdan tashqari -> None."""
+    v = _qiymat(qatlam, nom)
+    if v is None or not math.isfinite(v):
+        return None
+    lo, hi = BDOD_ORALIQ if nom == "bdod" else AZOT_ORALIQ
+    return v if lo <= v <= hi else None
+
+
 @dataclass
 class Profil:
     ph: float
@@ -257,6 +307,8 @@ class Profil:
     milliy_sinf: int
     ogohlantirishlar: List[str] = field(default_factory=list)
     ph_qatlamlar: Dict[str, float] = field(default_factory=dict)
+    bdod: Optional[float] = None   # g/sm3, 0-30 sm vaznli o'rtacha (yo'q bo'lsa None)
+    azot: Optional[float] = None   # g/kg, 0-30 sm vaznli o'rtacha (yo'q bo'lsa None)
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -270,6 +322,8 @@ class Profil:
             "milliy_nom": MILLIY_SINF_NOMI.get(self.milliy_sinf, ""),
             "ogohlantirishlar": self.ogohlantirishlar,
             "ph_qatlamlar": self.ph_qatlamlar,
+            "bdod": None if self.bdod is None else round(self.bdod, 3),
+            "azot": None if self.azot is None else round(self.azot, 3),
         }
 
 
@@ -290,6 +344,8 @@ def profil_tayyorla(tuproq, dan: float = CHUQURLIK_DAN, gacha: float = CHUQURLIK
     ogoh: List[str] = []
     jami = gacha - dan
     yig = {"ph": 0.0, "gumus": 0.0, "clay": 0.0, "sand": 0.0, "silt": 0.0}
+    b_yig = {"bdod": 0.0, "azot": 0.0}
+    b_bor = {"bdod": True, "azot": True}  # barcha qatlamda qiymat bo'lsagina o'rtacha olinadi
     for a, b, q in qatlamlar:
         vazn = (b - a) / jami
         belgi = f"{a:g}-{b:g} sm"
@@ -317,6 +373,12 @@ def profil_tayyorla(tuproq, dan: float = CHUQURLIK_DAN, gacha: float = CHUQURLIK
             ogoh.append(f"{belgi}: clay+sand+silt={s:.1f} (100 ga normallashtirildi)")
         for n in yig:
             yig[n] += vazn * v[n]
+        for n in b_yig:
+            bv = _b_qiymat(q, n)
+            if bv is None:
+                b_bor[n] = False
+            else:
+                b_yig[n] += vazn * bv
 
     # Birlashgan tekstura yig'indisini 100 ga keltirish
     s = yig["clay"] + yig["sand"] + yig["silt"]
@@ -334,7 +396,9 @@ def profil_tayyorla(tuproq, dan: float = CHUQURLIK_DAN, gacha: float = CHUQURLIK
             f"pH > {PH_SHORLANISH_OGOHLANTIRISH} qatlamlar: {', '.join(yuqori)} sm. "
             "Sho'rlanish xavfi bor (EC bo'yicha alohida ogohlantirish)"
         )
-    return Profil(yig["ph"], yig["gumus"], gil, qum, chang, usda, USDA_MILLIY[usda], ogoh, ph_q)
+    bdod = b_yig["bdod"] if b_bor["bdod"] else None
+    azot = b_yig["azot"] if b_bor["azot"] else None
+    return Profil(yig["ph"], yig["gumus"], gil, qum, chang, usda, USDA_MILLIY[usda], ogoh, ph_q, bdod, azot)
 
 
 # =====================================================================
@@ -363,6 +427,10 @@ class EkinNatija:
     p_mavsum: Optional[float] = None
     iqlim_ishlatildi: bool = False
     mu_ec: Optional[float] = None
+    esp_chegara: Optional[float] = None
+    mu_bdod: Optional[float] = None
+    mu_azot: Optional[float] = None
+    korsatkichlar: Optional[Dict[str, Any]] = None  # C guruhi: faqat ko'rsatish uchun, ballga ta'sir qilmaydi
 
     def to_dict(self) -> Dict[str, Any]:
         return {
@@ -385,6 +453,10 @@ class EkinNatija:
             "p_mavsum": None if self.p_mavsum is None else round(self.p_mavsum, 0),
             "iqlim_ishlatildi": self.iqlim_ishlatildi,
             "mu_ec": None if self.mu_ec is None else round(self.mu_ec, 3),
+            "esp_chegara": self.esp_chegara,
+            "mu_bdod": None if self.mu_bdod is None else round(self.mu_bdod, 3),
+            "mu_azot": None if self.mu_azot is None else round(self.mu_azot, 3),
+            "korsatkichlar": self.korsatkichlar,
         }
 
 
@@ -396,17 +468,20 @@ def _vaznlar(nomlar: Optional[List[str]] = None) -> Tuple[List[str], List[float]
     return nomlar, [VAZNLAR[n] / yig for n in nomlar]
 
 
-def ishlatilgan_vaznlar(iqlim_bor: bool, ec_bor: bool) -> Dict[str, float]:
-    """Haqiqatda ishlatiladigan vaznlar: EC yo'q bo'lsa 'ec' kalitisiz, yig'indisi 1 ga qayta normallangan."""
+def ishlatilgan_vaznlar(iqlim_bor: bool, ec_bor: bool, bdod_bor: bool = False,
+                        azot_bor: bool = False) -> Dict[str, float]:
+    """Haqiqatda ishlatiladigan vaznlar: yo'q omil (ec, bdod, azot) kalitisiz, yig'indisi 1 ga qayta normallangan.
+    bdod_bor/azot_bor chaqiruvchi haqiqiy holatni uzatishi kerak (default False)."""
     asos = IQLIM_VAZNLAR if iqlim_bor else VAZNLAR
-    v = {k: w for k, w in asos.items() if ec_bor or k != "ec"}
+    bor = {"ec": ec_bor, "bdod": bdod_bor, "azot": azot_bor}
+    v = {k: w for k, w in asos.items() if bor.get(k, True)}
     yig = sum(v.values())
     return {k: round(w / yig, 4) for k, w in v.items()}
 
 
 def ekinni_ball(p: Profil, nom: str, talab: dict, gamma: float = GAMMA,
                 iqlim: Optional["iqlim_model.IqlimProfil"] = None,
-                ec: Optional[float] = None) -> EkinNatija:
+                ec: Optional[float] = None, esp: Optional[float] = None) -> EkinNatija:
     b, c = talab["ph"]
     mu_ph = trapesiya(p.ph, b - PH_CHEKKA, b, c, c + PH_CHEKKA)
     x_opt = talab["gumus"]
@@ -423,11 +498,24 @@ def ekinni_ball(p: Profil, nom: str, talab: dict, gamma: float = GAMMA,
     nomlar_t = ["ph", "gumus", "tekstura"] + (["ec"] if mu_e is not None else [])
     mu_t_list = [mu_ph, mu_g, mu_t] + ([mu_e] if mu_e is not None else [])
 
+    # B omillari (faqat Sim_w ga kiradi); qiymat yo'q/NaN -> omil tushiriladi
+    mu_b = None
+    if p.bdod is not None and math.isfinite(p.bdod):
+        mu_b = mu_bdod(p.bdod, p.milliy_sinf)
+    mu_n = None
+    if p.azot is not None and math.isfinite(p.azot):
+        mu_n = mu_azot(p.azot)
+    b_nomlar = (["bdod"] if mu_b is not None else []) + (["azot"] if mu_n is not None else [])
+    b_mu = ([mu_b] if mu_b is not None else []) + ([mu_n] if mu_n is not None else [])
+
     iq = iqlim_model.iqlim_mulari(iqlim, nom) if iqlim is not None else None
     if iq is None:
         # iqlim berilmagan YOKI shu ekin mavsumi uchun ob-havo to'liq emas -> faqat tuproq (to'qima iqlim qiymati yo'q)
         nomlar_k = list(nomlar_t)
         mu = list(mu_t_list)
+        mu_a = list(mu)  # A omillari (Libix uchun)
+        nomlar_k += b_nomlar
+        mu += b_mu
         _, w = _vaznlar(nomlar_k)
         k_hard = 0 if min(mu_ph, mu_e if mu_e is not None else 1.0) == 0.0 else 1
     else:
@@ -438,32 +526,48 @@ def ekinni_ball(p: Profil, nom: str, talab: dict, gamma: float = GAMMA,
             mu.append(iq["sovuqsiz"])
         nomlar_k.append("suv")
         mu.append(iq["suv"])
+        mu_a = list(mu)  # A omillari (Libix uchun)
+        nomlar_k += b_nomlar
+        mu += b_mu
         yig = sum(IQLIM_VAZNLAR[n] for n in nomlar_k)
         w = [IQLIM_VAZNLAR[n] / yig for n in nomlar_k]
         # Qat'iy to'siqlar: pH, issiqlik yoki (sezgir ekinda) sovuqsiz davr 0 bo'lsa ekin rad etiladi
         qat_iy = [mu_ph, iq["harorat"]] + ([mu_e] if mu_e is not None else []) + ([iq["sovuqsiz"]] if iq["sovuqsiz"] is not None else [])
         k_hard = 0 if min(qat_iy) == 0.0 else 1
 
+    # ESP: faqat qat'iy to'siq (mu, Sim, Libix va vaznlarga kirmaydi)
+    esp_chegara = talab.get("esp")
+    esp_rad = False
+    if esp is not None and esp_chegara is not None:
+        try:
+            esp_rad = math.isfinite(esp) and esp > esp_chegara
+        except TypeError:
+            esp_rad = False
+    if esp_rad:
+        k_hard = 0
+
     sim = vaznli_kosinus(mu, w)
-    libix = min(mu)
+    libix = min(mu_a)  # B omillari Libix ga kirmaydi
     s = k_hard * sim * (libix ** gamma)
     ortacha = sum(wi * mi for wi, mi in zip(w, mu))
 
     omil_nomi = {"ph": "pH", "gumus": "gumus", "tekstura": "tekstura", "ec": "sho'rlanish (EC)", "harorat": "harorat",
-                 "sovuqsiz": "sovuqsiz davr", "suv": "suv (yog'in)"}
+                 "sovuqsiz": "sovuqsiz davr", "suv": "suv (yog'in)", "bdod": "zichlik", "azot": "azot"}
     izoh = ""
     if k_hard == 0:
         if mu_ph == 0.0:
             izoh = f"pH={p.ph:.2f} ekin uchun yaroqsiz (qat'iy to'siq)"
         elif mu_e == 0.0:
             izoh = f"Sho'rlanish: EC={ec:.2f} dS/m ≥ EC0={ec0:.2f} dS/m (qat'iy to'siq)"
+        elif esp_rad:
+            izoh = f"ESP={esp:.1f}% > {esp_chegara}% (FAO 29, 15-jadval; qat'iy to'siq)"
         elif iq is not None and iq["harorat"] == 0.0:
             izoh = f"Mavsum harorati {iq['t_mavsum']:.1f} °C ekin uchun yaroqsiz (qat'iy to'siq)"
         else:
             izoh = "Sovuqsiz davr ekin uchun yetarli emas (qat'iy to'siq)"
         status = "rejected"
     else:
-        i = mu.index(libix)
+        i = mu_a.index(libix)  # "Cheklovchi omil" faqat A omillaridan
         if libix < 1.0:
             izoh = f"Cheklovchi omil: {omil_nomi[nomlar_k[i]]} (mu={libix:.2f})"
         else:
@@ -478,7 +582,8 @@ def ekinni_ball(p: Profil, nom: str, talab: dict, gamma: float = GAMMA,
 
     if iqlim is not None and iq is None:
         izoh += " (ob-havo ma'lumoti to'liq emas: faqat tuproq bo'yicha baholandi)"
-    natija = EkinNatija(nom, mu_ph, mu_g, mu_t, k_hard, sim, libix, s, ortacha, izoh, status, mu_ec=mu_e)
+    natija = EkinNatija(nom, mu_ph, mu_g, mu_t, k_hard, sim, libix, s, ortacha, izoh, status, mu_ec=mu_e,
+                         esp_chegara=esp_chegara, mu_bdod=mu_b, mu_azot=mu_n)
     if iq is not None:
         natija.mu_harorat = iq["harorat"]
         natija.mu_sovuqsiz = iq["sovuqsiz"]
@@ -486,6 +591,8 @@ def ekinni_ball(p: Profil, nom: str, talab: dict, gamma: float = GAMMA,
         natija.t_mavsum = iq["t_mavsum"]
         natija.p_mavsum = iq["p_mavsum"]
         natija.iqlim_ishlatildi = True
+    if iqlim is not None:
+        natija.korsatkichlar = iqlim_model.korsatkichlar(iqlim, nom)
     return natija
 
 
@@ -539,12 +646,14 @@ def profil_qatlamdan(qatlam: dict, depth_label: str = "Qatlam") -> Profil:
         milliy_sinf=milliy_sinf,
         ogohlantirishlar=ogoh,
         ph_qatlamlar={depth_label: v["ph"]},
+        bdod=_b_qiymat(qatlam, "bdod"),
+        azot=_b_qiymat(qatlam, "azot"),
     )
 
 
 def tavsiya_qatlam(qatlam: dict, depth_label: str = "Qatlam", gamma: float = GAMMA,
                    iqlim: Optional["iqlim_model.IqlimProfil"] = None,
-                   ec: Optional[float] = None) -> dict:
+                   ec: Optional[float] = None, esp: Optional[float] = None) -> dict:
     """Alohida bitta chuqurlik qatlami uchun ekinlar mosligini hisoblaydi."""
     p = profil_qatlamdan(qatlam, depth_label)
     ec_yaroqsiz = False
@@ -558,7 +667,7 @@ def tavsiya_qatlam(qatlam: dict, depth_label: str = "Qatlam", gamma: float = GAM
     if ec is None:
         p.ogohlantirishlar.append("EC qiymati yaroqsiz (bu qatlamda modelga kirmagan)" if ec_yaroqsiz
                                   else "EC ma'lumoti yo'q (bu qatlamda modelga kirmagan)")
-    natijalar = [ekinni_ball(p, nom, t, gamma, iqlim, ec) for nom, t in EKINLAR.items()]
+    natijalar = [ekinni_ball(p, nom, t, gamma, iqlim, ec, esp) for nom, t in EKINLAR.items()]
     natijalar.sort(key=lambda r: (r.s_final, r.libix, r.sim, r.vaznli_ortacha), reverse=True)
     return {
         "profil": p,
@@ -570,7 +679,7 @@ def tavsiya_qatlam(qatlam: dict, depth_label: str = "Qatlam", gamma: float = GAM
 
 
 def tavsiya_ber(tuproq, gamma: float = GAMMA, iqlim: Optional["iqlim_model.IqlimProfil"] = None,
-                ec: Optional[float] = None) -> dict:
+                ec: Optional[float] = None, esp: Optional[float] = None) -> dict:
     """Asosiy funksiya. tuproq - dasturdan olingan ma'lumot (dict yoki list).
     iqlim berilsa (iqlim_model.profil_yasash), harorat/sovuqsiz/suv omillari ham hisobga olinadi."""
     if not 0.0 <= gamma <= 1.0:
@@ -587,7 +696,7 @@ def tavsiya_ber(tuproq, gamma: float = GAMMA, iqlim: Optional["iqlim_model.Iqlim
     if ec is None:
         p.ogohlantirishlar.append("EC qiymati yaroqsiz (modelga kirmagan)" if ec_yaroqsiz
                                   else "EC ma'lumoti yo'q (modelga kirmagan)")
-    natijalar = [ekinni_ball(p, nom, t, gamma, iqlim, ec) for nom, t in EKINLAR.items()]
+    natijalar = [ekinni_ball(p, nom, t, gamma, iqlim, ec, esp) for nom, t in EKINLAR.items()]
     natijalar.sort(key=lambda r: (r.s_final, r.libix, r.sim, r.vaznli_ortacha), reverse=True)
     return {
         "profil": p,

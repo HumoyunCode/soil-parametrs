@@ -324,7 +324,9 @@ function updateWeightsUI(weights) {
   if (el && weights) {
     const show = (w) => (w === null || w === undefined ? "-" : w);
     el.textContent = `pH ${show(weights.ph)} / Gumus ${show(weights.gumus)} / Tek ${show(weights.tekstura)}`
-      + (weights.ec !== undefined ? ` / EC ${show(weights.ec)}` : "");
+      + (weights.ec !== undefined ? ` / EC ${show(weights.ec)}` : "")
+      + (weights.bdod !== undefined ? ` / Zichlik ${show(weights.bdod)}` : "")
+      + (weights.azot !== undefined ? ` / Azot ${show(weights.azot)}` : "");
   }
 }
 
@@ -1070,6 +1072,8 @@ function updateClimateWeightsUI(weights) {
   const show = (w) => (w === null || w === undefined ? "-" : w);
   el.textContent = `pH ${show(weights.ph)} / Gumus ${show(weights.gumus)} / Tek ${show(weights.tekstura)}`
     + (weights.ec !== undefined ? ` / EC ${show(weights.ec)}` : "")
+    + (weights.bdod !== undefined ? ` / Zichlik ${show(weights.bdod)}` : "")
+    + (weights.azot !== undefined ? ` / Azot ${show(weights.azot)}` : "")
     + ` / Harorat ${show(weights.harorat)} / Sovuqsiz ${show(weights.sovuqsiz)} / Suv ${show(weights.suv)}`;
 }
 
@@ -1090,8 +1094,14 @@ function climateChipsHtml(c) {
     const p = (rainfed && c.p_mavsum !== null && c.p_mavsum !== undefined) ? ` (${escapeHtml(c.p_mavsum)} mm)` : "";
     chips.push(`<span>Suv μ: ${escapeHtml(c.mu_suv)}${p}</span>`);
   }
-  if (chips.length === 0) return "";
-  return `<div class="crop-climate-chips" title="Iqlim omillari (FAO EcoCrop talablari, ERA5-Land 1991-2020 me'yori)">${chips.join("")}</div>`;
+  let ko = "";
+  if (c.korsatkichlar) {
+    const k = c.korsatkichlar;
+    const v = (x) => (x === null || x === undefined ? "—" : escapeHtml(x));
+    ko = `<div class="crop-climate-chips" title="ko'rsatkich, ballga kirmaydi"><span>GDD10: ${v(k.gdd10)}, ET0: ${v(k.et0_mm)} mm, P−ET0: ${v(k.suv_balansi_mm)} mm, issiq kunlar: ${v(k.issiq_kunlar)} (ko'rsatkich, ballga kirmaydi)</span></div>`;
+  }
+  if (chips.length === 0) return ko;
+  return `<div class="crop-climate-chips" title="Iqlim omillari (FAO EcoCrop talablari, ERA5-Land 1991-2020 me'yori)">${chips.join("")}</div>` + ko;
 }
 
 const WEATHER_ROWS = [

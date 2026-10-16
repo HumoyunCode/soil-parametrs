@@ -324,7 +324,8 @@ def get_recommendation(
 
     try:
         res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim,
-                                        ec=soil_service.ec_from_salinity(profile.get("salinity")))
+                                        ec=soil_service.ec_from_salinity(profile.get("salinity")),
+                                        esp=soil_service.esp_from_salinity(profile.get("salinity")))
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Tavsiyani hisoblab bo'lmadi: {str(e)}")
 
@@ -340,7 +341,8 @@ def get_recommendation(
         iqlim_message = IQLIM_NO_CROP_NOTE.format(oylar=oylar)
         iqlim = None
         res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=None,
-                                       ec=soil_service.ec_from_salinity(profile.get("salinity")))
+                                       ec=soil_service.ec_from_salinity(profile.get("salinity")),
+                                        esp=soil_service.esp_from_salinity(profile.get("salinity")))
 
     warnings = list(res["profil"].ogohlantirishlar) + (iqlim.ogohlantirishlar if iqlim else [])
     if iqlim is not None:
@@ -365,7 +367,8 @@ def get_recommendation(
         "crop_suitability": res["natijalar_list"],
         "warnings": warnings,
         "weights": ekin_tavsiya.ishlatilgan_vaznlar(
-            iqlim is not None, any(c.get("mu_ec") is not None for c in res["natijalar_list"])),
+            iqlim is not None, any(c.get("mu_ec") is not None for c in res["natijalar_list"]),
+            res["profil"].bdod is not None, res["profil"].azot is not None),
         "gamma": res["gamma"],
     }
 

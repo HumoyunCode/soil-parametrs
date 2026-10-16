@@ -119,6 +119,29 @@ def ec_qatlam(sal: Optional[dict], depth_label: str) -> Optional[float]:
     return None
 
 
+def esp_qatlam(sal: Optional[dict], depth_label: str) -> Optional[float]:
+    """Chuqurlik qatlami uchun ESP (%): ec_qatlam bilan bir xil formula (esp_d1 / esp_d2).
+    0-5, 5-15 -> d1; 15-30 -> (5*d1 + 10*d2)/15; "0-30" -> esp_0_30. Ma'lumot yo'q -> None."""
+    if not sal:
+        return None
+    lab = str(depth_label).replace(" ", "").replace("–", "-").lower()
+    if lab.endswith("sm"):
+        lab = lab[:-2] + "cm"
+    d1, d2 = sal.get("esp_d1"), sal.get("esp_d2")
+
+    def ok(v):
+        return isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(v) and v >= 0
+
+    if lab in ("0-5cm", "5-15cm"):
+        return float(d1) if ok(d1) else None
+    if lab == "15-30cm":
+        return (5.0 * d1 + 10.0 * d2) / 15.0 if ok(d1) and ok(d2) else None
+    if lab in ("0-30cm", "0-30"):
+        v = sal.get("esp_0_30")
+        return float(v) if ok(v) else None
+    return None
+
+
 def get_salinity(lat: float, lon: float) -> Optional[dict]:
     d = _data()
     if d is None:

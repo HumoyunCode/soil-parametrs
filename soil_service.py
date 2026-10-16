@@ -164,6 +164,14 @@ def ec_from_salinity(salinity: Optional[Dict[str, Any]]) -> Optional[float]:
     return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
 
+def esp_from_salinity(salinity: Optional[Dict[str, Any]]) -> Optional[float]:
+    """salinity bloki (API) dan 0-30 sm ESP (%); available False yoki qiymat yo'q bo'lsa None."""
+    if not salinity or not salinity.get("available"):
+        return None
+    v = salinity.get("esp_0_30")
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+
+
 def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float] = None,
                               salinity: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
     """Agronomik xulosa va agromeliorativ baholashni ishlab chiqadi."""
@@ -182,7 +190,7 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float]
 
     # 1. 0-30 sm haydalma qatlam umumiy profili
     try:
-        recommendation_res = ekin_tavsiya.tavsiya_ber(parsed_layers, ec=ec)
+        recommendation_res = ekin_tavsiya.tavsiya_ber(parsed_layers, ec=ec, esp=esp_from_salinity(salinity))
         profil = recommendation_res["profil"]
         crops_suitability = recommendation_res["natijalar_list"]
         profile_calc = recommendation_res["profil_dict"]
@@ -211,8 +219,8 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float]
         crop_warnings = []
         crops = f"Hisoblanmadi: {str(e)}"
 
-    # Azot profilda yo'q: 0-5 sm qatlamdan
-    n_raw = top.get("nitrogen", {}).get("value") if isinstance(top.get("nitrogen"), dict) else None
+    # Azot: model ishlatadigan 0-30 sm vaznli o'rtacha (profil.azot)
+    n_raw = getattr(profil, "azot", None) if profil is not None else None
     ph_raw = profil.ph if profil is not None else None
     som_raw = profil.gumus if profil is not None else None
 
@@ -296,7 +304,7 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float]
         n_status = "unknown"
     else:
         n_val = round(float(n_raw), 2)
-        n_status = "normal" if n_val >= 0.9 else "low"
+        n_status = "normal" if n_val >= ekin_tavsiya.AZOT_OPT else "low"
 
     # 2. Har bir chuqurlik qatlami uchun alohida tavsiyalar
     for d in DEPTHS:
@@ -304,13 +312,16 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float]
             try:
                 sal_ok = salinity if (salinity and salinity.get("available")) else None
                 ec_d = shorlanish.ec_qatlam(sal_ok, d)
-                rec_d = ekin_tavsiya.tavsiya_qatlam(parsed_layers[d], d, ec=ec_d)
+                rec_d = ekin_tavsiya.tavsiya_qatlam(parsed_layers[d], d, ec=ec_d,
+                                                    esp=shorlanish.esp_qatlam(sal_ok, d))
                 recommendations_by_depth[d] = {
                     "crop_suitability": rec_d["natijalar_list"],
                     "profile": rec_d["profil_dict"],
                     "warnings": rec_d["profil"].ogohlantirishlar,
                     "depth_label": f"{d} qatlami",
-                    "weights": ekin_tavsiya.ishlatilgan_vaznlar(False, ec_d is not None),
+                    "weights": ekin_tavsiya.ishlatilgan_vaznlar(
+                        False, ec_d is not None,
+                        rec_d["profil"].bdod is not None, rec_d["profil"].azot is not None),
                     "ec": ec_d,
                     "ec_manba": shorlanish.QATLAM_MANBA if ec_d is not None else None,
                 }
@@ -348,7 +359,9 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float]
         "recommendations_by_depth": recommendations_by_depth,
         "recommendation_errors": recommendation_errors,
         "weights": ekin_tavsiya.ishlatilgan_vaznlar(
-            False, any(c.get("mu_ec") is not None for c in crops_suitability)),
+            False, any(c.get("mu_ec") is not None for c in crops_suitability),
+            profil is not None and profil.bdod is not None,
+            profil is not None and profil.azot is not None),
     }
 
 

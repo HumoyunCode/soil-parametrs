@@ -269,8 +269,8 @@ def test_iqlim_weights_sum_and_ratio():
     assert sum(et.IQLIM_VAZNLAR.values()) == pytest.approx(1.0)
     soil = (et.IQLIM_VAZNLAR["ph"] + et.IQLIM_VAZNLAR["gumus"] + et.IQLIM_VAZNLAR["tekstura"]
             + et.IQLIM_VAZNLAR["ec"])
-    assert soil == pytest.approx(0.60)
-    assert et.IQLIM_VAZNLAR["ph"] / et.IQLIM_VAZNLAR["gumus"] == pytest.approx(0.18 / 0.15)
+    assert soil == pytest.approx(0.54)
+    assert et.IQLIM_VAZNLAR["ph"] / et.IQLIM_VAZNLAR["gumus"] == pytest.approx(0.162 / 0.135)
 
 
 def test_tavsiya_ber_passes_iqlim_to_all_crops():

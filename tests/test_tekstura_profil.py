@@ -27,8 +27,8 @@ def test_oddiy_tekstura_profil_bilan_bir_xil():
     assert res["texture"]["usda"].lower() == wp["usda"].lower() == "clay loam"
     assert res["ph"]["value"] == round(wp["ph"], 2)
     assert res["humus"]["value"] == round(wp["gumus"], 2)
-    # azot 0-5 sm dan
-    assert res["nitrogen"]["value"] == 1.5
+    # azot: 0-30 sm vaznli profildan (model bilan bir xil)
+    assert res["nitrogen"]["value"] == round(wp["azot"], 2)
     assert res["recommendation_errors"].get("0-30cm") is None
 
 

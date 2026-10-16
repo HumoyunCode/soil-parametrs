@@ -88,6 +88,10 @@ def mu_va_vaznlar(n) -> Tuple[List[str], List[float], List[float]]:
         asos = ekin_tavsiya.IQLIM_VAZNLAR
     else:
         asos = ekin_tavsiya.VAZNLAR
+    for k, m in (("bdod", n.mu_bdod), ("azot", n.mu_azot)):  # B omillari (faqat Sim_w)
+        if m is not None:
+            nomlar.append(k)
+            mu.append(m)
     yig = sum(asos[k] for k in nomlar)
     w = [asos[k] / yig for k in nomlar]
     return nomlar, mu, w
@@ -200,6 +204,10 @@ def nuqta_hisobla(nuqta: dict, mavsum: int,
         ec = ec_olish(profile)
     except Exception:  # noqa: BLE001  (EC xatosi: omil tushiriladi)
         ec = None
+    try:
+        esp = soil_service.esp_from_salinity(profile.get("salinity"))
+    except Exception:  # noqa: BLE001  (ESP xatosi: omil tushiriladi)
+        esp = None
     iqlim = None
     try:
         iqlim, _agro = iqlim_olish(lat, lon, yer_turi, mavsum)
@@ -211,7 +219,7 @@ def nuqta_hisobla(nuqta: dict, mavsum: int,
         rec["iqlim_sabab"] = str(e)
 
     try:
-        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim, ec=ec)
+        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim, ec=ec, esp=esp)
     except ValueError as e:
         rec["holat"] = f"{SOXTA_YOQ} (tavsiyani hisoblab bo'lmadi: {e})"
         return rec
@@ -220,10 +228,11 @@ def nuqta_hisobla(nuqta: dict, mavsum: int,
         rec["iqlim_sabab"] = "ekin mavsumi oylarida ob-havo yo'q: " + ", ".join(
             str(m) for m in iqlim.yetishmaydigan_oylar())
         iqlim = None
-        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=None, ec=ec)
+        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=None, ec=ec, esp=esp)
 
     rec["iqlim_davr"] = iqlim.davr if iqlim is not None else None
     rec["ec"] = ec
+    rec["esp"] = esp
     rec["profil_dict"] = res["profil_dict"]
     rec["natijalar"] = res["natijalar"]
     rec["natijalar_list"] = res["natijalar_list"]
@@ -254,15 +263,15 @@ def sezgirlik_hisobla(rec: dict) -> List[dict]:
             "spirmen_rho": rho, "top1_ozgardi": "ha" if yangi != asos_top else "yo'q", "yangi_top1": yangi,
         })
 
-    L, iq, ec0 = rec["_layers"], rec["_iqlim"], rec["ec"]
+    L, iq, ec0, esp0 = rec["_layers"], rec["_iqlim"], rec["ec"], rec.get("esp")
     for v in EC_QIYMATLAR:
-        qosh("EC", "ec_dS_m", v, ekin_tavsiya.tavsiya_ber(L, iqlim=iq, ec=v)["natijalar"])
+        qosh("EC", "ec_dS_m", v, ekin_tavsiya.tavsiya_ber(L, iqlim=iq, ec=v, esp=esp0)["natijalar"])
     for g in GAMMA_QIYMATLAR:
-        qosh("gamma", "gamma", g, ekin_tavsiya.tavsiya_ber(L, gamma=g, iqlim=iq, ec=ec0)["natijalar"])
+        qosh("gamma", "gamma", g, ekin_tavsiya.tavsiya_ber(L, gamma=g, iqlim=iq, ec=ec0, esp=esp0)["natijalar"])
     for k in VAZN_KALITLAR:
         for koef in VAZN_KOEF:
             with vazn_ozgartir(k, koef):
-                res = ekin_tavsiya.tavsiya_ber(L, iqlim=iq, ec=ec0)["natijalar"]
+                res = ekin_tavsiya.tavsiya_ber(L, iqlim=iq, ec=ec0, esp=esp0)["natijalar"]
             qosh("vazn", k, koef, res)
     return qatorlar
 

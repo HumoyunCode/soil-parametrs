@@ -66,7 +66,7 @@ def test_irrigated_uses_climate_and_discloses_annual_normals(env):
     assert b["yer_turi"] == "sugoriladigan"                       # standart
     assert b["iqlim"]["used"] is True and "YILLIK" in b["iqlim"]["message"] and "1991-2020" in b["iqlim"]["message"]
     assert b["iqlim"]["info"]["yer_turi"] == "sugoriladigan" and b["iqlim"]["info"]["davr"] == "1991-2020"
-    assert b["weights"]["harorat"] == 0.20
+    assert b["weights"]["harorat"] == 0.18
     cot = crops(b)["G'o'za (paxta)"]
     assert cot["iqlim_ishlatildi"] is True and cot["mu_suv"] == 1.0
     assert cot["t_mavsum"] == pytest.approx(sum(T[3:9]) / 6, abs=0.1)
@@ -93,7 +93,7 @@ def test_weather_failure_falls_back_to_soil_only_with_message(env):
     assert b["iqlim"]["used"] is False and b["iqlim"]["info"] is None
     assert b["iqlim"]["message"].startswith("Ob-havo ma'lumotlari yuklanmadi")
     assert "faqat tuproq" in b["iqlim"]["message"]
-    assert b["weights"] == {"ph": 0.30, "gumus": 0.25, "tekstura": 0.25, "ec": 0.20}
+    assert b["weights"] == {"ph": 0.27, "gumus": 0.225, "tekstura": 0.225, "ec": 0.18, "bdod": 0.05, "azot": 0.05}
     assert all(c["iqlim_ishlatildi"] is False and c["mu_harorat"] is None for c in b["crop_suitability"])
     assert b["iqlim"]["detail"]                                   # sababi (texnik) ko'rsatiladi
 
@@ -242,7 +242,7 @@ def test_irrigated_wheat_needs_only_temperature_but_rainfed_needs_rain(env):
 def test_no_recent_file_observed_mode_falls_back_to_soil_only(env):
     b = client.get(URL_OBS).json()
     assert b["iqlim"]["used"] is False and b["iqlim"]["message"].startswith("Ob-havo ma'lumotlari yuklanmadi")
-    assert b["iqlim"]["detail"] and b["weights"] == {"ph": 0.30, "gumus": 0.25, "tekstura": 0.25, "ec": 0.20}
+    assert b["iqlim"]["detail"] and b["weights"] == {"ph": 0.27, "gumus": 0.225, "tekstura": 0.225, "ec": 0.18, "bdod": 0.05, "azot": 0.05}
 
 
 def test_old_format_recent_without_monthly_series_falls_back(env):
@@ -269,3 +269,10 @@ def test_unexpected_agro_exception_does_not_break_soil_result(env, monkeypatch):
     monkeypatch.setattr(ws, "get_agro_year", bad)
     r = client.get(URL_OBS)
     assert r.status_code == 200 and r.json()["iqlim"]["used"] is False
+
+
+def test_weights_bdod_azot_bor_va_yigindi_1(env):
+    write_normals(env)
+    w = client.get(URL).json()["weights"]
+    assert "bdod" in w and "azot" in w
+    assert sum(w.values()) == pytest.approx(1.0, abs=0.01)

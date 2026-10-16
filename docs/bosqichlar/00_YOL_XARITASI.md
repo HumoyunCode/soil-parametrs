@@ -10,7 +10,8 @@ Tartib muhim: maqola raqamlari faqat 3-bosqichda, dastur yangilangandan keyin ol
 | 03 | Maqola uchun nuqtalar va hisob skripti | `03_maqola_hisob.md` | 01, 02 | bajarildi: skript+testlar (310 passed), 10 nuqta; Mosh/Kungaboqar EC qo'shildi (FAO 61). Qolgan: recent_2025/2026 iqlim fayllari, 6 yangi nuqta, so'ng qayta ishga tushirish | 2026-10-15 |
 | 04 | Maqolani (docx) yangilash | `04_maqola_tahrir.md` | 03 (to'liq: iqlim fayllari + 16 nuqta) | kutilmoqda; Humoyun qarori: eng oxirida qilinadi | |
 | 03b | Qo'shimcha (2026-10-15): 14 viloyat nuqtasi dalaga ko'chirildi, ma'lumotsiz nuqtada marker sakramaydi, qatlam EC (HWSD d1/d2), frontendda EC kartochka/ustun, 2 bo'lim olib tashlandi; 6 yangi nuqta (11-16) nuqtalar.csv da | — | — | bajarildi (pytest 329, JS 71/71). Qolgan: recent_2025 tayyor bo'lgach `maqola_hisob.py --mavsum 2026` (16 nuqta) | 2026-10-15 |
-| 05 | Ixtiyoriy: agronom javoblari, CSV ga EC/iqlim | `CLAUDE.md` "Ochiq vazifalar" | — | ixtiyoriy | |
+| 05 | Qo'shimcha omillar: ESP to'sig'i (FAO 29), B guruhi bdod (NRCS) + azot (model farazi 0→0.9 g/kg), vazn 0.05 har biri, A ×0.90; C ko'rsatkichlari (GDD10, ET0, P−ET0, issiq kunlar) ballga kirmaydi. CEC qo'shilmadi (manba yo'q) | `05_qoshimcha_omillar.md` | 02 | bajarildi (376 passed; brauzerda Humoyun tekshirdi 2026-10-16, xato yo'q). Keyin: `maqola_hisob.py` qayta ishga tushirilsin | 2026-10-16 |
+| 06 | Ixtiyoriy: agronom javoblari, CSV ga EC/iqlim | `CLAUDE.md` "Ochiq vazifalar" | — | ixtiyoriy | |
 
 ## Umumiy qabul mezoni
 - `python -m pytest -q 2>&1 | tail -5`: hammasi o'tadi.

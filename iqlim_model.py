@@ -134,6 +134,8 @@ class IqlimProfil:
     ogohlantirishlar: List[str] = field(default_factory=list)
     sovuqsiz_manba: Optional[str] = None       # "p10" | "ortacha" | None
     sovuqsiz_ortacha: Optional[float] = None   # ma'lumot uchun: yillik o'rtacha sovuqsiz davr (kun)
+    oy_e: List[Optional[float]] = field(default_factory=lambda: [None] * 12)  # oylik ET0, mm (faqat ko'rsatish)
+    oy_h: List[Optional[float]] = field(default_factory=lambda: [None] * 12)  # oylik issiq kunlar >35 C (faqat ko'rsatish)
 
     def yetishmaydigan_oylar(self) -> List[int]:
         """Harorat yoki yog'ini yo'q kalendar oylari (1..12)."""
@@ -155,6 +157,13 @@ class IqlimProfil:
             "sovuqsiz_ortacha_kun": self.sovuqsiz_ortacha,
             "manba": MANBA,
         }
+
+
+def _qator12(q: Any) -> List[Optional[float]]:
+    """12 elementli qator -> float/None ro'yxati; noto'g'ri yoki yo'q bo'lsa 12 ta None."""
+    if not isinstance(q, list) or len(q) != 12:
+        return [None] * 12
+    return [None if v is None else float(v) for v in q]
 
 
 def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil:
@@ -190,6 +199,7 @@ def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProf
         oy_t=[float(v) for v in t], oy_p=[float(v) for v in p],
         sovuqsiz_kun=ffd, yer_turi=yer_turi, ogohlantirishlar=ogoh,
         sovuqsiz_manba=manba, sovuqsiz_ortacha=None if ffd_mean is None else float(ffd_mean),
+        oy_e=_qator12(mon.get("e")), oy_h=_qator12(mon.get("h")),
     )
 
 
@@ -227,6 +237,7 @@ def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil
         oy_p=[None if v is None else float(v) for v in p],
         sovuqsiz_kun=ffd_f, yer_turi=yer_turi, davr=davr, rejim=agro.get("rejim") or "kuzatuv", ogohlantirishlar=ogoh,
         sovuqsiz_manba=manba, sovuqsiz_ortacha=None,
+        oy_e=_qator12(mon.get("e")), oy_h=_qator12(mon.get("h")),
     )
     fc = agro.get("forecast_months") or []
     if fc:
@@ -249,6 +260,42 @@ def mavsum_harorati(profil: IqlimProfil, oylar: Sequence[int]) -> Optional[float
 def mavsum_yogini(profil: IqlimProfil, oylar: Sequence[int]) -> Optional[float]:
     vals = [profil.oy_p[m - 1] for m in oylar]
     return None if any(v is None for v in vals) else sum(vals)
+
+
+OY_KUNLARI = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]  # oddiy yil
+
+
+def korsatkichlar(profil: IqlimProfil, ekin: str) -> Optional[Dict[str, Any]]:
+    """
+    C guruhi ko'rsatkichlari (faqat ko'rsatish uchun, ballga ta'sir qilmaydi). Mavsum = ekinning harorat_oylar i.
+    Mavsumning birorta oyida kerakli qiymat None bo'lsa, o'sha ko'rsatkich None (qisman yig'indi berilmaydi).
+    Ekin jadvalda yo'q bo'lsa None.
+    """
+    if ekin not in EKIN_IQLIM:
+        return None
+    oylar = EKIN_IQLIM[ekin]["harorat_oylar"]
+
+    def yig(vals):
+        return None if any(v is None for v in vals) else sum(vals)
+
+    t = [profil.oy_t[m - 1] for m in oylar]
+    gdd = None if any(v is None for v in t) else sum(max(0.0, v - 10.0) * OY_KUNLARI[m - 1] for v, m in zip(t, oylar))
+    et0 = yig([profil.oy_e[m - 1] for m in oylar])
+    p = yig([profil.oy_p[m - 1] for m in oylar])
+    h = yig([profil.oy_h[m - 1] for m in oylar])
+
+    def r(v):
+        return None if v is None else round(v, 1)
+
+    return {
+        "gdd10": r(gdd),
+        "et0_mm": r(et0),
+        "p_mm": r(p),
+        "suv_balansi_mm": None if p is None or et0 is None else r(p - et0),
+        "issiq_kunlar": r(h),
+        "izoh": "GDD10 oylik o'rtacha haroratdan taxminiy hisoblangan (oddiy yil, fevral 28 kun); "
+                "ET0 Hargreaves-Samani; issiq kun: >35 C.",
+    }
 
 
 def iqlim_mulari(profil: IqlimProfil, ekin: str) -> Optional[Dict[str, Any]]:
