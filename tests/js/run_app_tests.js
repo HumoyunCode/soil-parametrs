@@ -174,7 +174,7 @@ test("F1b: javob bermagan so'rov 100 s da abort bo'ladi, banner + rollback + ove
   await sb.advance(2000);
   assert.ok(sb.el("errorBannerText").textContent.includes("Server javob bermadi"),
     "banner matni: " + JSON.stringify(sb.el("errorBannerText").textContent));
-  assert.strictEqual(String(sb.el("inputLat").value), "41.2995");
+  assert.strictEqual(String(sb.el("inputLat").value), "41.2485");
   assert.strictEqual(sb.el("loadingOverlay").isActive(), false);
 });
 
@@ -205,47 +205,101 @@ test("band10: yangi so'rov oldingisini abort qiladi va AbortError uchun banner/a
   assert.strictEqual(sb.el("loadingOverlay").isActive(), true, "B hali ketmoqda, overlay ochiq turishi kerak");
 });
 
-// ===== F2: tekstura diagrammasi jimgina boshqa qatlam ma'lumotini ishlatmasligi
-function wpState(sb) {
-  sb.ev("currentSoilData = { assessment: { weighted_profile: { gil: 25, qum: 30, chang: 45 } } }");
-}
-test("F2a: bo'sh qatlam {} -> [0,0,0] va izoh ko'rsatiladi", async () => {
-  const sb = makeSandbox(); wpState(sb);
-  sb.ev("renderTextureChart({}, false)");
-  assert.deepStrictEqual(Array.from(sb.charts.textureChart.data.datasets[0].data), [0, 0, 0]);
-  assert.ok(sb.el("textureChartNote").textContent.includes("tekstura ma'lumoti yo'q"));
+// ===== Olib tashlangan bloklar: DOM va JS da izi yo'q
+const INDEX_HTML = fs.readFileSync(path.join(__dirname, "..", "..", "static", "index.html"), "utf8");
+test("R1: textureChart / advice-card elementlari HTML va JS da yo'q; btnPrint va texture-card qoladi", async () => {
+  for (const id of ["textureChart", "textureChartNote", "phAdvice", "humusAdvice", "cropsAdvice"]) {
+    assert.ok(!INDEX_HTML.includes(`id="${id}"`), id + " HTML da qolgan");
+    assert.ok(!APP_SRC.includes(`"${id}"`), id + " JS da qolgan");
+  }
+  assert.ok(!APP_SRC.includes("renderTextureChart") && !APP_SRC.includes("renderAgronomicAdvice"));
+  assert.ok(INDEX_HTML.includes('id="btnPrint"') && INDEX_HTML.includes('id="depthProfileChart"'));
+  assert.ok(INDEX_HTML.includes('id="textureName"'), "texture-card qolishi kerak");
 });
-test("F2b: qisman qatlam (silt yo'q) -> [0,0,0], aralash qiymat yo'q", async () => {
-  const sb = makeSandbox(); wpState(sb);
-  sb.ev("renderTextureChart({ clay: { value: 10 }, sand: { value: 60 }, silt: { value: null } }, false)");
-  assert.deepStrictEqual(Array.from(sb.charts.textureChart.data.datasets[0].data), [0, 0, 0]);
-});
-test("F2c: to'liq qatlam -> [clay, sand, silt], izoh bo'sh", async () => {
-  const sb = makeSandbox(); wpState(sb);
-  sb.ev("renderTextureChart({ clay: { value: 10 }, sand: { value: 60 }, silt: { value: 30 } }, false)");
-  assert.deepStrictEqual(Array.from(sb.charts.textureChart.data.datasets[0].data), [10, 60, 30]);
-  assert.strictEqual(sb.el("textureChartNote").textContent, "");
-});
-test("F2d: 0-30 sm / all uchun useWeightedProfile=true -> weighted_profile qiymatlari", async () => {
-  const sb = makeSandbox(); wpState(sb);
-  sb.ev("renderTextureChart(null, true)");
-  assert.deepStrictEqual(Array.from(sb.charts.textureChart.data.datasets[0].data), [25, 30, 45]);
-});
-test("F2e: renderSoilData tanlangan chuqurlik bo'sh bo'lsa 0-30 qiymatini qo'ymaydi", async () => {
-  const sb = makeSandbox();
-  const d = soilData(41, 69, { layers: { "5-15cm": {} } });
-  sb.ev("currentSelectedDepth = '5-15cm'");
-  sb.ev("currentSoilData = " + JSON.stringify(d.data));
-  sb.ev("renderSoilData(currentSoilData)");
-  assert.deepStrictEqual(Array.from(sb.charts.textureChart.data.datasets[0].data), [0, 0, 0]);
-});
-test("F2f: 0-30cm tabini tanlash weighted_profile bilan chizadi (renderSoilData)", async () => {
-  const sb = makeSandbox();
+
+// ===== Sho'rlanish (EC) kartochkasi va jadval ustuni
+function ecData(ecs, sal) {
   const d = soilData(41, 69);
-  sb.ev("currentSelectedDepth = '0-30cm'");
-  sb.ev("currentSoilData = " + JSON.stringify(d.data));
+  const rbd = {};
+  Object.keys(ecs).forEach((k) => { rbd[k] = { ec: ecs[k] }; });
+  d.data.assessment.recommendations_by_depth = rbd;
+  if (sal !== undefined) d.data.salinity = sal;
+  return d.data;
+}
+function showEc(sb, data, depth) {
+  sb.ev("currentSelectedDepth = " + JSON.stringify(depth));
+  sb.ev("currentSoilData = " + JSON.stringify(data));
   sb.ev("renderSoilData(currentSoilData)");
-  assert.deepStrictEqual(Array.from(sb.charts.textureChart.data.datasets[0].data), [20, 40, 40]);
+}
+test("EK1: 0-5cm ec=2.5 -> '2.50' va 'Kuchsiz'; 0-30 tab -> salinity.ec_0_30", async () => {
+  const sb = makeSandbox();
+  const data = ecData({ "0-5cm": 2.5 }, { available: true, ec_0_30: 5.1 });
+  showEc(sb, data, "0-5cm");
+  assert.strictEqual(sb.el("valEc").textContent, "2.50");
+  assert.strictEqual(sb.el("badgeEc").textContent, "Kuchsiz");
+  assert.ok(sb.el("ecNote").textContent.includes("HWSD v2.0"));
+  sb.ev("currentSelectedDepth = '0-30cm'; updateDepthMetrics('0-30cm')");
+  assert.strictEqual(sb.el("valEc").textContent, "5.10");
+  assert.strictEqual(sb.el("badgeEc").textContent, "O'rtacha");
+});
+test("EK2: chegaralar 2/4/8/16 va past qiymat", async () => {
+  const sb = makeSandbox();
+  const cls = (x) => sb.ev(`ecClass(${x}).text`);
+  assert.strictEqual(cls(1.99), "Sho'rlanmagan");
+  assert.strictEqual(cls(0), "Sho'rlanmagan");
+  assert.strictEqual(cls(2.0), "Kuchsiz");
+  assert.strictEqual(cls(4.0), "O'rtacha");
+  assert.strictEqual(cls(8.0), "Kuchli");
+  assert.strictEqual(cls(16), "Juda kuchli");
+  const sb2 = makeSandbox();
+  showEc(sb2, ecData({ "5-15cm": 4.0 }), "5-15cm");
+  assert.strictEqual(sb2.el("badgeEc").textContent, "O'rtacha");
+  assert.ok(sb2.el("badgeEc").className.includes("badge-warning"));
+  showEc(sb2, ecData({ "5-15cm": 16 }), "5-15cm");
+  assert.strictEqual(sb2.el("badgeEc").textContent, "Juda kuchli");
+});
+test("EK3: 30-60cm / 60-100cm -> '-', 'Ma'lumot yo'q', 'HWSD faqat 0–40 sm'", async () => {
+  const sb = makeSandbox();
+  showEc(sb, ecData({ "0-5cm": 3 }), "30-60cm");
+  assert.strictEqual(sb.el("valEc").textContent, "-");
+  assert.strictEqual(sb.el("badgeEc").textContent, "Ma'lumot yo'q");
+  assert.ok(sb.el("badgeEc").className.includes("badge-unknown"));
+  assert.ok(sb.el("ecNote").textContent.includes("HWSD faqat 0–40 sm"));
+  showEc(sb, ecData({}), "60-100cm");
+  assert.strictEqual(sb.el("valEc").textContent, "-");
+});
+test("EK4: ec null / salinity yo'q / available false -> '-', to'qima son yo'q", async () => {
+  const sb = makeSandbox();
+  showEc(sb, ecData({ "0-5cm": null }), "0-5cm");
+  assert.strictEqual(sb.el("valEc").textContent, "-");
+  assert.strictEqual(sb.el("badgeEc").textContent, "Ma'lumot yo'q");
+  showEc(sb, ecData({}, { available: false, ec_0_30: 9 }), "0-30cm");
+  assert.strictEqual(sb.el("valEc").textContent, "-");
+  showEc(sb, ecData({}), "0-30cm");
+  assert.strictEqual(sb.el("valEc").textContent, "-");
+  assert.strictEqual(sb.ev("ecClass(null).text"), "Ma'lumot yo'q");
+  assert.strictEqual(sb.ev("ecClass('5').text"), "Ma'lumot yo'q");
+  assert.strictEqual(sb.ev("fmtEc(undefined)"), "-");
+});
+test("EK5: jadvalda EC ustuni (qiymat yoki '-'), HTML belgilari qochiriladi", async () => {
+  assert.ok(INDEX_HTML.includes("<th>EC (dS/m)</th>"));
+  const sb = makeSandbox();
+  showEc(sb, ecData({ "0-5cm": 2.5, "5-15cm": 2.5, "15-30cm": 3.333 }), "all");
+  const rows = sb.el("layersTableBody").children;
+  assert.strictEqual(rows.length, 5);
+  assert.ok(rows[0].innerHTML.includes("<td>2.50</td>"));
+  assert.ok(rows[2].innerHTML.includes("<td>3.33</td>"));
+  assert.ok(rows[3].innerHTML.trim().endsWith("<td>-</td>"));
+});
+test("EK6: ma'lumot yo'q nuqta (showNoSoilData) EC kartani va jadvalni tozalaydi", async () => {
+  const sb = makeSandbox();
+  showEc(sb, ecData({ "0-5cm": 9 }), "0-5cm");
+  assert.strictEqual(sb.el("badgeEc").textContent, "Kuchli");
+  sb.ev("showNoSoilData(10, 10)");
+  assert.strictEqual(sb.el("valEc").textContent, "-");
+  assert.strictEqual(sb.el("badgeEc").textContent, "Ma'lumot yo'q");
+  assert.strictEqual(sb.el("ecNote").textContent, "");
+  assert.strictEqual(sb.el("layersTableBody").innerHTML, "");
 });
 
 // ===== F3, F4: banner
@@ -316,6 +370,46 @@ test("F6b: loadWeights /api/weights dan olib UI ni yangilaydi (eski band12 UI)",
   assert.strictEqual(sb.el("calcWeightsVal").textContent, "pH 0.5 / Gumus 0.25 / Tek 0.25");
 });
 
+// ===== Sho'rlanish (EC) ko'rsatish
+test("EC1: salinity available -> EC/ESP, 'taxminiy' belgisi va masofa izohi", async () => {
+  const sb = makeSandbox();
+  sb.ev("renderSalinityInfo(" + JSON.stringify({ available: true, ec_0_30: 2.5, esp_0_30: 7, saline_share_pct: 0, masofa_km: 3.2 }) + ")");
+  const h = sb.el("salinityInfo").innerHTML;
+  assert.ok(h.includes("EC 2.5 dS/m") && h.includes("ESP 7 %"), h);
+  assert.ok(h.includes("taxminiy (HWSD v2.0, ~1 km)") && h.includes("eng yaqin ma'lumotli katak, 3.2 km"), h);
+  assert.ok(!h.includes("kuchli sho'rlanish"), h);
+});
+test("EC2: available false -> 'Sho'rlanish ma'lumoti yo'q'", async () => {
+  const sb = makeSandbox();
+  sb.ev("renderSalinityInfo({ available: false })");
+  assert.ok(sb.el("salinityInfo").innerHTML.includes("Sho'rlanish ma'lumoti yo'q"));
+});
+test("EC3: saline_share_pct > 0 -> ogohlantirish; EC null -> '—'", async () => {
+  const sb = makeSandbox();
+  sb.ev("renderSalinityInfo(" + JSON.stringify({ available: true, ec_0_30: null, esp_0_30: 1, saline_share_pct: 30, masofa_km: 0 }) + ")");
+  const h = sb.el("salinityInfo").innerHTML;
+  assert.ok(h.includes("kuchli sho'rlanish ehtimoli (EC ≥ 4 dS/m)"), h);
+  assert.ok(h.includes("Maydonning 30% ida"), h);
+  assert.ok(h.includes("EC — dS/m") && !h.includes("eng yaqin"), h);
+});
+test("EC6: zararli ec_0_30 matni HTML bo'lib chiqmaydi", async () => {
+  const sb = makeSandbox();
+  sb.ev("renderSalinityInfo(" + JSON.stringify({ available: true, ec_0_30: "<img onerror=x>", esp_0_30: 1, saline_share_pct: 0, masofa_km: 0 }) + ")");
+  const h = sb.el("salinityInfo").innerHTML;
+  assert.ok(!h.includes("<img") && h.includes("&lt;img"), h);
+});
+test("EC4: mu_ec null -> '—', son bo'lsa qiymat; mu_ec yo'q bo'lsa chip yo'q", async () => {
+  const sb = makeSandbox();
+  assert.ok(sb.ev("climateChipsHtml({ mu_ec: null, mu_harorat: 1 })").includes("EC μ: —"));
+  assert.ok(sb.ev("climateChipsHtml({ mu_ec: 0.906 })").includes("EC μ: 0.906"));
+  assert.ok(!sb.ev("climateChipsHtml({ mu_harorat: 1 })").includes("EC μ"));
+});
+test("EC5: vaznlar UIda ec bor bo'lsa ko'rsatiladi", async () => {
+  const sb = makeSandbox();
+  sb.ev("updateWeightsUI({ ph: 0.3, gumus: 0.25, tekstura: 0.25, ec: 0.2 })");
+  assert.ok(sb.el("calcWeightsVal").textContent.endsWith("/ EC 0.2"));
+});
+
 // ===== F7: server sababi innerHTML ga tushmasligi
 test("F7: reason matn sifatida chiqadi, HTML sifatida emas", async () => {
   const sb = makeSandbox();
@@ -342,7 +436,7 @@ test("F8: abort qilingan A ning kech kelgan javobi holatni o'zgartirmaydi", asyn
   await sb.flush();
   releaseJson(soilData(1, 1));
   await sb.flush();
-  assert.strictEqual(sb.ev("lastSuccessfulLat"), 41.2995, "A holatni o'zgartirdi");
+  assert.strictEqual(sb.ev("lastSuccessfulLat"), 41.2485, "A holatni o'zgartirdi");
   assert.strictEqual(sb.el("dispLat").textContent, "", "A renderSoilData ni chaqirdi");
   sb.fetches[1].resolve(resp(200, soilData(2, 2)));
   await sb.flush();
@@ -390,6 +484,18 @@ test("band6: tekstura nomi har qatlam o'z qiymatidan hisoblanadi (faqat topsoil 
   assert.ok(t1.includes("Clay"), t1);
 });
 
+test("0-30cm: tekstura assessment.texture dan ko'rsatiladi (qayta hisoblanmaydi)", async () => {
+  const sb = makeSandbox();
+  // wp qiymatlari JS da "Loam" bersa ham, backend sinfi ko'rsatilishi kerak
+  const d = soilData(41, 69, { assessment: {
+    texture: { usda: "Clay loam", uz: "Og'ir qumoq", category: "Og'ir qumoq" },
+    weighted_profile: { ph: 7.8, gumus: 2.07, gil: 26.97, qum: 33, chang: 40.03 },
+  } });
+  sb.ev("currentSoilData = " + JSON.stringify(d.data));
+  sb.ev("updateDepthMetrics('0-30cm')");
+  assert.ok(sb.el("textureName").textContent.includes("Clay loam"), sb.el("textureName").textContent);
+});
+
 // ===== xato javoblari: banner + rollback (422/429/503)
 for (const [status, detail] of [[422, "Koordinatalar O'zbekiston hududidan tashqarida"],
   [429, "ISRIC so'rovlar limitiga yetildi."], [503, "ISRIC serveri vaqtincha ishlamayapti."]]) {
@@ -400,11 +506,67 @@ for (const [status, detail] of [[422, "Koordinatalar O'zbekiston hududidan tashq
     sb.fetches[0].resolve(resp(status, { detail }));
     await sb.flush();
     assert.strictEqual(sb.el("errorBannerText").textContent, detail);
-    assert.strictEqual(String(sb.el("inputLat").value), "41.2995");
+    assert.strictEqual(String(sb.el("inputLat").value), "41.2485");
     assert.strictEqual(sb.alerts.length, 0);
     assert.strictEqual(sb.el("loadingOverlay").isActive(), false);
   });
 }
+
+// ===== tuproq ma'lumoti yo'q (404): marker tanlangan nuqtada qoladi
+const NOSOIL_MSG = "Bu nuqtada tuproq ma'lumoti yo'q (shahar, suv yoki toshloq yer). Yaqindagi ekin maydonini tanlang.";
+test("404 ma'lumot yo'q: marker/inputlar tanlangan nuqtada, banner to'g'ri, lastSuccessful o'zgarmaydi", async () => {
+  const sb = makeSandbox();
+  sb.ev("fetchSoilData(41.5, 69.5)");
+  await sb.flush();
+  sb.fetches[0].resolve(resp(200, soilData(41.5, 69.5)));
+  await sb.flush();
+  sb.ev("updateSelectedPoint = updateSelectedPoint"); // mavjudligini tekshiradi
+  sb.ev("fetchSoilData(40.1, 68.2)");
+  await sb.flush();
+  sb.fetches[sb.fetches.length - 1].resolve(resp(404, { detail: "SoilGrids ma'lumot bermadi" }));
+  await sb.flush();
+  assert.strictEqual(sb.el("errorBannerText").textContent, NOSOIL_MSG);
+  assert.strictEqual(String(sb.el("inputLat").value), "40.1");
+  assert.strictEqual(String(sb.el("inputLon").value), "68.2");
+  assert.strictEqual(sb.ev("activeLat"), 40.1);
+  assert.strictEqual(sb.ev("activeLon"), 68.2);
+  assert.strictEqual(sb.ev("lastSuccessfulLat"), 41.5);
+  assert.strictEqual(sb.ev("lastSuccessfulLon"), 69.5);
+  assert.strictEqual(sb.ev("currentSoilData"), null, "eski natija tozalanmadi");
+  assert.strictEqual(sb.el("cropList").innerHTML, "");
+  assert.strictEqual(sb.el("loadingOverlay").isActive(), false);
+});
+
+test("404 dan keyin yaxshi nuqta normal ishlaydi", async () => {
+  const sb = makeSandbox();
+  sb.ev("fetchSoilData(40.1, 68.2)");
+  await sb.flush();
+  sb.fetches[0].resolve(resp(404, { detail: "x" }));
+  await sb.flush();
+  sb.ev("fetchSoilData(40.5, 68.7)");
+  await sb.flush();
+  sb.fetches[sb.fetches.length - 1].resolve(resp(200, soilData(40.5, 68.7)));
+  await sb.flush();
+  assert.strictEqual(sb.ev("lastSuccessfulLat"), 40.5);
+  assert.strictEqual(sb.el("dispLat").textContent, "40.5000");
+  assert.notStrictEqual(sb.ev("currentSoilData"), null);
+});
+
+test("500 va tarmoq xatosi: rollback avvalgidek (404 yo'li ishlamaydi)", async () => {
+  const sb = makeSandbox();
+  sb.ev("fetchSoilData(40.1, 68.2)");
+  await sb.flush();
+  sb.fetches[0].resolve(resp(500, { detail: "Server xatoligi" }));
+  await sb.flush();
+  assert.strictEqual(sb.el("errorBannerText").textContent, "Server xatoligi");
+  assert.strictEqual(String(sb.el("inputLat").value), "41.2485");
+  sb.ev("fetchSoilData(40.3, 68.3)");
+  await sb.flush();
+  sb.fetches[sb.fetches.length - 1].reject(new Error("net"));
+  await sb.flush();
+  assert.ok(sb.el("errorBannerText").textContent.includes("Serverga ulanib bo'lmadi"));
+  assert.strictEqual(String(sb.el("inputLat").value), "41.2485");
+});
 
 // ===== G: iqlim (yer turi, /api/recommend, /api/weather)
 const ANNUAL_MSG = "Ekin tavsiyasi 1991-2020 ko'p yillik YILLIK iqlim me'yori (ERA5-Land, Copernicus) asosida hisoblandi; joriy yil ma'lumoti tavsiyaga kirmaydi.";

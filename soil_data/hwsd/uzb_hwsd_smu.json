@@ -1,0 +1,14 @@
+{
+ "shape": [
+  1080,
+  2160
+ ],
+ "dtype": "uint16",
+ "nodata": 65535,
+ "ulx_center": 55.495833333333564,
+ "uly_center": 46.00416666666665,
+ "dx": 0.00833333333333333,
+ "dy": 0.00833333333333333,
+ "index": "row=round((uly_center-lat)/dy), col=round((lon-ulx_center)/dx)",
+ "source": "FAO/IIASA HWSD v2.0 raster (HWSD2.bil), 30 arc-sec"
+}

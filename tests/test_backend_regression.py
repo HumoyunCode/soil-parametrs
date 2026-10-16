@@ -397,7 +397,7 @@ def test_a5_polygon_boundaries_and_14_regions():
         assert main.is_inside_uzbekistan(reg["lon"], reg["lat"]), f"{reg['name']} ichida bo'lishi shart"
 
     # Termiz
-    assert main.is_inside_uzbekistan(67.2783, 37.2242), "Termiz O'zbekiston ichida bo'lishi shart"
+    assert main.is_inside_uzbekistan(67.2970, 37.2700), "Termiz O'zbekiston ichida bo'lishi shart"
 
     # Outside points
     assert not main.is_inside_uzbekistan(68.0, 43.0), "(43, 68) tashqarida bo'lishi shart"
@@ -411,3 +411,37 @@ def test_a5_geojson_load_failure_raises_runtime_error(monkeypatch):
     monkeypatch.setattr(main, "STATIC_DIR", "/non_existent_path_xyz")
     with pytest.raises(RuntimeError):
         main._load_uzbekistan_polygon()
+
+
+# ---- UZBEKISTAN_REGIONS: nuqtalar dalaga ko'chirilgan (SoilGrids shaharda ma'lumot bermaydi)
+_YANGI_NUQTALAR = {
+    "Toshkent shahri": (41.2485, 69.1723),
+    "Toshkent viloyati (Chirchiq)": (41.5410, 69.5822),
+    "Samarqand viloyati": (39.7263, 66.9597),
+    "Andijon viloyati": (40.8331, 72.4115),
+    "Farg'ona viloyati": (40.4563, 71.7843),
+    "Namangan viloyati": (41.0703, 71.6725),
+    "Jizzax viloyati (Mirzacho'l)": (40.1879, 67.8422),
+    "Sirdaryo viloyati (Guliston)": (40.5618, 68.7842),
+}
+_DALA_NUQTALARI = {
+    "Buxoro viloyati": (39.7702, 64.4665),
+    "Qashqadaryo viloyati (Qarshi)": (38.8409, 65.7211),
+    "Surxondaryo viloyati (Termiz)": (37.2700, 67.2970),
+    "Navoiy viloyati": (40.0993, 65.4117),
+    "Xorazm viloyati (Urganch)": (41.5638, 60.6724),
+    "Qoraqalpog'iston (Nukus)": (42.4137, 59.5428),
+}
+
+
+def test_regions_hammasi_yangi_koordinatada():
+    regs = {r["name"]: (r["lat"], r["lon"]) for r in soil_service.UZBEKISTAN_REGIONS}
+    assert len(soil_service.UZBEKISTAN_REGIONS) == 14
+    assert len(regs) == 14
+    for name, ll in {**_YANGI_NUQTALAR, **_DALA_NUQTALARI}.items():
+        assert regs[name] == ll, name
+
+
+def test_regions_hammasi_o_zbekiston_ichida():
+    for r in soil_service.UZBEKISTAN_REGIONS:
+        assert main.is_inside_uzbekistan(r["lon"], r["lat"]), r["name"]

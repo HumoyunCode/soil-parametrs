@@ -700,9 +700,10 @@ def test_main_passes_workers_and_chunk_to_recent(tmp_path, monkeypatch):
     seen = {}
     real = bc.build_recent
 
-    def spy(client, workdir, out_dir, year, through_month, chunk="month", area=None, workers=1):
+    def spy(client, workdir, out_dir, year, through_month, chunk="month", area=None, workers=1, from_month=1):
         seen.update(chunk=chunk, workers=workers, year=year, through=through_month)
-        return real(client, workdir, out_dir, year, through_month, chunk=chunk, area=area, workers=workers)
+        return real(client, workdir, out_dir, year, through_month, chunk=chunk, area=area, workers=workers,
+                    from_month=from_month)
 
     monkeypatch.setattr(bc, "_make_client", lambda: fc.FakeCDSClient())
     monkeypatch.setattr(bc, "AREA", TINY)
@@ -747,3 +748,93 @@ def test_two_built_recent_files_feed_agro_year_end_to_end(tmp_path, monkeypatch)
     import iqlim_model as im
     prof_ = im.profil_kuzatuv(a, "sugoriladigan")
     assert prof_.yetishmaydigan_oylar() == [] and im.iqlim_mulari(prof_, "Kuzgi bug'doy") is not None
+
+
+# ----------------------------------------------------------------------------
+# --from (recent uchun boshlang'ich oy)
+# ----------------------------------------------------------------------------
+
+def _months_requested(client, dataset):
+    return [[int(m) for m in x["request"]["month"]] for x in client.calls if x["dataset"] == dataset]
+
+
+def test_build_recent_from_month_requests_only_those_months(tmp_path):
+    c = fc.FakeCDSClient()
+    path = bc.build_recent(c, str(tmp_path / "raw"), str(tmp_path / "out"), 2025, 12, chunk="year", area=TINY,
+                           from_month=10)
+    assert _months_requested(c, bc.DAILY_DATASET) == [[10, 11, 12]] * 3
+    assert _months_requested(c, bc.MONTHLY_DATASET) == [[10, 11, 12]]
+    assert os.path.exists(str(tmp_path / "raw" / "monthly" / "tp_2025_10-12.nc"))
+    d = _read(path)
+    assert d["period"] == {"start": "2025-10-01", "end": "2025-12-31"} and d["days"] == 92
+    cell = d["cells"]["41.4,69.1"]
+    mon = cell["mon"]
+    assert all(len(mon[k]) == 12 or len(mon[k]) == 12 for k in ("t", "p", "e", "h"))
+    assert all(v is None for v in mon["t"][:9]) and all(v is not None for v in mon["t"][9:])
+    assert all(v is None for v in cell["m"].values() if not isinstance(v, bool))   # yillik ko'rsatkichlar to'qilmaydi
+
+
+def test_build_recent_from_month_values_match_full_build_and_feed_agro_year(tmp_path, monkeypatch):
+    full = bc.build_recent(fc.FakeCDSClient(), str(tmp_path / "r1"), str(tmp_path / "o1"), 2025, 12, chunk="year", area=TINY)
+    part = bc.build_recent(fc.FakeCDSClient(), str(tmp_path / "r2"), str(tmp_path / "o2"), 2025, 12, chunk="year",
+                           area=TINY, from_month=10)
+    a, b = _read(full)["cells"]["41.4,69.1"]["mon"], _read(part)["cells"]["41.4,69.1"]["mon"]
+    for k in ("t", "p", "e", "h"):
+        assert b[k][9:] == a[k][9:]
+    out = tmp_path / "o3"
+    bc.build_recent(fc.FakeCDSClient(), str(tmp_path / "r3"), str(out), 2026, 9, chunk="year", area=TINY)
+    os.replace(part, str(out / "recent_2025.json.gz"))
+    monkeypatch.setattr(ws, "CLIMATE_DIR", str(out))
+    ws.clear_weather_cache()
+    ag = ws.get_agro_year((41.4, 69.1), today=date(2026, 10, 14))
+    assert ag["missing_months"] == []
+
+
+def test_build_recent_default_from_keeps_names_and_months(tmp_path):
+    c = fc.FakeCDSClient()
+    bc.build_recent(c, str(tmp_path / "raw"), str(tmp_path / "out"), 2026, 3, chunk="year", area=TINY)
+    assert _months_requested(c, bc.MONTHLY_DATASET) == [[1, 2, 3]]
+    assert os.path.exists(str(tmp_path / "raw" / "monthly" / "tp_2026_01-03.nc"))
+    assert os.path.exists(str(tmp_path / "raw" / "daily" / "t2m_max_2026_01-03.nc"))
+
+
+def test_main_from_passes_from_month(tmp_path, monkeypatch):
+    seen = {}
+    real = bc.build_recent
+
+    def spy(*a, **kw):
+        seen.update(kw)
+        return real(*a, **kw)
+
+    monkeypatch.setattr(bc, "_make_client", lambda: fc.FakeCDSClient())
+    monkeypatch.setattr(bc, "AREA", TINY)
+    monkeypatch.setattr(bc, "build_recent", spy)
+    rc = bc.main(["--target", "recent", "--year", "2025", "--from", "2025-10", "--through", "2025-12", "--chunk", "year",
+                  "--workdir", str(tmp_path / "raw"), "--out", str(tmp_path / "out")])
+    assert rc == 0 and seen["from_month"] == 10
+    seen.clear()
+    bc.main(["--target", "recent", "--year", "2026", "--through", "2026-02", "--chunk", "year",
+             "--workdir", str(tmp_path / "raw"), "--out", str(tmp_path / "out")])
+    assert seen["from_month"] == 1
+
+
+@pytest.mark.parametrize("bad_from,through", [
+    ("2025-13", "2025-12"), ("2025-00", "2025-12"), ("2025-11", "2025-10"),
+    ("2024-10", "2025-12"), ("abc", "2025-12"),
+])
+def test_main_from_invalid_exits_without_cds_request(tmp_path, monkeypatch, bad_from, through):
+    client = fc.FakeCDSClient()
+    monkeypatch.setattr(bc, "_make_client", lambda: client)
+    monkeypatch.setattr(bc, "AREA", TINY)
+    with pytest.raises(SystemExit) as e:
+        bc.main(["--target", "recent", "--year", "2025", "--from", bad_from, "--through", through,
+                 "--workdir", str(tmp_path / "raw"), "--out", str(tmp_path / "out")])
+    assert e.value.code not in (0, None)
+    assert client.calls == []
+
+
+def test_build_recent_from_after_through_raises(tmp_path):
+    c = fc.FakeCDSClient()
+    with pytest.raises(ValueError):
+        bc.build_recent(c, str(tmp_path / "raw"), str(tmp_path / "out"), 2025, 9, area=TINY, from_month=10)
+    assert c.calls == []

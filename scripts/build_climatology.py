@@ -16,6 +16,7 @@ ISHLATISH:
     python scripts/build_climatology.py --target normals   # 1991-2020 me'yori (bir marta, uzoq davom etadi)
     python scripts/build_climatology.py --target recent --year 2026 --through 2026-09 --chunk year
     python scripts/build_climatology.py --target recent --year 2025 --chunk year      # kuzgi ekin (okt-dek 2025) uchun
+    python scripts/build_climatology.py --target recent --year 2025 --from 2025-10 --through 2025-12   # faqat okt-dek so'raladi
     (ekin tavsiyasi standart holda MAVSUM YILI = (Y-1)-oktyabr..Y-sentyabr kuzatilgan ob-havosidan hisoblanadi;
      --chunk year: 3 ta so'rov/yil, uchalasi parallel; --target normals esa ixtiyoriy va juda uzoq)
 
@@ -637,10 +638,10 @@ def write_recent(path: str, metrics: Dict[str, np.ndarray], dates: Sequence[date
                 m["frost_free_ongoing"] = bool(metrics["frost_free_ongoing"][yi, xi])
                 m["last_spring_frost"] = dates[ls].isoformat() if ls >= 0 else None
                 m["first_autumn_frost"] = dates[fa].isoformat() if fa < T else None
-            if all(v is None for k, v in m.items() if k in PERIOD_KEYS):
+            mon = _monthly_cell(mon_t, mon_p, yi, xi, mon_e, mon_h)
+            if all(v is None for k, v in m.items() if k in PERIOD_KEYS) and not mon:
                 continue
             cell = {"m": m}
-            mon = _monthly_cell(mon_t, mon_p, yi, xi, mon_e, mon_h)
             if mon:
                 cell["mon"] = mon
             cells[cell_key(la, lo)] = cell
@@ -740,12 +741,18 @@ def last_complete_month(today: date) -> Tuple[int, int]:
 
 
 def build_recent(client, workdir: str, out_dir: str, year: int, through_month: int, chunk: str = "month",
-                 area: Optional[List[float]] = None, workers: int = 1) -> str:
-    """year-yanvardan through_month oxirigacha (to'liq oylar). Yog'in oylik bo'lgani uchun davr oy oxirigacha."""
+                 area: Optional[List[float]] = None, workers: int = 1, from_month: int = 1) -> str:
+    """
+    year-from_month (standart: yanvar) dan through_month oxirigacha (to'liq oylar). Yog'in oylik bo'lgani uchun davr oy oxirigacha.
+    from_month > 1 bo'lsa faqat shu oylar CDS dan so'raladi; oylik qatorlar baribir kalendar oyi bo'yicha
+    (through_month uzunlikda, so'ralmagan oylar None), davr bo'yicha yillik ko'rsatkichlar esa hisoblanmaydi (None).
+    """
     area = area or AREA
-    months = list(range(1, through_month + 1))
+    if not (1 <= from_month <= through_month <= 12):
+        raise ValueError(f"oylar oralig'i noto'g'ri: from={from_month}, through={through_month}")
+    months = list(range(from_month, through_month + 1))
     paths = download_year(client, workdir, year, months, chunk, area, workers=workers)
-    tp_path = os.path.join(workdir, "monthly", f"tp_{year}_01-{through_month:02d}.nc")
+    tp_path = os.path.join(workdir, "monthly", f"tp_{year}_{from_month:02d}-{through_month:02d}.nc")
     retrieve(client, MONTHLY_DATASET, monthly_request([year], months, area), tp_path)
 
     dates = expected_dates(year, months)
@@ -755,10 +762,17 @@ def build_recent(client, workdir: str, out_dir: str, year: int, through_month: i
     tp, tlat, tlon = load_monthly_tp(tp_path, year)
     if not (np.allclose(lat, tlat) and np.allclose(lon, tlon)):
         raise ValueError("oylik yog'in panjarasi kunlik harorat panjarasidan farq qiladi")
-    precip = monthly_precip_to_period_mm(tp, year, months)
-    metrics = year_metrics(dates, tmax, tmin, tmean, lat, precip)
-    mon_t, mon_p = monthly_series(dates, tmean, tp, year, months)
-    mon_e, mon_h = monthly_extras(dates, tmax, tmin, lat, months)
+    all_months = list(range(1, through_month + 1))   # oylik qatorlar kalendar oyi bo'yicha; so'ralmagan oy -> NaN
+    if from_month == 1:
+        precip = monthly_precip_to_period_mm(tp, year, months)
+        metrics = year_metrics(dates, tmax, tmin, tmean, lat, precip)
+    else:
+        # yillik ko'rsatkichlar 1-yanvardan boshlanmaydigan davr uchun ma'noga ega emas: to'qilmaydi
+        nan = np.full(tmax.shape[1:], np.nan)
+        metrics = {k: nan.copy() for k in PERIOD_KEYS}
+        metrics["_ok_t"] = np.zeros(nan.shape, dtype=bool)
+    mon_t, mon_p = monthly_series(dates, tmean, tp, year, all_months)
+    mon_e, mon_h = monthly_extras(dates, tmax, tmin, lat, all_months)
     path = os.path.join(out_dir, f"recent_{year}.json.gz")
     n = write_recent(path, metrics, dates, lat, lon, mon_t, mon_p, mon_e, mon_h)
     logger.info("Joriy yil fayli yozildi: %s (%d katak, %s..%s)", path, n, dates[0], dates[-1])
@@ -823,6 +837,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--smoke", action="store_true", help="kichik tekshiruv so'rovlari")
     ap.add_argument("--year", type=int, help="recent uchun yil (standart: joriy yil)")
     ap.add_argument("--through", help="recent uchun oxirgi to'liq oy, YYYY-MM (standart: o'tgan oy)")
+    ap.add_argument("--from", dest="from_", help="recent uchun birinchi oy, YYYY-MM (standart: yanvar)")
     ap.add_argument("--workdir", default="climate_raw", help="xom CDS fayllari papkasi")
     ap.add_argument("--out", default="climate_data", help="tayyor fayllar papkasi")
     ap.add_argument("--chunk", choices=["year", "month"], default=None,
@@ -849,8 +864,20 @@ def main(argv: Optional[List[str]] = None) -> int:
             tm = 12                       # o'tgan yil: butun yil
         if year > ty or (year == ty and tm < 1):
             sys.exit("bu yil uchun to'liq oy hali yo'q")
+        fm = 1
+        if args.from_:
+            try:
+                fy, fm = (int(x) for x in args.from_.split("-"))
+            except ValueError:
+                sys.exit(f"--from formati YYYY-MM bo'lishi kerak: {args.from_}")
+            if not 1 <= fm <= 12:
+                sys.exit(f"--from oyi 1..12 bo'lishi kerak: {args.from_}")
+            if fy != year:
+                sys.exit(f"--from yili ({fy}) --year ({year}) bilan bir xil bo'lishi kerak")
+            if fm > tm:
+                sys.exit(f"--from ({args.from_}) oxirgi oydan ({year}-{tm:02d}) keyin bo'lishi mumkin emas")
         path = build_recent(client, args.workdir, args.out, year, tm, chunk=args.chunk or "month",
-                            workers=args.workers)
+                            workers=args.workers, from_month=fm)
     for w in sanity_report(path):
         print("OGOHLANTIRISH:", w)
     return 0

@@ -44,3 +44,25 @@ Mavsum yili: oldingi yil oktyabr - joriy yil sentyabr (kuzgi bug'doy oktyabrda e
 6. Jadvalda yo'q, lekin kerak ekinlar yoki mahalliy navlar (talablari farq qilsa).
 
 Manba: FAO EcoCrop (Hijmans va boshq.); jadval `iqlim_model.py` (`EKIN_IQLIM`) dan olingan. O'zgartirish shu faylda qilinadi.
+
+## 4. Sho'rlanishga chidamlilik (EC chegaralari, tasdiq uchun)
+
+Model: Maas–Hoffman. EC ≤ t bo'lsa mu = 1; t < EC < EC0 bo'lsa mu = 1 − b·(EC − t)/100; EC ≥ EC0 = t + 100/b bo'lsa mu = 0 (ekin rad etiladi).
+EC: HWSD v2.0, 0–30 sm, taxminiy (~1 km). Manba: Ayers & Westcot (1985), FAO 29, 4-jadval. Qiymatlar `ekin_tavsiya.py` (`EKINLAR[..]["ec"]`).
+
+| Ekin | t (dS/m) | b (%/dS/m) | EC0 (dS/m) |
+|---|---|---|---|
+| Kuzgi bug'doy (*T. aestivum*) | 6,0 | 7,1 | 20,1 |
+| G'o'za | 7,7 | 5,2 | 26,9 |
+| Makkajo'xori (don) | 1,7 | 12 | 10,0 |
+| Yeryong'oq | 3,2 | 29 | 6,6 |
+| Loviya | 1,0 | 19 | 6,3 |
+| Soya | 5,0 | 20 | 10,0 |
+| Sabzi | 1,0 | 14 | 8,1 |
+| Kartoshka | 1,7 | 12 | 10,0 |
+| Mosh (takroriy) (FAO 61) | 1,8 | 20,7 | 6,6 |
+| Kungaboqar (FAO 61) | 4,8 | 5,0 | 24,8 |
+
+Mosh va kungaboqar manbasi: FAO 61 (2007), A1.1-jadval.
+
+Savollar: (1) Qiymatlar mahalliy navlar uchun mosmi? (2) Mosh va kungaboqar uchun FAO 61 qiymatlari mosmi? (3) G'o'za ko'chat davrida sezgirroq — alohida hisobga olish kerakmi?

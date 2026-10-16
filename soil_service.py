@@ -11,6 +11,7 @@ from typing import Dict, Any, List, Optional, Tuple
 import requests
 import ekin_tavsiya
 import soil_raster
+import shorlanish
 
 logger = logging.getLogger("soilgrids")
 
@@ -46,21 +47,23 @@ CACHE_TTL_SECONDS = 3600.0  # 1 soat TTL (tuproq ma'lumotlari statik)
 DEFAULT_SOIL_BACKEND = "raster"
 
 # O'zbekiston viloyatlari va ma'lumot markazlari (Preset hududlar)
+# Nuqtalar dalaga ko'chirilgan (SoilGrids shahar hududida ma'lumot bermaydi). Buxoro, Navoiy, Qarshi, Termiz, Urganch, Nukus:
+# foydalanuvchi tanlagan dala nuqtalari, maqola nuqtalari 11-16 bilan bir xil (docs/maqola/nuqtalar.csv).
 UZBEKISTAN_REGIONS = [
-    {"name": "Toshkent shahri", "lat": 41.2995, "lon": 69.2401, "desc": "Chirchiq vohasi, sug'oriladigan tipik bo'z"},
-    {"name": "Toshkent viloyati (Chirchiq)", "lat": 41.4689, "lon": 69.5822, "desc": "Tog' oldi to'q bo'z tuproqlari"},
-    {"name": "Samarqand viloyati", "lat": 39.6542, "lon": 66.9597, "desc": "Zarafshon vodiysi, qadimdan sug'oriladigan bo'z"},
-    {"name": "Buxoro viloyati", "lat": 39.7681, "lon": 64.4556, "desc": "Quyi Zarafshon, o'tloqi-voha va qumloq"},
-    {"name": "Andijon viloyati", "lat": 40.7821, "lon": 72.3442, "desc": "Farg'ona vodiysi sharqiy qismi, serunum o'tloqi-bo'z"},
-    {"name": "Farg'ona viloyati", "lat": 40.3842, "lon": 71.7843, "desc": "Janubiy Farg'ona, och bo'z va o'tloqi tuproqlar"},
-    {"name": "Namangan viloyati", "lat": 40.9982, "lon": 71.6725, "desc": "Shimoliy Farg'ona, adir va tekislik bo'z tuproqlari"},
-    {"name": "Qashqadaryo viloyati (Qarshi)", "lat": 38.8606, "lon": 65.7891, "desc": "Qarshi cho'li, och bo'z va taqirsimon tuproqlar"},
-    {"name": "Surxondaryo viloyati (Termiz)", "lat": 37.2242, "lon": 67.2783, "desc": "Janubiy subtropik zona, och bo'z va o'tloqi tuproqlar"},
-    {"name": "Jizzax viloyati (Mirzacho'l)", "lat": 40.1158, "lon": 67.8422, "desc": "Mirzacho'l sug'oriladigan och bo'z tuproqlari"},
-    {"name": "Sirdaryo viloyati (Guliston)", "lat": 40.4897, "lon": 68.7842, "desc": "Mirzacho'l quyi qismi, o'tloqi-allyuvial tuproqlar"},
-    {"name": "Navoiy viloyati", "lat": 40.0844, "lon": 65.3792, "desc": "Zarafshon o'rta qismi va cho'l zonasi chegarasi"},
-    {"name": "Xorazm viloyati (Urganch)", "lat": 41.5562, "lon": 60.6313, "desc": "Quyi Amudaryo, qadimiy sug'oriladigan o'tloqi-allyuvial"},
-    {"name": "Qoraqalpog'iston (Nukus)", "lat": 42.4602, "lon": 59.6166, "desc": "Amudaryo deltasi, sho'rlangan o'tloqi va taqirli tuproqlar"},
+    {"name": "Toshkent shahri", "lat": 41.2485, "lon": 69.1723, "desc": "Chirchiq vohasi, sug'oriladigan tipik bo'z"},
+    {"name": "Toshkent viloyati (Chirchiq)", "lat": 41.5410, "lon": 69.5822, "desc": "Tog' oldi to'q bo'z tuproqlari"},
+    {"name": "Samarqand viloyati", "lat": 39.7263, "lon": 66.9597, "desc": "Zarafshon vodiysi, qadimdan sug'oriladigan bo'z"},
+    {"name": "Buxoro viloyati", "lat": 39.7702, "lon": 64.4665, "desc": "Quyi Zarafshon, o'tloqi-voha va qumloq"},
+    {"name": "Andijon viloyati", "lat": 40.8331, "lon": 72.4115, "desc": "Farg'ona vodiysi sharqiy qismi, serunum o'tloqi-bo'z"},
+    {"name": "Farg'ona viloyati", "lat": 40.4563, "lon": 71.7843, "desc": "Janubiy Farg'ona, och bo'z va o'tloqi tuproqlar"},
+    {"name": "Namangan viloyati", "lat": 41.0703, "lon": 71.6725, "desc": "Shimoliy Farg'ona, adir va tekislik bo'z tuproqlari"},
+    {"name": "Qashqadaryo viloyati (Qarshi)", "lat": 38.8409, "lon": 65.7211, "desc": "Qarshi cho'li, och bo'z va taqirsimon tuproqlar"},
+    {"name": "Surxondaryo viloyati (Termiz)", "lat": 37.2700, "lon": 67.2970, "desc": "Janubiy subtropik zona, och bo'z va o'tloqi tuproqlar"},
+    {"name": "Jizzax viloyati (Mirzacho'l)", "lat": 40.1879, "lon": 67.8422, "desc": "Mirzacho'l sug'oriladigan och bo'z tuproqlari"},
+    {"name": "Sirdaryo viloyati (Guliston)", "lat": 40.5618, "lon": 68.7842, "desc": "Mirzacho'l quyi qismi, o'tloqi-allyuvial tuproqlar"},
+    {"name": "Navoiy viloyati", "lat": 40.0993, "lon": 65.4117, "desc": "Zarafshon o'rta qismi va cho'l zonasi chegarasi"},
+    {"name": "Xorazm viloyati (Urganch)", "lat": 41.5638, "lon": 60.6724, "desc": "Quyi Amudaryo, qadimiy sug'oriladigan o'tloqi-allyuvial"},
+    {"name": "Qoraqalpog'iston (Nukus)", "lat": 42.4137, "lon": 59.5428, "desc": "Amudaryo deltasi, sho'rlangan o'tloqi va taqirli tuproqlar"},
 ]
 
 USDA_TEXTURE_MAP: Dict[str, Dict[str, str]] = {
@@ -153,18 +156,65 @@ def classify_texture(clay: float, sand: float, silt: float) -> Dict[str, str]:
     }
 
 
-def interpret_soil_parameters(parsed_layers: Dict[str, Any]) -> Dict[str, Any]:
-    """Agronomik xulosa va agromeliorativ baholashni ishlab chiqadi."""
-    top = parsed_layers.get("0-5cm", {}) if parsed_layers else {}
-    plow = parsed_layers.get("15-30cm", top) if parsed_layers else {}
+def ec_from_salinity(salinity: Optional[Dict[str, Any]]) -> Optional[float]:
+    """salinity bloki (API) dan 0-30 sm EC (dS/m); available False yoki qiymat yo'q bo'lsa None."""
+    if not salinity or not salinity.get("available"):
+        return None
+    v = salinity.get("ec_0_30")
+    return float(v) if isinstance(v, (int, float)) and not isinstance(v, bool) else None
 
-    # Jim sukutiy konstantalarsiz (silent defaults siz) qiymatlarni olish
-    ph_raw = plow.get("phh2o", {}).get("value") if isinstance(plow.get("phh2o"), dict) else None
-    som_raw = top.get("gumus", {}).get("value") if isinstance(top.get("gumus"), dict) else None
+
+def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float] = None,
+                              salinity: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+    """Agronomik xulosa va agromeliorativ baholashni ishlab chiqadi."""
+    parsed_layers = parsed_layers or {}
+    top = parsed_layers.get("0-5cm", {})
+
+    # Matematik model (Faziy-kosinus va Libix modeli) bo'yicha ekinlar tavsiyasi.
+    # pH, gumus va tekstura shu 0-30 sm vaznli profildan olinadi (fallback yo'q).
+    recommendation_errors: Dict[str, str] = {}
+    crops_suitability = []
+    profile_calc = {}
+    crop_warnings = []
+    recommendations_by_depth = {}
+    crops = ""
+    profil = None
+
+    # 1. 0-30 sm haydalma qatlam umumiy profili
+    try:
+        recommendation_res = ekin_tavsiya.tavsiya_ber(parsed_layers, ec=ec)
+        profil = recommendation_res["profil"]
+        crops_suitability = recommendation_res["natijalar_list"]
+        profile_calc = recommendation_res["profil_dict"]
+        crop_warnings = list(recommendation_res["profil"].ogohlantirishlar)
+
+        recommendations_by_depth["0-30cm"] = {
+            "crop_suitability": crops_suitability,
+            "profile": profile_calc,
+            "warnings": crop_warnings,
+            "depth_label": "0–30 sm Haydalma qatlam",
+        }
+
+        top_crops = [
+            f"{c['ekin']} ({c['percent']}%)"
+            for c in crops_suitability
+            if c["s_final"] > 0.0
+        ][:4]
+        if top_crops:
+            crops = ", ".join(top_crops)
+        else:
+            crops = "Mos ekinlar topilmadi (pH yoki boshqa cheklovlar sababli rad etildi)"
+    except Exception as e:
+        recommendation_errors["0-30cm"] = str(e)
+        profil = None
+        profile_calc = {}
+        crop_warnings = []
+        crops = f"Hisoblanmadi: {str(e)}"
+
+    # Azot profilda yo'q: 0-5 sm qatlamdan
     n_raw = top.get("nitrogen", {}).get("value") if isinstance(top.get("nitrogen"), dict) else None
-    clay_raw = top.get("clay", {}).get("value") if isinstance(top.get("clay"), dict) else None
-    sand_raw = top.get("sand", {}).get("value") if isinstance(top.get("sand"), dict) else None
-    silt_raw = top.get("silt", {}).get("value") if isinstance(top.get("silt"), dict) else None
+    ph_raw = profil.ph if profil is not None else None
+    som_raw = profil.gumus if profil is not None else None
 
     # pH bahosi
     if ph_raw is None:
@@ -248,62 +298,30 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any]) -> Dict[str, Any]:
         n_val = round(float(n_raw), 2)
         n_status = "normal" if n_val >= 0.9 else "low"
 
-    # Mexanik tarkib (faqat har uchala qiymat mavjud bo'lgandagina chaqiriladi)
-    if clay_raw is not None and sand_raw is not None and silt_raw is not None:
-        texture_info = classify_texture(float(clay_raw), float(sand_raw), float(silt_raw))
-    else:
-        texture_info = None
-
-    # Matematik model (Faziy-kosinus va Libix modeli) bo'yicha ekinlar tavsiyasi
-    recommendation_errors: Dict[str, str] = {}
-    crops_suitability = []
-    profile_calc = {}
-    crop_warnings = []
-    recommendations_by_depth = {}
-    crops = ""
-
-    # 1. 0-30 sm haydalma qatlam umumiy profili
-    try:
-        recommendation_res = ekin_tavsiya.tavsiya_ber(parsed_layers)
-        crops_suitability = recommendation_res["natijalar_list"]
-        profile_calc = recommendation_res["profil_dict"]
-        crop_warnings = list(recommendation_res["profil"].ogohlantirishlar)
-
-        recommendations_by_depth["0-30cm"] = {
-            "crop_suitability": crops_suitability,
-            "profile": profile_calc,
-            "warnings": crop_warnings,
-            "depth_label": "0–30 sm Haydalma qatlam",
-        }
-
-        top_crops = [
-            f"{c['ekin']} ({c['percent']}%)"
-            for c in crops_suitability
-            if c["s_final"] > 0.0
-        ][:4]
-        if top_crops:
-            crops = ", ".join(top_crops)
-        else:
-            crops = "Mos ekinlar topilmadi (pH yoki boshqa cheklovlar sababli rad etildi)"
-    except Exception as e:
-        recommendation_errors["0-30cm"] = str(e)
-        profile_calc = {}
-        crop_warnings = []
-        crops = f"Hisoblanmadi: {str(e)}"
-
     # 2. Har bir chuqurlik qatlami uchun alohida tavsiyalar
     for d in DEPTHS:
         if d in parsed_layers:
             try:
-                rec_d = ekin_tavsiya.tavsiya_qatlam(parsed_layers[d], d)
+                sal_ok = salinity if (salinity and salinity.get("available")) else None
+                ec_d = shorlanish.ec_qatlam(sal_ok, d)
+                rec_d = ekin_tavsiya.tavsiya_qatlam(parsed_layers[d], d, ec=ec_d)
                 recommendations_by_depth[d] = {
                     "crop_suitability": rec_d["natijalar_list"],
                     "profile": rec_d["profil_dict"],
                     "warnings": rec_d["profil"].ogohlantirishlar,
                     "depth_label": f"{d} qatlami",
+                    "weights": ekin_tavsiya.ishlatilgan_vaznlar(False, ec_d is not None),
+                    "ec": ec_d,
+                    "ec_manba": shorlanish.QATLAM_MANBA if ec_d is not None else None,
                 }
             except Exception as e:
                 recommendation_errors[d] = str(e)
+
+    # Mexanik tarkib: 0-30 sm vaznli profildan (profil bo'lmasa None)
+    if profil is not None:
+        texture_info = classify_texture(clay=profil.gil, sand=profil.qum, silt=profil.chang)
+    else:
+        texture_info = None
 
     return {
         "ph": {
@@ -329,7 +347,8 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any]) -> Dict[str, Any]:
         "crop_warnings": crop_warnings,
         "recommendations_by_depth": recommendations_by_depth,
         "recommendation_errors": recommendation_errors,
-        "weights": ekin_tavsiya.VAZNLAR,
+        "weights": ekin_tavsiya.ishlatilgan_vaznlar(
+            False, any(c.get("mu_ec") is not None for c in crops_suitability)),
     }
 
 
@@ -537,10 +556,15 @@ def get_soil_profile(lat: float, lon: float) -> Dict[str, Any]:
         profile_data["source_note"] = (
             "Ma'lumotlar ISRIC SoilGrids v2.0 rasterlaridan (files.isric.org, 250 m) to'g'ridan-to'g'ri o'qildi."
         )
-    assessment = interpret_soil_parameters(profile_data["layers"])
+    sal = shorlanish.get_salinity(lat, lon)
+    salinity = ({**sal, "available": True} if sal is not None
+                else {"available": False, "message": "Sho'rlanish ma'lumoti yo'q"})
+    assessment = interpret_soil_parameters(profile_data["layers"], ec=ec_from_salinity(salinity),
+                                            salinity=salinity)
 
     return {
         "coordinates": {"lat": lat, "lon": lon},
+        "salinity": salinity,
         "layers": profile_data["layers"],
         "assessment": assessment,
         "zone_name": profile_data["zone_name"],

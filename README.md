@@ -119,6 +119,13 @@ Maqolada keltiriladi (DOI larni dataset sahifasidagi "Citation" bo'limidan teksh
 - Muñoz Sabater, J. (2019). ERA5-Land monthly averaged data from 1950 to present. C3S CDS. doi:10.24381/cds.68d2bb30
 - "Generated using Copernicus Climate Change Service information"
 
+## 🧂 Sho'rlanish (HWSD v2.0)
+- EC (dS/m) va ESP (%), 0–30 sm, SMU bo'yicha komponent ulushli o'rtacha: `soil_data/hwsd/` (`shorlanish.py`, tayyor fayllar, CDS/tarmoq kerak emas).
+- Nuqtada ma'lumot bo'lmasa, 5 km ichidagi eng yaqin katak olinadi (masofa ko'rsatiladi); topilmasa EC omili modelga kirmaydi.
+- Model: Maas–Hoffman (t, b), Ayers & Westcot (1985) FAO 29. Qiymatlar taxminiy (~1 km), dala o'lchovi emas.
+- Manba: FAO & IIASA (2023). Harmonized World Soil Database version 2.0. Rome and Laxenburg. https://doi.org/10.4060/cc3823en
+- Ayers, R.S., Westcot, D.W. (1985). Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev. 1.
+
 ## 🧪 Testlarni ishga tushirish
 ```bash
 pip install -r requirements.txt -r requirements-build.txt   # build testlari uchun xarray/netCDF4 ham kerak (bo'lmasa o'tkazib yuboriladi)

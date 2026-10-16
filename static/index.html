@@ -21,7 +21,7 @@
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
 
   <!-- Custom Stylesheet -->
-  <link rel="stylesheet" href="/static/css/style.css?v=2.2.0">
+  <link rel="stylesheet" href="/static/css/style.css?v=2.2.1">
 </head>
 
 <body>
@@ -52,9 +52,9 @@
 
         <div class="coord-inputs">
           <input type="number" step="0.0001" id="inputLat" class="coord-input" placeholder="Kenglik (Lat)"
-            value="41.2995">
+            value="41.2485">
           <input type="number" step="0.0001" id="inputLon" class="coord-input" placeholder="Uzunlik (Lon)"
-            value="69.2401">
+            value="69.1723">
         </div>
 
         <button id="btnSearchCoord" class="btn btn-primary" title="Koordinatani tahlil qilish">
@@ -113,8 +113,8 @@
               <span id="zoneName">Yuklanmoqda...</span>
             </div>
             <div class="loc-coords">
-              <span>Lat: <strong id="dispLat">41.2995</strong></span>
-              <span>Lon: <strong id="dispLon">69.2401</strong></span>
+              <span>Lat: <strong id="dispLat">41.2485</strong></span>
+              <span>Lon: <strong id="dispLon">69.1723</strong></span>
             </div>
           </div>
           <div id="sourceBadge" class="source-badge live">● Jonli ISRIC SoilGrids</div>
@@ -145,7 +145,7 @@
         </div>
       </div>
 
-      <!-- 6 Asosiy Ko'rsatkich Kartochkalari (Tanlangan qatlam bo'yicha) -->
+      <!-- 7 Asosiy Ko'rsatkich Kartochkalari (Tanlangan qatlam bo'yicha) -->
       <div class="metrics-grid" id="singleDepthMetrics">
 
         <!-- 1. pH Muhiti -->
@@ -226,6 +226,20 @@
           <span class="metric-badge badge-success">Normal zichlik</span>
         </div>
 
+        <!-- 7. Sho'rlanish (EC) -->
+        <div class="metric-card card-ec">
+          <div class="metric-header">
+            <span class="metric-title">Sho'rlanish (EC)</span>
+            <div class="metric-icon"><i class="fa-solid fa-droplet"></i></div>
+          </div>
+          <div class="metric-value-row">
+            <span class="metric-value" id="valEc">-</span>
+            <span class="metric-unit">dS/m</span>
+          </div>
+          <span class="metric-badge badge-unknown" id="badgeEc">Ma'lumot yo'q</span>
+          <div id="ecNote" style="font-size: 10px; color: var(--text-muted); margin-top: 4px;"></div>
+        </div>
+
       </div>
 
       <!-- Barcha qatlamlar jadvali (Tab all tanlanganda) -->
@@ -243,6 +257,7 @@
               <th>Chang (%)</th>
               <th>CEC</th>
               <th>Zichlik</th>
+              <th>EC (dS/m)</th>
             </tr>
           </thead>
           <tbody id="layersTableBody">
@@ -283,6 +298,8 @@
           <i class="fa-solid fa-triangle-exclamation"></i>
           <div id="salinityWarningText"></div>
         </div>
+
+        <div id="salinityInfo"></div>
 
         <!-- 0-30 sm Haydalma qatlam parametrlari -->
         <div class="calc-factors-bar" id="calcFactorsBar">
@@ -363,34 +380,6 @@
             <canvas id="depthProfileChart"></canvas>
           </div>
         </div>
-
-        <!-- Donadorlik Tarkibi Doughnut -->
-        <div class="chart-card">
-          <div class="chart-title">
-            <span><i class="fa-solid fa-chart-pie" style="color: var(--accent-cyan);"></i> Granulometrik Tarkib
-              Nisbati</span>
-          </div>
-          <div class="chart-container" style="height: 180px;">
-            <canvas id="textureChart"></canvas>
-          </div>
-          <div id="textureChartNote" style="font-size: 11px; color: var(--accent-amber); text-align: center; margin-top: 6px;"></div>
-        </div>
-      </div>
-
-      <!-- Agronomik Baholash va Tavsiyalar -->
-      <div class="advice-card">
-        <div class="advice-title">
-          <i class="fa-solid fa-clipboard-check"></i> Agronomik Baholash va Tavsiyalar
-        </div>
-        <div class="advice-item" id="phAdvice">
-          <strong>pH Holati:</strong> Yuklanmoqda...
-        </div>
-        <div class="advice-item" id="humusAdvice">
-          <strong>Gumus Holati:</strong> Yuklanmoqda...
-        </div>
-        <div class="advice-item" id="cropsAdvice">
-          <strong>Tavsiya etiladigan ekinlar:</strong> Yuklanmoqda...
-        </div>
       </div>
 
       <!-- Bottom Action Row -->
@@ -426,7 +415,7 @@
   <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
   <!-- App Script -->
-  <script src="/static/js/app.js?v=2.1.1"></script>
+  <script src="/static/js/app.js?v=2.2.0"></script>
 </body>
 
 </html>

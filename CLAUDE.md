@@ -2,6 +2,11 @@
 
 Javoblar o'zbekcha (lotin) va qisqa bo'lsin. Foydalanuvchi: Humoyun (tadqiqotchi, maqola yozmoqda).
 
+## Agentlar va bosqichlar
+@AGENTS.md
+- Keyingi ishlar: `docs/bosqichlar/00_YOL_XARITASI.md` (bajarish tartibi: `/bosqich` skilli).
+- Token qoidalari batafsil: `docs/TOKEN_TEJASH.md` (faqat kerak bo'lsa o'qing).
+
 ## Loyiha
 FastAPI + Leaflet veb-ilova. Foydalanuvchi xaritadan yer tanlaydi -> SoilGrids tuproq ko'rsatkichlari + Copernicus
 ERA5-Land ob-havo -> ekin moslik tavsiyasi.
@@ -15,6 +20,8 @@ ERA5-Land ob-havo -> ekin moslik tavsiyasi.
   C3S ECMWF SEAS5 prognozi (6 oy, 1 daraja, ansambl o'rtachasi, bias tuzatishsiz), ikkalasi yo'q oy -> o'sha ekin faqat tuproq.
   Oktyabr prognozi okt-mar: hech bir ekin to'liq qamralmaydi; aprel prognozi apr-sen yozgi ekinlarni qamraydi.
 - Sug'oriladigan yerda suv omili 1.0, lalmida yog'in bo'yicha baholanadi.
+- Sho'rlanish: EC (HWSD v2.0, `shorlanish.py`) Maas-Hoffman omili (FAO 29 t/b), vazn 0.20 (iqlim bilan 0.12); EC yo'q yoki ekinda t/b yo'q -> omil tushiriladi; mu_ec=0 -> rad.
+  Qatlam rejimida EC HWSD d1 (0-20) / d2 (20-40) dan: 0-5, 5-15 -> d1; 15-30 -> (5·d1+10·d2)/15 (`shorlanish.ec_qatlam`). Tekstura/pH/gumus ekranda ham 0-30 sm profildan.
 - Hech qachon to'qima ob-havo qiymati qo'shilmasin. Ob-havo (yoki ekin mavsumi oyi) yo'q bo'lsa shu ekin faqat tuproq bo'yicha
   baholanadi, xabar: "Ob-havo ma'lumotlari yuklanmadi".
 
@@ -50,4 +57,5 @@ Tavsiya bitta mavsum ob-havosiga tayanadi; o'sha yil odatdagidan farq qilsa tavs
 Bitta sessiya = bitta vazifa. Katta fayllarni to'liq o'qima (kerakli qismini `grep`/`offset` bilan). Uzun chiqishni `| tail` bilan qisqartir.
 
 ## Ochiq vazifalar (alohida fayl)
+- Sho'rlanish (HWSD EC/ESP), maqola hisobi va maqola tahriri: `docs/bosqichlar/`.
 - Tuproq: raster yo'li qilindi (`soil_raster.py`, `SOIL_BACKEND=raster|rest`), holat: `docs/TOPSHIRIQ_TUPROQ_TEZLIGI.md`.

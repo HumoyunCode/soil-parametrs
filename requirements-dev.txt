@@ -1,0 +1,3 @@
+# Faqat maqola hisobi uchun (scripts/maqola_hisob.py). Render deploy ga kirmaydi.
+matplotlib>=3.8
+pandas>=2.0

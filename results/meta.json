@@ -1,0 +1,81 @@
+{
+  "sana": "2026-10-15",
+  "mavsum": 2026,
+  "SOIL_BACKEND": "raster",
+  "GAMMA": 0.3,
+  "VAZNLAR": {
+    "ph": 0.3,
+    "gumus": 0.25,
+    "tekstura": 0.25,
+    "ec": 0.2
+  },
+  "IQLIM_VAZNLAR": {
+    "ph": 0.18,
+    "gumus": 0.15,
+    "tekstura": 0.15,
+    "ec": 0.12,
+    "harorat": 0.2,
+    "sovuqsiz": 0.08,
+    "suv": 0.12
+  },
+  "nuqtalar_soni": 10,
+  "malumot_yoq_nuqtalar": [],
+  "obhavosiz_nuqtalar": [
+    {
+      "id": "1",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "2",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "3",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "4",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "5",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "6",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "7",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "8",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "9",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    },
+    {
+      "id": "10",
+      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
+    }
+  ],
+  "iqlim_fayllari": [
+    {
+      "fayl": "recent_2025.json.gz",
+      "mavjud": false
+    },
+    {
+      "fayl": "recent_2026.json.gz",
+      "mavjud": false
+    }
+  ],
+  "git_commit": "97800b0",
+  "rasmlar": [
+    "nuqtalar_xaritasi.png",
+    "heatmap_s_final.png",
+    "radar_top1.png"
+  ]
+}

@@ -210,7 +210,7 @@ def test_s_final_with_climate_matches_independent_calculation():
     iq = prof(t=[float(v) for v in t], p=p, ffd=112.5, yt="lalmi")      # mu_sovuqsiz = 0.5
     r = _result(iq)
     mu = [r.mu_ph, r.mu_gumus, r.mu_tekstura, 0.5, 0.5, 0.5]
-    raw = [0.24, 0.18, 0.18, 0.20, 0.08, 0.12]
+    raw = [0.18, 0.15, 0.15, 0.20, 0.08, 0.12]   # EC berilmagan: "ec" vazni tushiriladi
     w = [x / sum(raw) for x in raw]
     expected = _cos(mu, w) * (min(mu) ** et.GAMMA)
     assert r.s_final == pytest.approx(expected, abs=1e-12)
@@ -219,11 +219,12 @@ def test_s_final_with_climate_matches_independent_calculation():
 
 
 def test_non_frost_sensitive_crop_drops_frost_weight_and_renormalizes():
-    iq = prof(t=[20.0] * 12, p=[60.0] * 12, ffd=200.0)
+    iq = prof(t=[24.0] * 12, p=[10.0] * 12, ffd=200.0, yt="lalmi")
     r = _result(iq, nom="Kungaboqar")
     assert r.mu_sovuqsiz is None
     mu = [r.mu_ph, r.mu_gumus, r.mu_tekstura, r.mu_harorat, r.mu_suv]
-    raw = [0.24, 0.18, 0.18, 0.20, 0.12]
+    assert min(mu) < 1.0                                   # tautologiya emas
+    raw = [0.18, 0.15, 0.15, 0.20, 0.12]   # EC berilmagan, sovuqsiz tushirilgan
     w = [x / sum(raw) for x in raw]
     assert r.s_final == pytest.approx(_cos(mu, w) * (min(mu) ** et.GAMMA), abs=1e-12)
 
@@ -258,17 +259,18 @@ def test_soil_only_path_unchanged_and_flags_off():
     assert all(x.iqlim_ishlatildi is False and x.mu_harorat is None for x in r)
     d = r[0].to_dict()
     assert d["iqlim_ishlatildi"] is False and d["mu_suv"] is None
-    # tuproq-only formula: vaznlar 0.4/0.3/0.3
+    # tuproq-only formula: vaznlar 0.30/0.25/0.25 (EC siz, qayta normallangan)
     x = next(v for v in r if v.ekin == "G'o'za (paxta)")
     mu = [x.mu_ph, x.mu_gumus, x.mu_tekstura]
-    assert x.s_final == pytest.approx(_cos(mu, [0.4, 0.3, 0.3]) * (min(mu) ** 0.3), abs=1e-12)
+    assert x.s_final == pytest.approx(_cos(mu, [0.30, 0.25, 0.25]) * (min(mu) ** 0.3), abs=1e-12)
 
 
 def test_iqlim_weights_sum_and_ratio():
     assert sum(et.IQLIM_VAZNLAR.values()) == pytest.approx(1.0)
-    soil = et.IQLIM_VAZNLAR["ph"] + et.IQLIM_VAZNLAR["gumus"] + et.IQLIM_VAZNLAR["tekstura"]
+    soil = (et.IQLIM_VAZNLAR["ph"] + et.IQLIM_VAZNLAR["gumus"] + et.IQLIM_VAZNLAR["tekstura"]
+            + et.IQLIM_VAZNLAR["ec"])
     assert soil == pytest.approx(0.60)
-    assert et.IQLIM_VAZNLAR["ph"] / et.IQLIM_VAZNLAR["gumus"] == pytest.approx(0.4 / 0.3)   # eski nisbat saqlangan
+    assert et.IQLIM_VAZNLAR["ph"] / et.IQLIM_VAZNLAR["gumus"] == pytest.approx(0.18 / 0.15)
 
 
 def test_tavsiya_ber_passes_iqlim_to_all_crops():

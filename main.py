@@ -323,7 +323,8 @@ def get_recommendation(
         iqlim_detail = str(e)
 
     try:
-        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim)
+        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim,
+                                        ec=soil_service.ec_from_salinity(profile.get("salinity")))
     except ValueError as e:
         raise HTTPException(status_code=422, detail=f"Tavsiyani hisoblab bo'lmadi: {str(e)}")
 
@@ -338,7 +339,8 @@ def get_recommendation(
         iqlim_detail = "ob-havosi yo'q oylar (kalendar): " + ", ".join(str(m) for m in iqlim.yetishmaydigan_oylar())
         iqlim_message = IQLIM_NO_CROP_NOTE.format(oylar=oylar)
         iqlim = None
-        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=None)
+        res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=None,
+                                       ec=soil_service.ec_from_salinity(profile.get("salinity")))
 
     warnings = list(res["profil"].ogohlantirishlar) + (iqlim.ogohlantirishlar if iqlim else [])
     if iqlim is not None:
@@ -359,9 +361,11 @@ def get_recommendation(
             "info": iqlim.to_dict() if iqlim else None,
         },
         "profile": res["profil_dict"],
+        "salinity": profile.get("salinity"),
         "crop_suitability": res["natijalar_list"],
         "warnings": warnings,
-        "weights": ekin_tavsiya.IQLIM_VAZNLAR if iqlim else ekin_tavsiya.VAZNLAR,
+        "weights": ekin_tavsiya.ishlatilgan_vaznlar(
+            iqlim is not None, any(c.get("mu_ec") is not None for c in res["natijalar_list"])),
         "gamma": res["gamma"],
     }
 
@@ -424,8 +428,13 @@ def export_csv(
             "Umumiy Azot (g/kg)", 
             "CEC (cmol(+)/kg)", 
             "Zichlik (g/sm3)",
-            "source"
+            "source",
+            "ec_0_30_dS_m",
+            "esp_0_30_pct"
         ])
+        sal = profile.get("salinity") or {}
+        ec_val = sal.get("ec_0_30") if sal.get("available") else None
+        esp_val = sal.get("esp_0_30") if sal.get("available") else None
         
         for depth in soil_service.DEPTHS:
             layer_data = layers.get(depth, {})
@@ -440,7 +449,9 @@ def export_csv(
                 layer_data.get("nitrogen", {}).get("value", "-"),
                 layer_data.get("cec", {}).get("value", "-"),
                 layer_data.get("bdod", {}).get("value", "-"),
-                source_val
+                source_val,
+                "" if ec_val is None else ec_val,
+                "" if esp_val is None else esp_val
             ])
         
         output.seek(0)

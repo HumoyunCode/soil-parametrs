@@ -9,7 +9,6 @@ let uzbekistanGeojsonLayer = null;
 let currentSoilData = null;
 let currentSelectedDepth = "0-5cm";
 let depthProfileChart = null;
-let textureChart = null;
 let showAllCrops = false;
 let currentSoilAbortController = null;
 
@@ -25,10 +24,10 @@ let recommendAbortController = null;
 let weatherAbortController = null;
 
 // Boshlang'ich koordinatalar (Toshkent / O'zbekiston markazi)
-let activeLat = 41.2995;
-let activeLon = 69.2401;
-let lastSuccessfulLat = 41.2995;
-let lastSuccessfulLon = 69.2401;
+let activeLat = 41.2485;
+let activeLon = 69.1723;
+let lastSuccessfulLat = 41.2485;
+let lastSuccessfulLon = 69.1723;
 let errorBannerTimer = null;
 
 function rollbackState() {
@@ -39,6 +38,41 @@ function rollbackState() {
   const inputLon = document.getElementById("inputLon");
   if (inputLat) inputLat.value = lastSuccessfulLat;
   if (inputLon) inputLon.value = lastSuccessfulLon;
+}
+
+const NO_SOIL_DATA_MSG = "Bu nuqtada tuproq ma'lumoti yo'q (shahar, suv yoki toshloq yer). Yaqindagi ekin maydonini tanlang.";
+
+// Tanlangan nuqtada tuproq ma'lumoti yo'q: marker shu nuqtada qoladi, eski nuqta natijasi tozalanadi.
+// lastSuccessfulLat/Lon o'zgarmaydi.
+function showNoSoilData(lat, lon) {
+  activeLat = lat;
+  activeLon = lon;
+  createOrMoveMarker(lat, lon);
+  const inputLat = document.getElementById("inputLat");
+  const inputLon = document.getElementById("inputLon");
+  if (inputLat) inputLat.value = lat;
+  if (inputLon) inputLon.value = lon;
+
+  if (recommendAbortController) recommendAbortController.abort();
+  if (weatherAbortController) weatherAbortController.abort();
+  currentSoilData = null;
+  currentRecommendation = null;
+  currentWeather = null;
+  climateState = "idle";
+
+  document.getElementById("dispLat").textContent = Number(lat).toFixed(4);
+  document.getElementById("dispLon").textContent = Number(lon).toFixed(4);
+  clearDepthCards(NO_SOIL_DATA_MSG);
+  setEcCard(null, "");
+  const lt = document.getElementById("layersTableBody");
+  if (lt) lt.innerHTML = "";
+  const cropList = document.getElementById("cropList");
+  if (cropList) cropList.innerHTML = "";
+  const wmsg = document.getElementById("weatherMessage");
+  const wwrap = document.getElementById("weatherTableWrap");
+  if (wmsg) { wmsg.textContent = ""; wmsg.style.display = "none"; }
+  if (wwrap) { wwrap.innerHTML = ""; wwrap.style.display = "none"; }
+  showErrorBanner(NO_SOIL_DATA_MSG);
 }
 
 function showErrorBanner(message) {
@@ -289,8 +323,31 @@ function updateWeightsUI(weights) {
   const el = document.getElementById("calcWeightsVal");
   if (el && weights) {
     const show = (w) => (w === null || w === undefined ? "-" : w);
-    el.textContent = `pH ${show(weights.ph)} / Gumus ${show(weights.gumus)} / Tek ${show(weights.tekstura)}`;
+    el.textContent = `pH ${show(weights.ph)} / Gumus ${show(weights.gumus)} / Tek ${show(weights.tekstura)}`
+      + (weights.ec !== undefined ? ` / EC ${show(weights.ec)}` : "");
   }
+}
+
+// Sho'rlanish (HWSD v2.0): EC va ESP qiymati, eng yaqin katak izohi, kuchli sho'rlanish ulushi ogohlantirishi
+function renderSalinityInfo(sal) {
+  const el = document.getElementById("salinityInfo");
+  if (!el) return;
+  if (!sal || sal.available !== true) {
+    el.innerHTML = `<div class="salinity-info">Sho'rlanish ma'lumoti yo'q</div>`;
+    return;
+  }
+  const num = (v) => (v === null || v === undefined ? "—" : escapeHtml(v));
+  let html = `<div class="salinity-info">Sho'rlanish (0-30 sm): EC ${num(sal.ec_0_30)} dS/m, ESP ${num(sal.esp_0_30)} %`
+    + ` <small>taxminiy (HWSD v2.0, ~1 km)</small>`;
+  if (sal.masofa_km > 0) {
+    html += `<br><small>eng yaqin ma'lumotli katak, ${escapeHtml(sal.masofa_km)} km</small>`;
+  }
+  html += `</div>`;
+  if (sal.saline_share_pct > 0) {
+    html += `<div class="salinity-info salinity-share-warning">Maydonning ${escapeHtml(sal.saline_share_pct)}% ida `
+      + `kuchli sho'rlanish ehtimoli (EC ≥ 4 dS/m)</div>`;
+  }
+  el.innerHTML = html;
 }
 
 /* ==========================================================================
@@ -387,6 +444,10 @@ async function fetchSoilData(lat, lon) {
     if (!response.ok) {
       const detail = await readErrorDetail(response, "Server xatoligi yuz berdi");
       if (signal.aborted) throw makeAbortError();
+      if (response.status === 404) {
+        showNoSoilData(lat, lon);
+        return;
+      }
       rollbackState();
       showErrorBanner(detail);
       return;
@@ -451,6 +512,7 @@ function renderSoilData(data) {
   if (assessment && assessment.weights) {
     updateWeightsUI(assessment.weights);
   }
+  renderSalinityInfo(data.salinity);
 
   // 2. Tanlangan qatlam bo'yicha kartochkalarni yangilash
   updateDepthMetrics(currentSelectedDepth);
@@ -458,21 +520,11 @@ function renderSoilData(data) {
   // 3. Grafiklarni yangilash
   try {
     renderDepthProfileChart(layers);
-    // 0-30 sm yoki "all" tanlanganda weighted_profile ishlatiladi; alohida chuqurlikda hech qachon emas
-    const useWeightedProfile = currentSelectedDepth === "0-30cm" || currentSelectedDepth === "all";
-    const activeLayer = (!useWeightedProfile && layers) ? (layers[currentSelectedDepth] || null) : null;
-    renderTextureChart(activeLayer, useWeightedProfile);
   } catch (err) {
     console.error("Grafiklarni chizishda xatolik:", err);
   }
 
-  // 4. Agronomik Tavsiyalar va Ekinlar Mosligi Modeli
-  try {
-    renderAgronomicAdvice(assessment);
-  } catch (err) {
-    console.error("Agronomik tavsiyalarni chizishda xatolik:", err);
-  }
-
+  // 4. Ekinlar Mosligi Modeli
   try {
     renderCropRecommendations(assessment, currentSelectedDepth);
   } catch (err) {
@@ -481,7 +533,7 @@ function renderSoilData(data) {
 
   // 5. Barcha qatlamlar jadvali
   try {
-    renderLayersTable(layers);
+    renderLayersTable(layers, assessment);
   } catch (err) {
     console.error("Jadvalni to'ldirishda xatolik:", err);
   }
@@ -514,8 +566,63 @@ function clearDepthCards(message) {
   document.getElementById("humusStock").textContent = message;
 }
 
+/* ==========================================================================
+   Sho'rlanish (EC) kartochkasi: FAO sinflari (dS/m)
+   ========================================================================== */
+function ecClass(ec) {
+  if (typeof ec !== "number" || !Number.isFinite(ec)) return { text: "Ma'lumot yo'q", cls: "badge-unknown" };
+  if (ec >= 16) return { text: "Juda kuchli", cls: "badge-danger" };
+  if (ec >= 8) return { text: "Kuchli", cls: "badge-danger" };
+  if (ec >= 4) return { text: "O'rtacha", cls: "badge-warning" };
+  if (ec >= 2) return { text: "Kuchsiz", cls: "badge-info" };
+  return { text: "Sho'rlanmagan", cls: "badge-success" };
+}
+
+function fmtEc(ec) {
+  return (typeof ec === "number" && Number.isFinite(ec)) ? ec.toFixed(2) : "-";
+}
+
+// Qatlam (yoki 0-30cm) uchun EC; ma'lumot yo'q bo'lsa null (hech qachon to'qima qiymat emas)
+function ecForDepth(depthKey, assessment) {
+  const num = (v) => (typeof v === "number" && Number.isFinite(v) ? v : null);
+  if (depthKey === "0-30cm") {
+    const sal = currentSoilData ? currentSoilData.salinity : null;
+    return (sal && sal.available === true) ? num(sal.ec_0_30) : null;
+  }
+  const rec = ((assessment || {}).recommendations_by_depth || {})[depthKey];
+  return rec ? num(rec.ec) : null;
+}
+
+function setEcCard(ec, note) {
+  const val = document.getElementById("valEc");
+  const badge = document.getElementById("badgeEc");
+  const noteEl = document.getElementById("ecNote");
+  const c = ecClass(ec);
+  if (val) val.textContent = fmtEc(ec);
+  if (badge) {
+    badge.textContent = c.text;
+    badge.className = `metric-badge ${c.cls}`;
+  }
+  if (noteEl) noteEl.textContent = note || "";
+}
+
+function updateEcCard(depthKey) {
+  const assessment = (currentSoilData && currentSoilData.assessment) || {};
+  const ec = ecForDepth(depthKey, assessment);
+  let note;
+  if (ec !== null) {
+    note = "HWSD v2.0, ~1 km, taxminiy";
+  } else if (depthKey === "30-60cm" || depthKey === "60-100cm") {
+    note = "HWSD faqat 0–40 sm";
+  } else {
+    note = "HWSD v2.0 ma'lumoti yo'q";
+  }
+  setEcCard(ec, note);
+}
+
 function updateDepthMetrics(depthKey) {
   if (!currentSoilData) return;
+  updateEcCard(depthKey);
 
   const assessment = currentSoilData.assessment || {};
   const recErrors = assessment.recommendation_errors || {};
@@ -640,10 +747,21 @@ function updateDepthMetrics(depthKey) {
   document.getElementById("barSand").style.width = sandVal != null ? `${sandVal}%` : "0%";
   document.getElementById("barSilt").style.width = siltVal != null ? `${siltVal}%` : "0%";
 
-  if (clayVal != null && sandVal != null && siltVal != null) {
-    const textureInfo = classifyTexture(clayVal, sandVal, siltVal);
+  // Tekstura sinfi backenddan olinadi (yaxlitlangan qiymatdan qayta hisoblanmaydi)
+  let textureInfo = null;
+  if (depthKey === "0-30cm") {
+    textureInfo = assessment.texture || null;
+  } else if (clayVal != null && sandVal != null && siltVal != null) {
+    const bu = recommendationsUsda(assessment, depthKey);
+    textureInfo = bu ? (TEXTURE_DICT[bu.toLowerCase().trim()] || { usda: bu, uz: bu, category: "-" })
+                      : classifyTexture(clayVal, sandVal, siltVal);
+  }
+  if (textureInfo) {
     document.getElementById("textureName").textContent = `${textureInfo.uz} (${textureInfo.usda})`;
     document.getElementById("textureCategory").textContent = textureInfo.category;
+  } else if (depthKey === "0-30cm") {
+    document.getElementById("textureName").textContent = "Ma'lumot yo'q";
+    document.getElementById("textureCategory").textContent = "Ma'lumot yo'q";
   } else {
     document.getElementById("textureName").textContent = "-";
     document.getElementById("textureCategory").textContent = "Ma'lumot yetarli emas";
@@ -657,6 +775,11 @@ function updateDepthMetrics(depthKey) {
   } else {
     document.getElementById("humusStock").textContent = "-";
   }
+}
+
+function recommendationsUsda(assessment, depthKey) {
+  const r = (assessment.recommendations_by_depth || {})[depthKey];
+  return (r && r.profile && r.profile.usda) ? r.profile.usda : null;
 }
 
 function getDepthThickness(depthKey) {
@@ -781,76 +904,6 @@ function renderDepthProfileChart(layers) {
       },
     },
   });
-}
-
-// useWeightedProfile=true faqat 0-30 sm / "all" ko'rinishida (weighted_profile ishlatiladi).
-// Alohida chuqurlikda yetishmagan qiymat hech qachon boshqa qatlam bilan almashtirilmaydi.
-function renderTextureChart(layer, useWeightedProfile = false) {
-  const ctx = document.getElementById("textureChart");
-  if (!ctx) return;
-
-  let clay = null, sand = null, silt = null;
-  if (useWeightedProfile) {
-    const wp = currentSoilData?.assessment?.weighted_profile || {};
-    clay = wp.gil ?? null;
-    sand = wp.qum ?? null;
-    silt = wp.chang ?? null;
-  } else if (layer) {
-    clay = layer.clay?.value ?? null;
-    sand = layer.sand?.value ?? null;
-    silt = layer.silt?.value ?? null;
-  }
-
-  const complete = clay != null && sand != null && silt != null;
-  const chartData = complete ? [clay, sand, silt] : [0, 0, 0];
-
-  const note = document.getElementById("textureChartNote");
-  if (note) {
-    note.textContent = complete ? "" : "Bu qatlam uchun tekstura ma'lumoti yo'q";
-  }
-
-  if (textureChart) {
-    textureChart.destroy();
-  }
-
-  textureChart = new Chart(ctx, {
-    type: "doughnut",
-    data: {
-      labels: ["Loy / Gil", "Qum", "Chang / Soz"],
-      datasets: [
-        {
-          data: chartData,
-          backgroundColor: ["#f43f5e", "#f59e0b", "#06b6d4"],
-          borderColor: "rgba(17, 24, 39, 0.8)",
-          borderWidth: 2,
-          hoverOffset: 6,
-        },
-      ],
-    },
-    options: {
-      responsive: true,
-      maintainAspectRatio: false,
-      plugins: {
-        legend: {
-          position: "bottom",
-          labels: {
-            color: "#9ca3af",
-            font: { family: "Plus Jakarta Sans", size: 11 },
-          },
-        },
-      },
-      cutout: "68%",
-    },
-  });
-}
-
-/* ==========================================================================
-   Agronomik Baholash va Tavsiyalar
-   ========================================================================== */
-function renderAgronomicAdvice(assessment) {
-  document.getElementById("phAdvice").innerHTML = `<strong>pH Holati:</strong> ${assessment.ph.grade}. ${assessment.ph.advice}`;
-  document.getElementById("humusAdvice").innerHTML = `<strong>Gumus Holati:</strong> ${assessment.humus.grade}. ${assessment.humus.advice}`;
-  document.getElementById("cropsAdvice").innerHTML = `<strong>Tavsiya etiladigan ekinlar:</strong> ${assessment.recommended_crops}`;
 }
 
 /* ==========================================================================
@@ -1016,11 +1069,15 @@ function updateClimateWeightsUI(weights) {
   if (!el || !weights) return;
   const show = (w) => (w === null || w === undefined ? "-" : w);
   el.textContent = `pH ${show(weights.ph)} / Gumus ${show(weights.gumus)} / Tek ${show(weights.tekstura)}`
+    + (weights.ec !== undefined ? ` / EC ${show(weights.ec)}` : "")
     + ` / Harorat ${show(weights.harorat)} / Sovuqsiz ${show(weights.sovuqsiz)} / Suv ${show(weights.suv)}`;
 }
 
 function climateChipsHtml(c) {
   const chips = [];
+  if (c.mu_ec !== undefined) {
+    chips.push(`<span>EC μ: ${c.mu_ec === null ? "—" : escapeHtml(c.mu_ec)}</span>`);
+  }
   if (c.mu_harorat !== null && c.mu_harorat !== undefined) {
     const t = (c.t_mavsum !== null && c.t_mavsum !== undefined) ? ` (${escapeHtml(c.t_mavsum)}°C)` : "";
     chips.push(`<span>Harorat μ: ${escapeHtml(c.mu_harorat)}${t}</span>`);
@@ -1370,7 +1427,7 @@ function renderCropRecommendations(assessment, depthKey) {
 /* ==========================================================================
    Qatlamlar Jadvali (Barcha Qatlamlar)
    ========================================================================== */
-function renderLayersTable(layers) {
+function renderLayersTable(layers, assessment) {
   const tbody = document.getElementById("layersTableBody");
   if (!tbody) return;
 
@@ -1378,7 +1435,7 @@ function renderLayersTable(layers) {
   const depths = ["0-5cm", "5-15cm", "15-30cm", "30-60cm", "60-100cm"];
 
   depths.forEach((d) => {
-    const l = layers[d] || {};
+    const l = (layers && layers[d]) || {};
     const tr = document.createElement("tr");
     tr.innerHTML = `
       <td><strong>${d}</strong></td>
@@ -1391,6 +1448,7 @@ function renderLayersTable(layers) {
       <td>${l.silt ? l.silt.value : "-"}%</td>
       <td>${l.cec ? l.cec.value : "-"}</td>
       <td>${l.bdod ? l.bdod.value : "-"}</td>
+      <td>${escapeHtml(fmtEc(ecForDepth(d, assessment)))}</td>
     `;
     tbody.appendChild(tr);
   });
@@ -1419,18 +1477,11 @@ function setupEventListeners() {
         if (currentSoilData && currentSoilData.assessment) {
           renderCropRecommendations(currentSoilData.assessment, "0-30cm");
         }
-        renderTextureChart(null, true);
       } else {
         singleView.style.display = "grid";
         tableView.style.display = "none";
         updateDepthMetrics(depth);
         if (currentSoilData) {
-          if (depth === "0-30cm") {
-            renderTextureChart(null, true);
-          } else {
-            // Qatlam topilmasa ham diagramma yangilanadi (eski chuqurlik diagrammasi qolib ketmaydi)
-            renderTextureChart((currentSoilData.layers && currentSoilData.layers[depth]) || null, false);
-          }
           if (currentSoilData.assessment) {
             renderCropRecommendations(currentSoilData.assessment, depth);
           }

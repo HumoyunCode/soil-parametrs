@@ -93,7 +93,7 @@ def test_weather_failure_falls_back_to_soil_only_with_message(env):
     assert b["iqlim"]["used"] is False and b["iqlim"]["info"] is None
     assert b["iqlim"]["message"].startswith("Ob-havo ma'lumotlari yuklanmadi")
     assert "faqat tuproq" in b["iqlim"]["message"]
-    assert b["weights"] == {"ph": 0.4, "gumus": 0.3, "tekstura": 0.3}
+    assert b["weights"] == {"ph": 0.30, "gumus": 0.25, "tekstura": 0.25, "ec": 0.20}
     assert all(c["iqlim_ishlatildi"] is False and c["mu_harorat"] is None for c in b["crop_suitability"])
     assert b["iqlim"]["detail"]                                   # sababi (texnik) ko'rsatiladi
 
@@ -108,7 +108,8 @@ def test_soil_only_scores_equal_between_fallback_and_plain_model(env):
     import ekin_tavsiya
     b = client.get(URL).json()
     layers = soil_service.get_cached_soil_profile(41.2995, 69.2401)["layers"]
-    plain = ekin_tavsiya.tavsiya_ber(layers)["natijalar_list"]
+    prof_ = soil_service.get_cached_soil_profile(41.2995, 69.2401)
+    plain = ekin_tavsiya.tavsiya_ber(layers, ec=soil_service.ec_from_salinity(prof_.get("salinity")))["natijalar_list"]
     assert [c["s_final"] for c in b["crop_suitability"]] == [c["s_final"] for c in plain]
 
 
@@ -241,7 +242,7 @@ def test_irrigated_wheat_needs_only_temperature_but_rainfed_needs_rain(env):
 def test_no_recent_file_observed_mode_falls_back_to_soil_only(env):
     b = client.get(URL_OBS).json()
     assert b["iqlim"]["used"] is False and b["iqlim"]["message"].startswith("Ob-havo ma'lumotlari yuklanmadi")
-    assert b["iqlim"]["detail"] and b["weights"] == {"ph": 0.4, "gumus": 0.3, "tekstura": 0.3}
+    assert b["iqlim"]["detail"] and b["weights"] == {"ph": 0.30, "gumus": 0.25, "tekstura": 0.25, "ec": 0.20}
 
 
 def test_old_format_recent_without_monthly_series_falls_back(env):
