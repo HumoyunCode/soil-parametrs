@@ -1,78 +1,75 @@
 {
-  "sana": "2026-10-15",
+  "sana": "2026-10-16",
   "mavsum": 2026,
   "SOIL_BACKEND": "raster",
   "GAMMA": 0.3,
   "VAZNLAR": {
-    "ph": 0.3,
-    "gumus": 0.25,
-    "tekstura": 0.25,
-    "ec": 0.2
+    "ph": 0.27,
+    "gumus": 0.225,
+    "tekstura": 0.225,
+    "ec": 0.18,
+    "bdod": 0.05,
+    "azot": 0.05
   },
   "IQLIM_VAZNLAR": {
-    "ph": 0.18,
-    "gumus": 0.15,
-    "tekstura": 0.15,
-    "ec": 0.12,
-    "harorat": 0.2,
-    "sovuqsiz": 0.08,
-    "suv": 0.12
+    "ph": 0.162,
+    "gumus": 0.135,
+    "tekstura": 0.135,
+    "ec": 0.108,
+    "harorat": 0.18,
+    "sovuqsiz": 0.072,
+    "suv": 0.108,
+    "bdod": 0.05,
+    "azot": 0.05
   },
-  "nuqtalar_soni": 10,
+  "nuqtalar_soni": 16,
   "malumot_yoq_nuqtalar": [],
-  "obhavosiz_nuqtalar": [
-    {
-      "id": "1",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "2",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "3",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "4",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "5",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "6",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "7",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "8",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "9",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    },
-    {
-      "id": "10",
-      "sabab": "iqlim fayli topilmadi: recent_2026.json.gz (scripts/build_climatology.py ni ishga tushiring)"
-    }
-  ],
+  "obhavosiz_nuqtalar": [],
   "iqlim_fayllari": [
     {
       "fayl": "recent_2025.json.gz",
-      "mavjud": false
+      "mavjud": true
     },
     {
       "fayl": "recent_2026.json.gz",
-      "mavjud": false
+      "mavjud": true
     }
   ],
-  "git_commit": "97800b0",
+  "tuproq_manbalari": {
+    "isric_raster": 16
+  },
+  "taqiqlangan_manba_nuqtalar": [],
+  "umumiy": {
+    "nuqtalar": 16,
+    "teng_top1_nuqtalar": 2,
+    "rho_kos_oddiy_ortacha": 0.9674,
+    "rho_kos_oddiy_min": 0.903,
+    "top1_mos_kos_oddiy_soni": 15,
+    "rho_vazn_yigindi_ortacha": 0.8808,
+    "rho_vazn_yigindi_min": 0.7697,
+    "top1_mos_vazn_yigindi_soni": 12,
+    "rho_libix_sof_ortacha": 0.9422,
+    "rho_libix_sof_min": 0.8856,
+    "top1_mos_libix_sof_soni": 16,
+    "sezgirlik": {
+      "EC": {
+        "rho_min": 0.4265,
+        "top1_ozgardi_soni": 6,
+        "qatorlar": 64
+      },
+      "gamma": {
+        "rho_min": 1.0,
+        "top1_ozgardi_soni": 0,
+        "qatorlar": 48
+      },
+      "vazn": {
+        "rho_min": 0.9879,
+        "top1_ozgardi_soni": 0,
+        "qatorlar": 224
+      }
+    }
+  },
+  "git_commit": "1e2eace",
   "rasmlar": [
     "nuqtalar_xaritasi.png",
     "heatmap_s_final.png",

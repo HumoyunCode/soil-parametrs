@@ -187,6 +187,7 @@ def nuqta_hisobla(nuqta: dict, mavsum: int,
         "holat": "ok", "iqlim_davr": None, "iqlim_sabab": None, "ec": None,
         "profil_dict": None, "natijalar": [], "natijalar_list": [], "ogohlantirishlar": [],
         "salinity": None, "_layers": None, "_iqlim": None, "gamma": ekin_tavsiya.GAMMA,
+        "tuproq_manba": None,
     }
     if not ichida_tekshir(lon, lat):
         rec["holat"] = f"{SOXTA_YOQ} (O'zbekiston hududidan tashqarida)"
@@ -199,6 +200,7 @@ def nuqta_hisobla(nuqta: dict, mavsum: int,
     except Exception as e:  # noqa: BLE001  (bitta nuqta butun skriptni to'xtatmasin)
         rec["holat"] = f"{SOXTA_YOQ} (tuproq xatosi: {e})"
         return rec
+    rec["tuproq_manba"] = profile.get("source")
 
     try:
         ec = ec_olish(profile)
@@ -390,7 +392,43 @@ def git_commit() -> Optional[str]:
         return None
 
 
-def meta_yasash(recs: List[dict], mavsum: int) -> dict:
+RUXSAT_MANBALAR = ("isric_raster", "isric_live")
+
+
+def _ortacha(vals: List[Optional[float]]) -> Optional[float]:
+    v = [x for x in vals if x is not None and not (isinstance(x, float) and math.isnan(x))]
+    return round(sum(v) / len(v), 4) if v else None
+
+
+def umumiy_yasash(recs: List[dict], sezgirlik_qatorlari: Optional[List[dict]] = None) -> dict:
+    ok = [r for r in recs if r["holat"] == "ok"]
+    qatorlar = [nuqta_qatori(r) for r in ok]
+    u_blok: Dict[str, Any] = {"nuqtalar": len(ok), "teng_top1_nuqtalar": sum(1 for q in qatorlar if (q["teng_soni"] or 0) > 1)}
+    for u in BAZA_USULLAR:
+        rholar = [q["rho_" + u] for q in qatorlar]
+        valid = [x for x in rholar if x is not None and not (isinstance(x, float) and math.isnan(x))]
+        u_blok[f"rho_{u}_ortacha"] = _ortacha(rholar)
+        u_blok[f"rho_{u}_min"] = round(min(valid), 4) if valid else None
+        u_blok[f"top1_mos_{u}_soni"] = sum(1 for q in qatorlar if q["top1_mos_" + u] == "ha")
+    if sezgirlik_qatorlari is not None:
+        sez: Dict[str, Any] = {}
+        for ss in dict.fromkeys(q["ssenariy"] for q in sezgirlik_qatorlari):
+            qs = [q for q in sezgirlik_qatorlari if q["ssenariy"] == ss]
+            rl = [q["spirmen_rho"] for q in qs if q["spirmen_rho"] is not None
+                  and not (isinstance(q["spirmen_rho"], float) and math.isnan(q["spirmen_rho"]))]
+            sez[ss] = {"rho_min": round(min(rl), 4) if rl else None,
+                       "top1_ozgardi_soni": sum(1 for q in qs if q["top1_ozgardi"] == "ha"),
+                       "qatorlar": len(qs)}
+        u_blok["sezgirlik"] = sez
+    return u_blok
+
+
+def meta_yasash(recs: List[dict], mavsum: int, sezgirlik_qatorlari: Optional[List[dict]] = None) -> dict:
+    ok_recs = [r for r in recs if r["holat"] == "ok"]
+    manbalar: Dict[str, int] = {}
+    for r in ok_recs:
+        k = r.get("tuproq_manba") or "noma'lum"
+        manbalar[k] = manbalar.get(k, 0) + 1
     fayllar = []
     for y in (mavsum - 1, mavsum):
         yol = os.path.join(weather_service.CLIMATE_DIR, weather_service.RECENT_FILENAME_FMT.format(year=y))
@@ -407,6 +445,9 @@ def meta_yasash(recs: List[dict], mavsum: int) -> dict:
         "obhavosiz_nuqtalar": [{"id": r["id"], "sabab": r["iqlim_sabab"]} for r in recs
                                if r["holat"] == "ok" and not r["iqlim_davr"]],
         "iqlim_fayllari": fayllar,
+        "tuproq_manbalari": manbalar,
+        "taqiqlangan_manba_nuqtalar": [r["id"] for r in ok_recs if r.get("tuproq_manba") not in RUXSAT_MANBALAR],
+        "umumiy": umumiy_yasash(recs, sezgirlik_qatorlari),
         "git_commit": git_commit(),
     }
 
@@ -488,7 +529,8 @@ def rasmlar_chiz(recs: List[dict], papka: str) -> List[str]:
         fig, axes = plt.subplots(1, len(tanlov), subplot_kw={"projection": "polar"},
                                  figsize=(5.5 * len(tanlov), 5), squeeze=False)
         nom_uz = {"ph": "pH", "gumus": "Gumus", "tekstura": "Tekstura", "ec": "Sho'rlanish (EC)",
-                  "harorat": "Harorat", "sovuqsiz": "Sovuqsiz davr", "suv": "Suv"}
+                  "harorat": "Harorat", "sovuqsiz": "Sovuqsiz davr", "suv": "Suv",
+                  "bdod": "Zichlik (bdod)", "azot": "Azot"}
         for ax, (sarlavha, r) in zip(axes[0], tanlov):
             n = r["natijalar"][0]
             nomlar, mu, _ = mu_va_vaznlar(n)
@@ -527,7 +569,7 @@ def natijalarni_yoz(recs: List[dict], mavsum: int, chiqish: str, rasm: bool = Tr
     csv_yoz(os.path.join(chiqish, "jadval_reyting.csv"), REYTING_USTUNLAR, reyting)
     csv_yoz(os.path.join(chiqish, "jadval_nuqtalar.csv"), NUQTA_USTUNLAR, [nuqta_qatori(r) for r in recs])
     csv_yoz(os.path.join(chiqish, "jadval_sezgirlik.csv"), SEZGIRLIK_USTUNLAR, sezgirlik)
-    meta = meta_yasash(recs, mavsum)
+    meta = meta_yasash(recs, mavsum, sezgirlik)
     rasmlar = rasmlar_chiz(recs, os.path.join(chiqish, "rasm")) if rasm else []
     meta["rasmlar"] = [os.path.basename(x) for x in rasmlar]
     with open(os.path.join(chiqish, "meta.json"), "w", encoding="utf-8") as f:
@@ -553,6 +595,9 @@ def main(argv: Optional[List[str]] = None) -> int:
             print(f"  nuqta {r['id']}: {r['holat']}")
         elif not r["iqlim_davr"]:
             print(f"  nuqta {r['id']}: {OBHAVO_YOQ} ({r['iqlim_sabab']})")
+    um = meta["umumiy"]
+    print("rho ortacha: " + ", ".join(f"{u}={um[f'rho_{u}_ortacha']}" for u in BAZA_USULLAR)
+          + "; top1 mos: " + ", ".join(f"{u}={um[f'top1_mos_{u}_soni']}/{um['nuqtalar']}" for u in BAZA_USULLAR))
     print(f"Rasmlar: {meta['rasmlar'] or 'yo`q'}; natijalar: {a.chiqish}")
     return 0
 

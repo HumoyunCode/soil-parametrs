@@ -1,11 +1,17 @@
 ﻿id,lat,lon,hudud,yer_turi,ph,gumus,tekstura,ec,iqlim_davri,nuqta_holati,top1_ekin,top1_holat,teng_soni,rho_kos_oddiy,rho_vazn_yigindi,rho_libix_sof,top1_mos_kos_oddiy,top1_mos_vazn_yigindi,top1_mos_libix_sof
-1,40.34091,71.24877,Farg'ona vodiysi,sugoriladigan,7.78,1.5,og'ir qumoq (clay loam),1.0,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.962264,0.962264,0.951662,ha,ha,ha
-2,40.3613,71.2512,Farg'ona vodiysi,sugoriladigan,7.83,1.55,og'ir qumoq (clay loam),1.0,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.962963,0.925926,0.942809,ha,ha,ha
-3,40.41103,71.54507,Farg'ona vodiysi,sugoriladigan,7.78,1.79,og'ir qumoq (clay loam),2.481,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.963415,0.902439,0.937043,ha,ha,ha
-4,40.41286,71.56763,Farg'ona vodiysi,sugoriladigan,7.78,1.82,og'ir qumoq (clay loam),2.481,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.963415,0.902439,0.937043,ha,ha,ha
-5,40.35167,71.85732,Farg'ona vodiysi,sugoriladigan,7.73,1.33,o'rta qumoq (loam),1.0,ob-havo ma'lumotlari yuklanmadi,ok,G'o'za (paxta),optimal,3,1.0,1.0,0.990521,ha,ha,ha
-6,40.25988,71.77804,Farg'ona vodiysi,sugoriladigan,7.73,2.02,o'rta qumoq (loam),1.0,ob-havo ma'lumotlari yuklanmadi,ok,G'o'za (paxta),optimal,3,1.0,0.961538,1.0,ha,ha,ha
-7,40.54016,71.59889,Farg'ona vodiysi,sugoriladigan,7.78,1.96,og'ir qumoq (clay loam),2.481,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.963415,0.902439,0.937043,ha,ha,ha
-8,40.52006,71.54946,Farg'ona vodiysi,sugoriladigan,7.75,1.75,og'ir qumoq (clay loam),2.481,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.987805,0.792683,0.937043,ha,ha,ha
-9,40.5725,71.50588,Farg'ona vodiysi,sugoriladigan,7.83,1.41,og'ir qumoq (clay loam),2.481,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.963415,0.792683,0.937043,ha,ha,ha
-10,40.64704,71.46641,Farg'ona vodiysi,sugoriladigan,7.68,1.83,og'ir qumoq (clay loam),2.481,ob-havo ma'lumotlari yuklanmadi,ok,Kuzgi bug'doy,optimal,1,0.963415,0.743902,0.937043,ha,ha,ha
+1,40.34091,71.24877,Farg'ona vodiysi,sugoriladigan,7.78,1.5,og'ir qumoq (clay loam),1.0,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.96319,0.92638,0.939913,ha,ha,ha
+2,40.3613,71.2512,Farg'ona vodiysi,sugoriladigan,7.83,1.55,og'ir qumoq (clay loam),1.0,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.963415,0.829268,0.937043,ha,yo'q,ha
+3,40.41103,71.54507,Farg'ona vodiysi,sugoriladigan,7.78,1.79,og'ir qumoq (clay loam),2.481,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.963636,0.890909,0.934199,ha,ha,ha
+4,40.41286,71.56763,Farg'ona vodiysi,sugoriladigan,7.78,1.82,og'ir qumoq (clay loam),2.481,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.963636,0.890909,0.934199,ha,ha,ha
+5,40.35167,71.85732,Farg'ona vodiysi,sugoriladigan,7.73,1.33,o'rta qumoq (loam),1.0,2025-10 - 2026-09,ok,G'o'za (paxta),optimal,2,1.0,1.0,0.889613,ha,ha,ha
+6,40.25988,71.77804,Farg'ona vodiysi,sugoriladigan,7.73,2.02,o'rta qumoq (loam),1.0,2025-10 - 2026-09,ok,G'o'za (paxta),optimal,2,1.0,0.96319,0.978292,ha,ha,ha
+7,40.54016,71.59889,Farg'ona vodiysi,sugoriladigan,7.78,1.96,og'ir qumoq (clay loam),2.481,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.963636,0.890909,0.934199,ha,ha,ha
+8,40.52006,71.54946,Farg'ona vodiysi,sugoriladigan,7.75,1.75,og'ir qumoq (clay loam),2.481,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.963636,0.866667,0.934199,ha,ha,ha
+9,40.5725,71.50588,Farg'ona vodiysi,sugoriladigan,7.83,1.41,og'ir qumoq (clay loam),2.481,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.963636,0.818182,0.934199,ha,yo'q,ha
+10,40.64704,71.46641,Farg'ona vodiysi,sugoriladigan,7.68,1.83,og'ir qumoq (clay loam),2.481,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.975758,0.854545,0.934199,ha,ha,ha
+11,39.7702,64.4665,Buxoro,sugoriladigan,7.55,0.9,og'ir qumoq (clay loam),1.0,2025-10 - 2026-09,ok,Mosh (takroriy),optimal,1,0.987805,0.97561,0.885555,ha,ha,ha
+12,40.0993,65.4117,Navoiy,sugoriladigan,7.78,0.99,og'ir qumoq (clay loam),3.567,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.927273,0.769697,0.98165,yo'q,yo'q,ha
+13,38.8409,65.7211,Qashqadaryo (Qarshi),sugoriladigan,7.83,0.91,og'ir qumoq (clay loam),1.0,2025-10 - 2026-09,ok,Mosh (takroriy),optimal,1,0.963415,0.804878,0.984638,ha,ha,ha
+14,37.27,67.297,Surxondaryo (Termiz),sugoriladigan,7.9,1.22,og'ir qumoq (clay loam),2.333,2025-10 - 2026-09,ok,Mosh (takroriy),optimal,1,0.90303,0.878788,0.972345,ha,yo'q,ha
+15,41.5638,60.6724,Xorazm (Urganch),sugoriladigan,7.6,1.69,og'ir qumoq (silty clay loam),4.95,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.987879,0.854545,0.934199,ha,ha,ha
+16,42.4137,59.5428,Qoraqalpog'iston (Nukus),sugoriladigan,7.6,1.79,og'ir qumoq (clay loam),4.95,2025-10 - 2026-09,ok,Kuzgi bug'doy,optimal,1,0.987879,0.878788,0.966092,ha,ha,ha

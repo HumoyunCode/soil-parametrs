@@ -256,3 +256,72 @@ def test_baza_usullar_teng_vazn_kosinus():
     assert b["kos_oddiy"] == pytest.approx(et.vaznli_kosinus([1.0, 0.5], [1.0, 1.0]))
     assert b["kos_oddiy"] != pytest.approx(et.vaznli_kosinus([1.0, 0.5], [0.8, 0.2]))
     assert b["vazn_yigindi"] == pytest.approx(0.9) and b["libix_sof"] == 0.5
+
+
+# --- meta: tuproq manbasi va umumiy ko'rsatkichlar ---
+def _tuproq_manba(manba):
+    def f(lat, lon):
+        p = dict(_tuproq(lat, lon))
+        if manba is not None:
+            p["source"] = manba
+        return p
+    return f
+
+
+def test_meta_tuproq_manbasi_va_umumiy_oddiy():
+    recs = mh.hammasini_hisobla(_nuqtalar(2), 2026, tuproq_olish=_tuproq_manba("isric_raster"),
+                                ec_olish=_ec, iqlim_olish=_iqlim)
+    sez = [q for r in recs for q in mh.sezgirlik_hisobla(r)]
+    meta = mh.meta_yasash(recs, 2026, sez)
+    assert meta["tuproq_manbalari"] == {"isric_raster": 2}
+    assert meta["taqiqlangan_manba_nuqtalar"] == []
+    um = meta["umumiy"]
+    assert um["nuqtalar"] == 2
+    q = [mh.nuqta_qatori(r) for r in recs]
+    for u in mh.BAZA_USULLAR:
+        assert um[f"rho_{u}_ortacha"] == round(sum(x["rho_" + u] for x in q) / 2, 4)
+        assert um[f"top1_mos_{u}_soni"] == sum(1 for x in q if x["top1_mos_" + u] == "ha")
+    assert um["teng_top1_nuqtalar"] == sum(1 for x in q if x["teng_soni"] > 1)
+    assert set(um["sezgirlik"]) == {"EC", "gamma", "vazn"}
+    assert um["sezgirlik"]["gamma"]["qatorlar"] == sum(1 for s in sez if s["ssenariy"] == "gamma")
+
+
+def test_meta_umumiy_ok_emas_va_rho_none(monkeypatch):
+    recs = mh.hammasini_hisobla(_nuqtalar(2), 2026, tuproq_olish=_tuproq_manba("isric_live"),
+                                ec_olish=_ec, iqlim_olish=_iqlim)
+    recs.append({"id": "9", "holat": "ma'lumot yo'q (x)", "iqlim_davr": None, "iqlim_sabab": None,
+                 "tuproq_manba": "regional_calibrated"})
+    asl = mh.nuqta_qatori
+
+    def soxta(rec):
+        q = asl(rec)
+        if rec["id"] == "1":
+            q["rho_kos_oddiy"] = None
+        return q
+    monkeypatch.setattr(mh, "nuqta_qatori", soxta)
+    meta = mh.meta_yasash(recs, 2026)
+    assert meta["umumiy"]["nuqtalar"] == 2
+    assert meta["tuproq_manbalari"] == {"isric_live": 2}
+    assert meta["taqiqlangan_manba_nuqtalar"] == []
+    assert "sezgirlik" not in meta["umumiy"]
+    assert meta["umumiy"]["rho_kos_oddiy_ortacha"] == round(asl(recs[1])["rho_kos_oddiy"], 4)
+
+
+def test_meta_rho_hammasi_none(monkeypatch):
+    recs = mh.hammasini_hisobla(_nuqtalar(1), 2026, tuproq_olish=_tuproq_manba("isric_raster"),
+                                ec_olish=_ec, iqlim_olish=_iqlim)
+    asl = mh.nuqta_qatori
+    monkeypatch.setattr(mh, "nuqta_qatori", lambda r: {**asl(r), "rho_kos_oddiy": None})
+    um = mh.meta_yasash(recs, 2026)["umumiy"]
+    assert um["rho_kos_oddiy_ortacha"] is None and um["rho_kos_oddiy_min"] is None
+
+
+def test_meta_taqiqlangan_va_nomalum_manba():
+    r1 = mh.nuqta_hisobla(_nuqtalar(1)[0], 2026, tuproq_olish=_tuproq_manba("regional_calibrated"),
+                          ec_olish=_ec, iqlim_olish=_iqlim, ichida_tekshir=lambda lon, lat: True)
+    r2 = mh.nuqta_hisobla({**_nuqtalar(1)[0], "id": "2"}, 2026, tuproq_olish=_tuproq_manba(None),
+                          ec_olish=_ec, iqlim_olish=_iqlim, ichida_tekshir=lambda lon, lat: True)
+    assert r1["tuproq_manba"] == "regional_calibrated" and r2["tuproq_manba"] is None
+    meta = mh.meta_yasash([r1, r2], 2026)
+    assert meta["tuproq_manbalari"] == {"regional_calibrated": 1, "noma'lum": 1}
+    assert meta["taqiqlangan_manba_nuqtalar"] == ["1", "2"]
