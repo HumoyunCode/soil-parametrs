@@ -42,7 +42,7 @@ ERA5-Land ob-havo -> ekin moslik tavsiyasi.
 
 ## Ochiq vazifalar
 1. Ikki recent faylni qurish va tekshirish (yuqoridagi buyruqlar).
-2. `tests/fake_openmeteo.py` ni o'chirish (kerak emas).
+2. (bajarildi 2026-10-16) `tests/fake_openmeteo.py` o'chirildi.
 3. Lalmi suv (P/ET0 nisbati), issiqlik stressi (oylik issiq kunlar `h`), kuzgi bug'doy qishlashi: agronom qiymatlari kelganda.
    Oylik ET0 (`e`) va issiq kunlar (`h`) fayllarda bor, modelda hali ishlatilmaydi.
 4. Mavsum oylari va sovuqqa sezgirlik belgilari - agronom tasdiqlashi kerak: `docs/AGRONOM.md` (agronomga beriladi, javoblar `iqlim_model.py` ga).

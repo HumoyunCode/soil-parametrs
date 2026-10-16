@@ -20,9 +20,14 @@ Mavjud boshqa matn o'zgarmaydi. docx da yangi matn ko'k, almashtirilgan raqamlar
 
 **[ALMASHTIRILADI]** 3-gap ("Sakkizta omil … gibrid ko'rsatkich orqali hisoblandi") o'rniga:
 
-> Yetti omil (tuproq reaksiyasi pH, gumus, mexanik tarkib, sho'rlanish EC, mavsum harorati, sovuqsiz davr va suv ta'minoti) ekin talabiga nisbatan faziy a'zolik funksiyalari yordamida [0; 1] oraliqqa keltirildi. Tuproq ko'rsatkichlari SoilGrids 2.0 (250 m) rasterlaridan, sho'rlanish HWSD v2.0 bazasidan, iqlim ERA5-Land reanalizidan olindi. Moslik indeksi ideal vektor bilan vaznli kosinus o'xshashlik, Libix minimum qonuni va qat'iy to'siq qoidasini birlashtirgan S_final ko'rsatkichi orqali hisoblandi.
+> To'qqiz omil ekin talabiga nisbatan faziy a'zolik funksiyalari yordamida [0; 1] oraliqqa keltirildi: yettita ekinga xos omil (tuproq reaksiyasi pH, gumus, mexanik tarkib, sho'rlanish EC, mavsum harorati, sovuqsiz davr, suv ta'minoti) va ikkita umumiy unumdorlik omili (tuproq zichligi, umumiy azot). Almashinuvchan natriy ulushi (ESP) qat'iy to'siq sifatida tekshirildi. Tuproq ko'rsatkichlari SoilGrids 2.0 (250 m) rasterlaridan, sho'rlanish HWSD v2.0 bazasidan, iqlim ERA5-Land reanalizidan olindi. Moslik indeksi ideal vektor bilan vaznli kosinus o'xshashlik, Libix minimum qonuni va qat'iy to'siq qoidasini birlashtirgan S_final ko'rsatkichi orqali hisoblandi.
 
-**[ALMASHTIRILADI]** natija gapi (qizil): `[R: 16 uchastka bo'yicha asosiy natijalar; oddiy kosinus va S_final oralig'i; EC sezgirligi]`.
+**[ALMASHTIRILADI]** natija gapi (qizil):
+
+> O'zbekistonning 16 ta sug'oriladigan uchastkasida 10 ta ekin uchun oddiy kosinus o'xshashlik 0,896–0,997 tor oraliqda bo'lib, ekinlarni yomon ajratdi, S_final esa 0,000–0,999 oraliqni egalladi. Birinchi o'rinda 11 uchastkada kuzgi bug'doy, 3 tasida takroriy mosh, 2 tasida g'o'za turdi (Top-1 S_final 0,848–0,999). Kartoshka barcha uchastkalarda ishqoriy pH (7,55–7,90) sababli rad etildi. EC 8 dS/m gacha oshirilganda reytinglarning Spirmen korrelyatsiyasi 0,43 gacha tushdi va 3 uchastkada birinchi o'rindagi ekin almashdi; γ va vaznlarni ±20% o'zgartirish Top-1 ni o'zgartirmadi.
+
+<!-- Manba: results/jadval_reyting.csv, jadval_nuqtalar.csv, jadval_sezgirlik.csv, meta.json (2026-10-16, commit 1e2eace). -->
+
 
 **[ALMASHTIRILADI]** oxirgi abzatsning 1-gapi:
 
@@ -59,19 +64,28 @@ Mavjud boshqa matn o'zgarmaydi. docx da yangi matn ko'k, almashtirilgan raqamlar
 
 **[ALMASHTIRILADI]** 2.1 matni va 1-jadval:
 
-> Tahlil uchun yettita omil tanlandi (1-jadval). Har bir omil uchun ekin talabi va vazn belgilandi (vaznlar yig'indisi 1,00). Iqlim ma'lumoti mavjud bo'lmagan holda faqat tuproq omillari ishlatiladi va vaznlar shu omillar bo'yicha qayta normallanadi. Vaznlar ekspert bahosiga asoslangan bo'lib, real hosildorlik ma'lumotlarida kalibrlanishi lozim.
+> Tahlil uchun omillar uch guruhga ajratildi (1-jadval):
+> - A — ekinga xos cheklovchi omillar (pH, gumus, mexanik tarkib, EC, harorat, sovuqsiz davr, suv): Sim_w, Λ va K ga kiradi;
+> - B — umumiy unumdorlik omillari (tuproq zichligi, umumiy azot): ekinga xos chegarasi yo'q, shuning uchun faqat Sim_w ga kichik vazn (0,05) bilan kiradi;
+> - ESP — vaznsiz, faqat qat'iy to'siq.
+>
+> Vaznlar yig'indisi 1,00. Iqlim ma'lumoti mavjud bo'lmagan holda faqat tuproq omillari ishlatiladi va vaznlar shu omillar bo'yicha qayta normallanadi. Vaznlar ekspert bahosiga asoslangan bo'lib, real hosildorlik ma'lumotlarida kalibrlanishi lozim. Bundan tashqari faol harorat yig'indisi (GDD10), ET0, suv balansi (P − ET0) va issiq kunlar soni natijada ko'rsatiladi, lekin ballga kirmaydi.
 
 1-jadval. Omillar, manbalar va vaznlar
 
-| Omil | Manba | Ekin talabi manbasi | Vazn (faqat tuproq) | Vazn (tuproq + iqlim) |
-|---|---|---|---|---|
-| Tuproq reaksiyasi, pH | SoilGrids 2.0, 250 m | `[?]` | 0,30 | 0,18 |
-| Gumus, % | SoilGrids 2.0 (SOC × 1,724) | `[?]` | 0,25 | 0,15 |
-| Mexanik tarkib (milliy sinf) | SoilGrids 2.0 (gil, qum, chang) | `[?]` | 0,25 | 0,15 |
-| Sho'rlanish EC, dS/m | HWSD v2.0, ~1 km | FAO 29 [5], FAO 61 | 0,20 | 0,12 |
-| Mavsum harorati, °C | ERA5-Land | FAO EcoCrop | — | 0,20 |
-| Sovuqsiz davr, kun | ERA5-Land | FAO EcoCrop (eng qisqa o'suv davri) | — | 0,08 |
-| Suv ta'minoti | sug'oriladigan: 1; lalmi: mavsum yog'ini | FAO EcoCrop | — | 0,12 |
+| Omil | Guruh | Manba | Ekin talabi manbasi | Vazn (faqat tuproq) | Vazn (tuproq + iqlim) |
+|---|---|---|---|---|---|
+| Tuproq reaksiyasi, pH | A | SoilGrids 2.0, 250 m | `[?]` | 0,270 | 0,162 |
+| Gumus, % | A | SoilGrids 2.0 (SOC × 1,724) | `[?]` | 0,225 | 0,135 |
+| Mexanik tarkib (milliy sinf) | A | SoilGrids 2.0 (gil, qum, chang) | `[?]` | 0,225 | 0,135 |
+| Sho'rlanish EC, dS/m | A | HWSD v2.0, ~1 km | FAO 29, FAO 61 | 0,180 | 0,108 |
+| Mavsum harorati, °C | A | ERA5-Land | FAO EcoCrop | — | 0,180 |
+| Sovuqsiz davr, kun | A | ERA5-Land | FAO EcoCrop (eng qisqa o'suv davri) | — | 0,072 |
+| Suv ta'minoti | A | sug'oriladigan: 1; lalmi: mavsum yog'ini | FAO EcoCrop | — | 0,108 |
+| Tuproq zichligi, g/sm³ | B | SoilGrids 2.0 (bdod) | USDA NRCS (2008) | 0,050 | 0,050 |
+| Umumiy azot, g/kg | B | SoilGrids 2.0 (nitrogen) | model farazi (0,9 g/kg) `[?]` | 0,050 | 0,050 |
+| ESP, % | to'siq | HWSD v2.0 | FAO 29, 15-jadval | — | — |
+| P2O5, K2O, yer osti suvi | — | ma'lumot yo'q | — | — | — |
 
 **[ALMASHTIRILADI]** "Ekin talabi vektori r…" abzatsi:
 
@@ -116,6 +130,9 @@ Mavjud boshqa matn o'zgarmaydi. docx da yangi matn ko'k, almashtirilgan raqamlar
 > - **Sho'rlanish** (kam bo'lishi yaxshi, Maas–Hoffman modeli): EC ≤ t bo'lsa μ = 1; μ = 1 − b·(EC − t)/100; EC ≥ t + 100/b bo'lsa μ = 0.
 > - **Mexanik tarkib:** sinf optimal to'plamda bo'lsa μ = 1,0; bir sinf uzoqda 0,6; ikki va undan ko'p sinf uzoqda 0,2.
 > - **Suv:** sug'oriladigan yerda μ_suv = 1.
+> - **Tuproq zichligi** (kam bo'lishi yaxshi): zichlik ideal qiymatdan past yoki teng bo'lsa μ = 1, ildizni cheklovchi chegaradan yuqori bo'lsa μ = 0, oraliqda chiziqli. Chegaralar milliy sinf guruhi bo'yicha: qumli (1–3-sinflar) 1,60 / 1,80; qumoq (4–6) 1,40 / 1,65; gil (7) 1,10 / 1,47 g/sm³.
+> - **Umumiy azot** (ko'p bo'lishi yaxshi): 0 dan 0,9 g/kg gacha chiziqli o'sadi, 0,9 g/kg dan yuqorida μ = 1. Bu chegara model farazi. Azot o'g'it bilan boshqarilgani uchun u faqat kichik vaznli B omili.
+> - **ESP:** a'zolik funksiyasi yo'q. ESP ekin chegarasidan oshsa ekin rad etiladi: sezgir ekinlar (makkajo'xori, mosh, yeryong'oq, loviya) uchun 15%, yarim chidamli (bug'doy, sabzi) uchun 40%. G'o'za chidamli, soya, kungaboqar va kartoshka uchun manbada qiymat yo'q, shuning uchun tekshirilmaydi.
 
 ### 2.3. Moslik ko'rsatkichi
 
@@ -127,9 +144,9 @@ Mavjud boshqa matn o'zgarmaydi. docx da yangi matn ko'k, almashtirilgan raqamlar
 
 > Kosinus faqat profil shaklini baholaydi: barcha μⱼ bir xil past bo'lsa ham Sim_w = 1 bo'ladi. Shuning uchun u eng cheklovchi omil Λ = min(μⱼ) bilan to'ldiriladi (Libix minimum qonuni):
 
-    S_final = K · Sim_w · Λ^γ,   K = 0, agar μ_pH, μ_harorat, μ_sovuqsiz yoki μ_EC = 0; aks holda K = 1      (3)
+    S_final = K · Sim_w · Λ^γ,   K = 0, agar μ_pH, μ_harorat, μ_sovuqsiz yoki μ_EC = 0 yoki ESP > chegara; aks holda K = 1      (3)
 
-> γ = 0,3 ko'rsatkichi cheklovchi omil ta'sirining kuchini belgilaydi (sezgirlik tahlilida 0,2 va 0,5 ham tekshirildi). K — qat'iy to'siq: ekin uchun yaroqsiz pH, harorat, sovuqsiz davr yoki sho'rlanishda ekin rad etiladi.
+> Sim_w barcha omillar (A va B) bo'yicha, Λ esa faqat A guruhi omillari bo'yicha hisoblanadi. γ = 0,3 ko'rsatkichi cheklovchi omil ta'sirining kuchini belgilaydi (sezgirlik tahlilida 0,2 va 0,5 ham tekshirildi). K — qat'iy to'siq: ekin uchun yaroqsiz pH, harorat, sovuqsiz davr, sho'rlanish yoki natriylanishda ekin rad etiladi.
 >
 > Natijani izohlash uchun chegaralar:
 > - S_final ≥ 0,80 — optimal;
@@ -185,18 +202,59 @@ Rasmlar:
 
 ---
 
-## 3. Natijalar (natija chiqqach yoziladi)
+## 3. Natijalar
 
-- 3.1 — 16 uchastka jadvali: koordinata, hudud, pH, gumus, tekstura, EC, ESP, mavsum harorati. `[R]`
-- 3.2 — har uchastka uchun Top-3 jadvali, 2 ta batafsil misol (Farg'ona vodiysi va Nukus) va issiqlik xaritasi. `[R]`
-- 3.3 — EC 1/2/4/8 dS/m bo'yicha sezgirlik. `[R]`
-- 3.4 — usullar solishtiruvi (Spirmen, Top-1, teng ballar), γ va vaznlar sezgirligi. `[R]`
+Manba: `results/` (meta.json: 2026-10-16, mavsum 2025-10 – 2026-09, tuproq SoilGrids raster, 16/16 nuqtada iqlim bor).
+
+### 3.1. Uchastkalar
+
+**[ALMASHTIRILADI]** 3.1 namunaviy uchastka va jadvali o'rniga:
+
+> Tadqiqot uchun 16 ta sug'oriladigan uchastka tanlandi: 10 tasi Farg'ona vodiysida, qolganlari Buxoro, Navoiy, Qarshi, Termiz, Urganch va Nukus atrofidagi ekin maydonlarida (2-jadval, 5-rasm). Barcha uchastkalarda tuproq kuchsiz ishqoriy (pH 7,55–7,90). Gumus 0,90–2,02%. Mexanik tarkib 14 uchastkada og'ir qumoq (shu jumladan Urganchda changli og'ir qumoq), 2 tasida o'rta qumoq. EC 1,0–4,95 dS/m: eng yuqori qiymat Urganch va Nukusda (4,95), Navoiyda 3,57. ESP 2,0–14,9%, ya'ni hech bir uchastkada sezgir ekinlar chegarasidan (15%) oshmadi. Tuproq zichligi 1,43–1,51 g/sm³, umumiy azot 0,75–1,22 g/kg.
+
+2-jadval — `results/jadval_nuqtalar.csv` dan: №, hudud, koordinata, pH, gumus, mexanik tarkib, EC, ESP (`results/xom/<id>.json`), Top-1 ekin.
+
+### 3.2. Ekinlar reytingi
+
+**[ALMASHTIRILADI]** 3.2 kirish gapi, 3.2-jadval va izohi o'rniga:
+
+> 3-jadvalda har bir uchastka uchun dastlabki uchta ekin keltirilgan, 6-rasmda esa 16 × 10 S_final matritsasi issiqlik xaritasi ko'rinishida berilgan. 160 ta juftlikdan 86 tasi optimal (S_final ≥ 0,80), 55 tasi o'rtacha mos, 3 tasi kam mos, 16 tasi rad etilgan. Birinchi o'rinda 11 uchastkada kuzgi bug'doy, 3 tasida (Buxoro, Qarshi, Termiz) takroriy mosh, 2 tasida (Farg'ona vodiysining o'rta qumoqli uchastkalari) g'o'za turdi. Top-1 S_final 0,848–0,999, o'rtacha 0,908. Kartoshka barcha uchastkalarda pH bo'yicha rad etildi (μ_pH = 0).
+>
+> **1-misol (Farg'ona vodiysi, 1-uchastka; pH 7,78, gumus 1,50%, og'ir qumoq, EC 1,0).** Kuzgi bug'doy S_final = 0,898 (Sim_w = 0,992, Λ = 0,717, cheklovchi omil — pH). G'o'za va mosh 0,848 (Λ = 0,60, cheklovchi omil — mexanik tarkib). Yeryong'oq va sabzi o'rtacha mos (0,557 va 0,553): pH (μ = 0,22) va mexanik tarkib (μ = 0,2) ikkalasi ham past. Bu misolda Sim_w barcha ekinlarda 0,895–0,992 oraliqda, ya'ni reytingni asosan Λ belgilaydi.
+>
+> **2-misol (Nukus, 16-uchastka; EC 4,95 dS/m).** Kuzgi bug'doy S_final = 0,965 (Λ = 0,90). Sho'rlanish sezgir ekinlarni pastga tushirdi: mosh 0,703 (μ_EC = 0,348), loviya 0,623 (μ_EC = 0,25), makkajo'xori μ_EC = 0,61. G'o'za va kungaboqarda μ_EC ≈ 1. Farg'ona vodiysida birinchi uchlikda turgan mosh bu yerda 6-o'ringa tushdi.
+
+3-jadval — `results/jadval_reyting.csv` (orin ≤ 3): uchastka, 1–3-o'rindagi ekin va S_final, rad etilganlar soni.
+
+### 3.3. Sho'rlanishga sezgirlik
+
+**[ALMASHTIRILADI]** 3.3-jadval (EC 3,1 → 6,0) va oxirgi paragraf o'rniga:
+
+> Har bir uchastkada EC sun'iy ravishda 1, 2, 4 va 8 dS/m ga teng qilib, boshqa omillar o'zgarmagan holda reyting qayta hisoblandi (4-jadval). Asl reyting bilan Spirmen korrelyatsiyasining o'rtachasi mos ravishda 0,984; 0,967; 0,913 va 0,646 (eng kichigi 0,909; 0,818; 0,818; 0,427). EC 4 va 8 dS/m da Buxoro, Qarshi va Termiz uchastkalarida birinchi o'rindagi mosh g'o'za bilan almashdi. Bu natija Maas–Hoffman funksiyasi sho'rga sezgir ekinlarni kerakli tartibda pastga tushirishini ko'rsatadi.
+
+4-jadval — `results/jadval_sezgirlik.csv` (ssenariy = EC), EC qiymati bo'yicha: ρ o'rtacha, ρ min, Top-1 o'zgargan uchastkalar soni.
+
+### 3.4. Usullar solishtiruvi va barqarorlik
+
+**[QO'SHILADI]**
+
+> S_final reytingi uchta baza usul bilan solishtirildi (5-jadval). Spirmen korrelyatsiyasining o'rtachasi (eng kichigi): oddiy kosinus bilan 0,967 (0,903), vaznli yig'indi bilan 0,881 (0,770), sof Libix minimumi bilan 0,942 (0,886). Birinchi o'rindagi ekin oddiy kosinus bilan 15 uchastkada, vaznli yig'indi bilan 12 tasida, sof Libix bilan 16 tasida mos keldi. Ikki uchastkada (5 va 6) birinchi o'rinda teng ball qayd etildi.
+>
+> Ballar oralig'i usullarni yaxshiroq farqlaydi: oddiy kosinus 0,896–0,997, vaznli yig'indi 0,614–0,989, sof Libix 0–0,773, S_final 0–0,999. Oddiy kosinus pH bo'yicha yaroqsiz kartoshkaga ham 0,896–0,940 ball beradi, ya'ni rad etish qobiliyatiga ega emas. Sof Libix minimumi esa bir xil cheklovchi omilga ega ekinlarni ajrata olmaydi (masalan 1-uchastkada beshta ekin Λ = 0,60). S_final ikkala kamchilikni bartaraf etadi: Λ va K yaroqsiz ekinni kesadi, Sim_w esa teng Λ li ekinlarni profil shakli bo'yicha ajratadi.
+>
+> γ (0,2; 0,3; 0,5) o'zgarganda reyting tartibi o'zgarmadi (ρ = 1,000). Har bir vaznni ±20% o'zgartirish ham Top-1 ni o'zgartirmadi (ρ ≥ 0,988).
+
+5-jadval — `results/meta.json` ("umumiy") dan.
 
 ---
 
 ## 4. Muhokama
 
-- 1–2-abzatslar natija chiqqach yoziladi. Mazmuni: oddiy kosinus va S_final oralig'i, Λ va K ning roli. `[R]`
+**[ALMASHTIRILADI]** 1–2-abzatslar (eski 0,83; 0,780; 0,908; 0,799 raqamlari bilan):
+
+> Natijalar shuni ko'rsatdiki, a'zolik darajalariga qo'llangan oddiy kosinus o'xshashlik o'z-o'zidan yetarli emas: 160 juftlikda uning qiymati 0,896–0,997 oraliqda bo'lib, pH bo'yicha yaroqsiz ekin ham yuqori ball oladi. Sababi kosinus vektor yo'nalishini baholaydi: deyarli barcha a'zolik darajalari 1 ga yaqin bo'lsa, bitta nol komponent burchakni kam o'zgartiradi. Libix minimumi Λ va to'siq koeffitsiyenti K bu kamchilikni yo'qotadi: S_final oralig'i 0–0,999 gacha kengaydi, 16 juftlik rad etildi.
+>
+> Shu bilan birga S_final reytingi oddiy kosinus va sof Libix reytinglari bilan yuqori darajada mos (ρ o'rtacha 0,967 va 0,942). Demak, model mavjud tartibni buzmaydi, balki uni aniqlashtiradi: Sim_w teng cheklovchi omilli ekinlarni farqlaydi, Λ esa eng zaif omilni birinchi o'ringa chiqaradi. Vaznli yig'indi bilan moslik pastroq (ρ = 0,881, Top-1 12/16), chunki yig'indi past omilni boshqa omillar hisobiga qoplaydi. Reyting γ va vaznlarning ±20% o'zgarishiga barqaror, EC ga esa kutilganidek sezgir.
 
 **[ALMASHTIRILADI]** "Usulning asosiy afzalligi…" abzatsi (qizil):
 
@@ -209,6 +267,9 @@ Rasmlar:
 > - Tuproq ko'rsatkichlari SoilGrids raqamli tuproq xaritalash modelining bahosi (250 m), iqlim ERA5-Land reanalizi (0,1°). Ular dala o'lchovi emas.
 > - Tavsiya bitta mavsum yilining kuzatilgan ob-havosiga tayanadi. O'sha yil odatdagidan farq qilsa, reyting siljishi mumkin.
 > - Vaznlar, γ va ekin mavsumi oylari ekspert bahosiga asoslangan va real hosildorlik ma'lumotlarida kalibrlanishi kerak.
+> - Umumiy azotning 0,9 g/kg chegarasi model farazi. Tuproq zichligi chegaralari (USDA NRCS) ekinga xos emas. Shuning uchun ikkalasi faqat kichik vazn bilan Sim_w ga kiradi.
+> - ESP to'sig'i HWSD sinf darajasidagi qiymatga tayanadi. 16 uchastkada u ishga tushmadi (ESP ≤ 14,9%).
+> - Barcha 16 uchastka kuchsiz ishqoriy (pH 7,55–7,90) va asosan og'ir qumoqli. Shu sababli reytinglar o'xshash, bir necha ekinning S_final qiymati bir-biriga yaqin (masalan 0,847–0,849).
 > - P2O5, K2O, yer osti suvi chuqurligi va issiqlik stressi hozircha modelga kirmagan.
 > - Natijalar hosildorlik yoki mutaxassis tavsiyasi bilan hali tasdiqlanmagan.
 
@@ -221,13 +282,14 @@ Rasmlar:
 
 ---
 
-## 5. Xulosa (natija chiqqach yoziladi)
+## 5. Xulosa
 
-- 1-band: "sakkiz omilli normallashtirilgan…" → "yetti omilli faziy a'zolik fazosida…".
-- 2-band (markazlashtirish shart) → oddiy kosinus va S_final farqi. `[R]`
-- 3-band → Sim_w + Λ + K ning roli.
-- 4-band → EC sezgirligi `[R]`.
-- 5-band → kalibrlash va dala tekshiruvi (deyarli o'zgarmaydi).
+**[ALMASHTIRILADI]** 1–4-bandlar (5-band deyarli o'zgarmaydi):
+
+> 1. Ekin talabi va uchastka sharoitining mosligi to'qqiz omilli faziy a'zolik fazosida, ESP bo'yicha qat'iy to'siq bilan baholandi. Ma'lumotlar SoilGrids 2.0, HWSD v2.0 va ERA5-Land manbalaridan avtomatik olinadi.
+> 2. A'zolik darajalariga qo'llangan oddiy kosinus o'xshashlik ekinlarni yomon farqlaydi (0,896–0,997) va yaroqsiz ekinni rad eta olmaydi. S_final oralig'i 0–0,999.
+> 3. Vaznli kosinus Sim_w, Libix minimumi Λ va to'siq K birgalikda ishlaydi. Sim_w profil shaklini, Λ eng zaif omilni, K yaroqsizlikni hisobga oladi. S_final reytingi baza usullar bilan mos (ρ = 0,88–0,97) va γ hamda vaznlarga barqaror.
+> 4. EC 1 dan 8 dS/m gacha oshganda reyting korrelyatsiyasi 0,984 dan 0,646 gacha pasaydi va 3 uchastkada birinchi o'rindagi ekin sho'rga chidamli g'o'zaga almashdi.
 
 ---
 
@@ -246,4 +308,7 @@ Mavjud [1]–[6], [8]–[10] qoladi. [7] (scikit-learn) almashtiriladi. Qo'shila
 - van der Ploeg R.R., Böhm W., Kirkham M.B. On the origin of the theory of mineral nutrition of plants and the Law of the Minimum // Soil Science Society of America Journal. 1999. Vol. 63. P. 1055–1062.
 - Pribyl D.W. A critical review of the conventional SOC to SOM conversion factor // Geoderma. 2010. Vol. 156. P. 75–83.
 - Soil Science Division Staff. Soil Survey Manual. USDA Handbook 18. Washington, D.C., 2017.
+- Ayers R.S., Westcot D.W. Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev. 1. Rome: FAO, 1985. (EC va ESP chegaralari)
+- USDA NRCS. Soil Quality Indicators: Bulk Density. 2008. (zichlik chegaralari)
+- Hargreaves G.H., Samani Z.A. Reference crop evapotranspiration from temperature // Applied Engineering in Agriculture. 1985. Vol. 1, No. 2. P. 96–99. (ET0, faqat ko'rsatkich)
 - Ekin pH, gumus va tekstura talablari manbasi: `[?]`.
