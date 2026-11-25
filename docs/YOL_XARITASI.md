@@ -9,7 +9,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T02 | `data/ekin_parametrlari.json` (Claude, tayyor) + `ekin_parametrlari.py` yuklovchi va a'zolik funksiyalari | dasturchi | T01 | bajarildi: yangi 25 test, jami 478 passed | 2026-11-25 |
 | T03 | Validatsiya nuqtalari: Farg'ona, 285 nuqta (g'o'za 80, bug'doy 70, makkajo'xori 40, sholi 40, bog' 40, beda 15), 64 ta 10 km blok, `validatsiya/nuqtalar_fargona.csv`, skript `validatsiya/tanlash.py` (seed 42) | Claude | — | bajarildi. Bog' turi aniq emas (olma proksi sifatida); sabzavot (25) olinmadi, chunki modelda ekin turi yo'q | 2026-11-25 |
 | T04 | ERA5-Land fayllari: 2010, 2011, 2014–2018 yillar (mavsum yili oktyabr–sentyabr) | Humoyun (CDS da ishga tushiradi) | — | kutilmoqda | |
-| T05 | Ommaviy rejim `scripts/ommaviy_hisob.py`: CSV koordinatalar → tuproq + EC + iqlim (kuzatilgan yil) → barcha modellar → CSV | dasturchi | T01, T02, T04 | kutilmoqda | |
+| T05 | Ommaviy rejim `scripts/ommaviy_hisob.py`: CSV → tuproq + EC + iqlim (kuzatilgan yil) → `kirish.csv`, `mu.csv`, `portal.csv` | dasturchi | T01, T02 (T04 bo'lmasa iqlimsiz ishlaydi) | bajarildi: yangi 12 test, jami 490 passed; `--limit 5` haqiqiy ishga tushirildi (5/5 ok, iqlim fayllari yo'q, T04 kutilmoqda) | 2026-11-25 |
 | T06 | Kalibrlash (γ, w) va metrikalar: Top-1, Top-3, AUC; modellarni solishtirish | Claude | T03, T05 | kutilmoqda | |
 | T07 | Sezgirlik tahlili | Claude | T06 | kutilmoqda | |
 | T08 | Portalga ulash: `/api/recommend?model=gibrid|kosinus`, frontendda model tanlovi | dasturchi | T06 | kutilmoqda | |

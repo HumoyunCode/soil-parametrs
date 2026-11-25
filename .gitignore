@@ -4,3 +4,4 @@ weather_cache/
 climate_raw/
 .pytest_cache/
 .claude/settings.local.json
+validatsiya/natija/
