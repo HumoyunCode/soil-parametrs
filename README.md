@@ -60,3 +60,4 @@ node tests/js/run_app_tests.js      # faqat frontend (Node kerak)
 - `AGENTS.md`: rollar va dasturchi qoidalari.
 - `docs/MODEL.md`: gibrid model spetsifikatsiyasi.
 - `docs/YOL_XARITASI.md`: topshiriqlar holati.
+- `docs/TAFSILOTLAR.md`: API, CDS sozlash, ERA5 eslatmalari, ma'lumot manbalari va DOI'lar.
