@@ -5,7 +5,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | № | Topshiriq | Kim | Bog'liq | Holat | Sana |
 |---|---|---|---|---|---|
 | T00 | Boshlang'ich holat: testlarni ishga tushirish, o'chirilgan fayllar sabab bo'lgan xatolarni yozib qo'yish | dasturchi | — | bajarildi: pytest 422 passed, 0 failed; JS 74/74 o'tdi; o'chirilgan fayllarga havola yo'q | 2026-11-25 |
-| T01 | `gibrid_model.py`: a'zolik, veto, agregatsiya, teng ballar (sof funksiyalar, testlar bilan) | dasturchi | T00 | topshiriq tayyor | |
+| T01 | `gibrid_model.py`: a'zolik, veto, agregatsiya, teng ballar (sof funksiyalar, testlar bilan) | dasturchi | T00 | bajarildi: yangi 28 test, jami 450 passed | 2026-11-25 |
 | T02 | `data/ekin_parametrlari.json` (Claude, tayyor) + `ekin_parametrlari.py` yuklovchi va a'zolik funksiyalari | dasturchi | T01 | topshiriq tayyor (`docs/topshiriqlar/T02_parametrlar.md`) | 2026-11-25 |
 | T03 | Validatsiya nuqtalari: Farg'ona, 285 nuqta (g'o'za 80, bug'doy 70, makkajo'xori 40, sholi 40, bog' 40, beda 15), 64 ta 10 km blok, `validatsiya/nuqtalar_fargona.csv`, skript `validatsiya/tanlash.py` (seed 42) | Claude | — | bajarildi. Bog' turi aniq emas (olma proksi sifatida); sabzavot (25) olinmadi, chunki modelda ekin turi yo'q | 2026-11-25 |
 | T04 | ERA5-Land fayllari: 2010, 2011, 2014–2018 yillar (mavsum yili oktyabr–sentyabr) | Humoyun (CDS da ishga tushiradi) | — | kutilmoqda | |
