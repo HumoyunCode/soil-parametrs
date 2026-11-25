@@ -52,14 +52,17 @@ def agregat(mu, w, gamma, veto, eps=0.05):
         if v < 0:
             raise ValueError(f"vazn manfiy bo'lmasligi kerak: {nom}={v}")
     for nom, m in mu.items():
+        if m is None:
+            continue  # ma'lumot yo'q: vazn bo'lmasa ham jim o'tkaziladi
         if nom not in w:
             raise ValueError(f"omil uchun vazn berilmagan: {nom}")
-        if m is not None and not 0.0 <= m <= 1.0:
+        if not 0.0 <= m <= 1.0:
             raise ValueError(f"mu [0, 1] oralig'ida bo'lishi kerak: {nom}={m}")
 
     # Faqat mu bor omillar; tartib w dagi tartib bo'yicha.
     mavjud = [k for k in w if mu.get(k) is not None]
     yoq = [k for k in w if mu.get(k) is None]
+    yoq += [k for k, m in mu.items() if m is None and k not in w]
 
     natija = {
         "S": None,
@@ -117,8 +120,9 @@ def teng_ball_kaliti(qiymatlar, chegaralar):
 def tartiblash(natijalar, farq=0.5):
     """Ekinlarni S kamayish tartibida joylaydi.
 
-    Qo'shni ekinlar orasida S farqi < farq bo'lsa, ular zanjir sifatida bir guruh
-    bo'ladi va guruh ichida D o'sish tartibida turadi (D None bo'lsa guruh oxirida).
+    Guruh boshining S qiymati bilan farqi < farq bo'lgan ekinlar bir guruhga kiradi;
+    farq >= farq bo'lsa yangi guruh boshlanadi. Guruh ichida D o'sish tartibida
+    turadi (D None bo'lsa guruh oxirida).
     S None bo'lganlar oxirida, kiritish tartibini saqlagan holda turadi.
     """
     bor = [r for r in natijalar if r.get("S") is not None]
@@ -132,7 +136,7 @@ def tartiblash(natijalar, farq=0.5):
     chiqish = []
     guruh = []
     for r in bor:
-        if guruh and guruh[-1]["S"] - r["S"] >= farq:
+        if guruh and guruh[0]["S"] - r["S"] >= farq:
             chiqish.extend(sorted(guruh, key=d_kalit))
             guruh = []
         guruh.append(r)

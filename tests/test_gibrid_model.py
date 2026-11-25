@@ -158,3 +158,25 @@ def test_teng_ball_kaliti():
     assert teng_ball_kaliti({"pH": 7.5, "gumus": 2.0}, chegara) == pytest.approx(0.5)
     assert teng_ball_kaliti({"pH": None, "gumus": 2.0}, chegara) is None
     assert teng_ball_kaliti({}, chegara) is None
+
+
+def test_tartiblash_guruh_boshiga_nisbatan():
+    # A(100) va B(99.6) bitta guruh; C(99.2) guruh boshidan 0.8 uzoq -> ikkinchi guruh (C, D)
+    r = tartiblash([
+        {"ekin": "A", "S": 100.0, "D": 0.9},
+        {"ekin": "B", "S": 99.6, "D": 0.8},
+        {"ekin": "C", "S": 99.2, "D": 0.7},
+        {"ekin": "D", "S": 98.8, "D": 0.1},
+    ])
+    assert [x["ekin"] for x in r] == ["B", "A", "D", "C"]
+
+
+def test_agregat_mu_none_vazni_yoq_jim_otkaziladi():
+    r = agregat({"ph": 1, "sovuqsiz": None}, {"ph": 1}, 0.3, {"ph"})
+    assert r["S"] == pytest.approx(100)
+    assert "sovuqsiz" in r["yoq_omillar"]
+
+
+def test_agregat_mu_bor_vazni_yoq_xato():
+    with pytest.raises(ValueError):
+        agregat({"ph": 1, "x": 0.5}, {"ph": 1}, 0.3, {"ph"})
