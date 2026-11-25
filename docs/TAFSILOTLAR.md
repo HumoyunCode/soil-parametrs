@@ -22,6 +22,33 @@ Har katak uchun oylik qatorlar `mon`: `t` (harorat), `p` (yog'in), `e` (ET0, mm)
 Sovuqsiz davr: joriy yil faylida oxirgi bahorgi sovuqdan oxirgi to'liq oygacha (kuzgi sovuq hali kelmagan bo'lsa qiymat
 pastdan baho: `frost_free_ongoing`). Me'yor rejimida `frost_free_days_p10` (10 yilning 9 tasida kafolat) ishlatiladi.
 
+### /api/soil va /api/export/csv
+
+main.py asosida yozildi (2026-11-25).
+
+Ikkala endpoint uchun umumiy qoidalar:
+- Parametrlar: `lat` (majburiy, 37.0–46.0) va `lon` (majburiy, 55.0–74.0). Diapazondan tashqari qiymatga FastAPI 422 qaytaradi.
+- Nuqta O'zbekiston chegarasidan (3 km buferli) tashqarida bo'lsa: 422, `detail` = "Koordinatalar O'zbekiston hududidan tashqarida".
+- Tuproq `soil_service.get_cached_soil_profile` orqali olinadi (koordinatalar 4 xonagacha yaxlitlangan kalit bo'yicha TTL kesh). Faqat muvaffaqiyatli natija keshlanadi.
+- Xatolar: `NoSoilDataError` -> 404; `SoilGridsUnavailable` -> `rate_limit` 429, `timeout`/`server_error`/`bad_response` 503; boshqa istisno -> 500.
+
+**`GET /api/soil?lat=..&lon=..[&lang=uz|en]`**
+- Qo'shimcha parametr `lang` (standart `uz`). `uz` bo'lmasa, `assessment` bo'limi shu tilda keshdan qayta hisoblanadi (tarmoq so'rovi yo'q).
+- Javob: `{"status": "success", "lat": ..., "lon": ..., "data": <profil>}`.
+- `data` (profil) maydonlari:
+  - `coordinates`: `{lat, lon}`.
+  - `layers`: chuqurlik (`"0-5cm"`, `"5-15cm"`, `"15-30cm"`, `"30-60cm"`, `"60-100cm"`) -> xossa -> `{value, unit, display}`. Xossalar: `phh2o` (pH), `soc` (g/kg), `gumus` (%, `soc*1.724/10`), `clay`, `sand`, `silt` (%), `nitrogen` (g/kg), `cec` (cmol(+)/kg), `bdod` (g/sm3). Qiymati yo'q xossa qatlamda bo'lmaydi.
+  - `salinity`: `{"available": true, ec_0_30, esp_0_30, saline_share_pct, ec_d1, ec_d2, esp_d1, esp_d2, smu_id, masofa_km, manba, izoh}` yoki `{"available": false, "message": "Sho'rlanish ma'lumoti yo'q"}` (HWSD).
+  - `assessment`: `ph`, `humus` (har biri `value`, `grade`, `status`, `advice`), `nitrogen` (`value`, `status`), `texture`, `recommended_crops`, `crop_suitability`, `weighted_profile`, `crop_warnings`, `recommendations_by_depth`, `recommendation_errors`, `weights`.
+  - `zone_name`, `source` (`isric_raster` yoki `isric_live`), `source_note`, `depths`.
+
+**`GET /api/export/csv?lat=..&lon=..`**
+- Javob: `text/csv`, UTF-8 BOM bilan (Excel uchun), `Content-Disposition: attachment; filename="tuproq_profili_<lat 4 xona>_<lon 4 xona>.csv"`.
+- Har bir chuqurlik uchun bitta qator (`DEPTHS` tartibida: 0-5cm ... 60-100cm).
+- Ustunlar: `Qatlam (Chuqurlik)`, `pH (H2O)`, `Organik uglerod (g/kg)`, `Gumus (%)`, `Loy / Gil (%)`, `Qum (%)`, `Chang / Soz (%)`, `Umumiy Azot (g/kg)`, `CEC (cmol(+)/kg)`, `Zichlik (g/sm3)`, `source`, `ec_0_30_dS_m`, `esp_0_30_pct`.
+- Qatlamda qiymat yo'q bo'lsa katakka `-` yoziladi. `ec_0_30_dS_m` va `esp_0_30_pct` sho'rlanish ma'lumoti bo'lmasa bo'sh katak bo'ladi. Ular barcha qatorlarda bir xil (0–30 sm qiymati).
+- Xatolik matni: 500 holatida `detail` = "CSV eksport qilishda xatolik yuz berdi: ...".
+
 ## 2. CDS sozlash va ERA5 eslatmalari
 
 ### Ma'lumot qanday olinadi
@@ -61,6 +88,10 @@ Manbalar: `derived-era5-land-daily-statistics` (kunlik Tmax/Tmin/Tmean, UTC+05:0
   Fayl yo'q/buzuq/eskirgan bo'lsa "Ob-havo ma'lumotlari yuklanmadi" xabari qaytadi va tuproq qismi ishlayveradi.
 
 ## 3. Ma'lumot manbalari va DOI'lar
+
+### SoilGrids v2.0
+
+Poggio, L., de Sousa, L. M., Batjes, N. H., Heuvelink, G. B. M., Kempen, B., Ribeiro, E., Rossiter, D. (2021). SoilGrids 2.0: producing soil information for the globe with quantified spatial uncertainty. SOIL, 7, 217–240. https://doi.org/10.5194/soil-7-217-2021
 
 ### GeoJSON chegara manbasi
 
