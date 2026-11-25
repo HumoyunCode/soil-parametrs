@@ -13,7 +13,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T06 | Kalibrlash (γ, w) va metrikalar: Top-1, Top-3, AUC; modellarni solishtirish | Claude | T03, T05 | kutilmoqda | |
 | T07 | Sezgirlik tahlili | Claude | T06 | kutilmoqda | |
 | T08 | Portalga ulash: `/api/recommend?model=gibrid|kosinus`, frontendda model tanlovi | dasturchi | T06 | kutilmoqda | |
-| T09 | Tozalash: `scripts/maqola_hisob.py` va `tests/test_maqola_hisob.py` ni o'chirish, `README.md` ni yangilash | dasturchi | T05 | kutilmoqda | |
+| T09 | Tozalash: `scripts/maqola_hisob.py` va `tests/test_maqola_hisob.py` ni o'chirish, `README.md` ni yangilash | dasturchi | T05 | bajarildi: testlar 492 -> 462 (−27 test_maqola_hisob, −3 test_ekin_talablari); 6 ta maqola fayli `D:\PhD-ishi\yozilgan-maqolalar\kosinus-jamris\` ga ko'chirildi | 2026-11-25 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```

@@ -1,14 +1,8 @@
 # -*- coding: utf-8 -*-
-"""06/07-bosqich: pH va tekstura (O'zbekiston jadvali), mu_azot x_krit, maqola_hisob."""
-import os
-import sys
-
+"""06/07-bosqich: pH va tekstura (O'zbekiston jadvali), mu_azot x_krit."""
 import pytest
 
 import ekin_tavsiya as et
-
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "scripts"))
-import maqola_hisob as mh  # noqa: E402
 
 
 def _profil(ph, sinf=5):
@@ -79,34 +73,3 @@ def test_mu_azot_x_krit():
     assert et.mu_azot(0.45) == 0.0
     assert et.mu_azot(0.675) == pytest.approx(0.5)
     assert et.mu_azot(0.9) == 1.0
-
-
-def test_libix_sof_faqat_a_omillar():
-    mu = [0.9, 0.8, 0.7, 0.1]  # oxirgisi B omili (azot)
-    w = [0.3, 0.3, 0.3, 0.1]
-    assert mh.baza_usullar(mu, w, 3)["libix_sof"] == pytest.approx(0.7)
-    assert mh.baza_usullar(mu, w)["libix_sof"] == pytest.approx(0.1)  # a_soni berilmasa: eski xatti-harakat
-    assert mh._a_soni(["ph", "gumus", "tekstura", "bdod", "azot"]) == 3
-
-
-def test_maqola_ustunlar():
-    assert "mu_bdod" in mh.MU_USTUNLAR and "mu_azot" in mh.MU_USTUNLAR
-    for k in ("esp", "saline_share_pct", "bdod", "azot", "milliy_sinf"):
-        assert k in mh.NUQTA_USTUNLAR
-    rec = {"id": 1, "lat": 0, "lon": 0, "hudud": "", "yer_turi": "", "holat": "ma'lumot yo'q (x)"}
-    q = mh.nuqta_qatori(rec)
-    assert set(mh.NUQTA_USTUNLAR) <= set(q) and q["esp"] is None and q["milliy_sinf"] is None
-
-
-def test_reyting_libix_sof_azot_past():
-    q = {"phh2o": 7.0, "gumus": 1.6, "clay": 20, "sand": 40, "silt": 40, "nitrogen": 0.05}
-    res = et.tavsiya_ber({"0-5 cm": dict(q), "5-15 cm": dict(q), "15-30 cm": dict(q)})
-    rec = {"id": 1, "holat": "ok", "natijalar": res["natijalar"]}
-    qat = mh.reyting_qatorlari(rec)
-    assert qat
-    for n, r in zip(res["natijalar"], qat):
-        assert n.mu_azot == 0.0
-        a = [n.mu_ph, n.mu_gumus, n.mu_tekstura] + ([n.mu_ec] if n.mu_ec is not None else [])
-        assert r["libix_sof"] == pytest.approx(min(a))
-        assert r["libix_sof"] == pytest.approx(n.libix)
-        assert r["mu_azot"] == 0.0
