@@ -139,6 +139,30 @@ body {
   gap: 14px;
 }
 
+/* Til almashtirgich (UZ | EN) */
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid var(--border-color);
+  border-radius: var(--radius-sm);
+  overflow: hidden;
+}
+
+.lang-btn {
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--text-secondary);
+  border: none;
+  padding: 7px 12px;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+}
+
+.lang-btn.active {
+  background: linear-gradient(135deg, var(--accent-emerald), #059669);
+  color: white;
+}
+
 .search-group {
   display: flex;
   align-items: center;

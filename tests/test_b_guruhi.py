@@ -42,7 +42,8 @@ def test_mu_bdod_xato_sinf():
 # --- mu_azot ---
 def test_mu_azot():
     assert et.mu_azot(0) == 0.0
-    assert et.mu_azot(0.45) == pytest.approx(0.5)
+    assert et.mu_azot(0.45) == 0.0  # x_krit = 0.5 * AZOT_OPT
+    assert et.mu_azot(0.675) == pytest.approx(0.5)
     assert et.mu_azot(0.9) == 1.0 and et.mu_azot(2.0) == 1.0
 
 
@@ -131,7 +132,7 @@ def test_b_yoq_qayta_normallanadi():
 
 
 def test_faqat_azot_bor():
-    r = _ekin(et.tavsiya_ber(_qatlamlar(nitrogen=0.45)))
+    r = _ekin(et.tavsiya_ber(_qatlamlar(nitrogen=0.675)))
     assert r.mu_bdod is None and r.mu_azot == pytest.approx(0.5)
     mu = [r.mu_ph, r.mu_gumus, r.mu_tekstura, 0.5]
     assert r.sim == pytest.approx(_cos(mu, [0.27, 0.225, 0.225, 0.05]), abs=1e-12)

@@ -18,6 +18,7 @@ import soil_service
 import weather_service
 import iqlim_model
 import ekin_tavsiya
+from i18n_server import tr, norm_lang, crop_name
 
 # Loglar (masalan ISRIC so'rovi davomiyligi) konsolda ko'rinishi uchun
 logging.basicConfig(
@@ -168,9 +169,12 @@ _SOILGRIDS_ERROR_MAP = {
 }
 
 
-def _soilgrids_http_error(e: "soil_service.SoilGridsUnavailable") -> HTTPException:
-    """SoilGridsUnavailable turini (kind) mos HTTP status va o'zbekcha xabarga aylantiradi."""
-    status, detail = _SOILGRIDS_ERROR_MAP.get(e.kind, _SOILGRIDS_ERROR_MAP["bad_response"])
+def _soilgrids_http_error(e: "soil_service.SoilGridsUnavailable", lang: str = "uz") -> HTTPException:
+    """SoilGridsUnavailable turini (kind) mos HTTP status va xabarga (uz|en) aylantiradi."""
+    kind = e.kind if e.kind in _SOILGRIDS_ERROR_MAP else "bad_response"
+    status, detail = _SOILGRIDS_ERROR_MAP[kind]
+    if norm_lang(lang) != "uz":
+        detail = tr("sg_" + kind, lang)
     return HTTPException(status_code=status, detail=detail)
 
 
@@ -187,7 +191,8 @@ async def index():
 @app.get("/api/soil")
 def get_soil_data(
     lat: float = Query(..., ge=37.0, le=46.0, description="Kenglik (Latitude), masalan 41.3"),
-    lon: float = Query(..., ge=55.0, le=74.0, description="Uzunlik (Longitude), masalan 69.2")
+    lon: float = Query(..., ge=55.0, le=74.0, description="Uzunlik (Longitude), masalan 69.2"),
+    lang: str = Query("uz", description="Til: uz | en")
 ):
     """Berilgan koordinatalar bo'yicha tuproq qatlamlari ma'lumotlarini qaytaradi."""
     if not is_inside_uzbekistan(lon, lat):
@@ -197,6 +202,12 @@ def get_soil_data(
         )
     try:
         profile = soil_service.get_cached_soil_profile(lat=lat, lon=lon)
+        if norm_lang(lang) != "uz" and isinstance(profile.get("layers"), dict):
+            # Kesh tilga bog'liq emas: nusxada assessment qayta hisoblanadi (tarmoq so'rovi yo'q)
+            sal = profile.get("salinity")
+            profile = {**profile, "assessment": soil_service.interpret_soil_parameters(
+                profile["layers"], ec=soil_service.ec_from_salinity(sal), salinity=sal,
+                lang=norm_lang(lang))}
         return {
             "status": "success",
             "lat": lat,
@@ -236,37 +247,38 @@ def get_weather_data(
     return {"status": "success", "lat": lat, "lon": lon, "weather": weather}
 
 
-IQLIM_ANNUAL_NOTE = (
-    "Ekin tavsiyasi 1991-2020 ko'p yillik YILLIK iqlim me'yori (ERA5-Land, Copernicus) asosida hisoblandi; "
-    "joriy yil ma'lumoti tavsiyaga kirmaydi."
-)
-IQLIM_OBSERVED_NOTE = (
-    "Ekin tavsiyasi {davr} oralig'idagi (mavsum yili) KUZATILGAN ob-havo (ERA5-Land, Copernicus) asosida hisoblandi; "
-    "ko'p yillik me'yor ham, kelgusi oylar prognozi ham ishlatilmadi."
-)
-IQLIM_FORECAST_NOTE = (
-    "Ekin tavsiyasi {davr} mavsum yili uchun hisoblandi: {manba}. Prognoz taxminiy; prognoz ham, kuzatuv ham "
-    "bo'lmagan oylar mavsumidagi ekinlar faqat tuproq bo'yicha baholandi."
-)
-IQLIM_NO_CROP_NOTE = (
-    "Ob-havo ma'lumoti ({oylar}) birorta ham ekinning butun o'suv mavsumini qamramaydi - tavsiya faqat tuproq "
-    "ma'lumotlari bo'yicha hisoblandi."
-)
+# O'zbekcha matnlar i18n_server.T["uz"] da (eski nomlar moslik uchun saqlangan)
+IQLIM_ANNUAL_NOTE = tr("note_annual", "uz")
+IQLIM_OBSERVED_NOTE = tr("note_observed", "uz")
+IQLIM_FORECAST_NOTE = tr("note_forecast", "uz")
+IQLIM_NO_CROP_NOTE = tr("note_no_crop", "uz")
+IQLIM_SOILONLY_NOTE = tr("note_soilonly", "uz")
 
 
 def _oylar_matni(oylar: list) -> str:
     return f"{oylar[0]} - {oylar[-1]}" if len(oylar) > 1 else (oylar[0] if oylar else "")
 
 
-def _prognoz_manbai(agro: dict) -> str:
+def _prognoz_manbai(agro: dict, lang: str = "uz") -> str:
     obs, fc = agro.get("observed_months") or [], agro.get("forecast_months") or []
     parts = []
     if obs:
-        parts.append(f"kuzatilgan ob-havo {_oylar_matni(obs)} (ERA5-Land)")
+        parts.append(tr("src_observed", lang, oylar=_oylar_matni(obs)))
     if fc:
-        parts.append(f"Copernicus C3S mavsumiy prognozi {_oylar_matni(fc)} (ECMWF SEAS5)")
-    return " + ".join(parts) if parts else "ob-havo yo'q"
-IQLIM_SOILONLY_NOTE ="Ob-havo ma'lumotlari yuklanmadi - tavsiya faqat tuproq ma'lumotlari bo'yicha hisoblandi."
+        parts.append(tr("src_forecast", lang, oylar=_oylar_matni(fc)))
+    return " + ".join(parts) if parts else tr("src_none", lang)
+
+
+def _tuzat_sho_rlanish(sal, lang: str):
+    """Javobdagi salinity blokining matn maydonlarini (message, izoh) tilga o'tkazadi; uz da o'zgarmaydi."""
+    if not isinstance(sal, dict) or norm_lang(lang) == "uz":
+        return sal
+    out = dict(sal)
+    if "message" in out:
+        out["message"] = tr("sal_none", lang)
+    if out.get("izoh"):
+        out["izoh"] = tr("sal_nearest", lang, km=float(out.get("masofa_km") or 0.0))
+    return out
 
 
 @app.get("/api/recommend")
@@ -278,6 +290,7 @@ def get_recommendation(
     davr: str = Query("kuzatuv", pattern="^(kuzatuv|prognoz|meyor)$",
                       description="Iqlim manbai: kuzatuv (mavsum yili, kuzatilgan ob-havo), prognoz (joriy mavsum: "
                                   "kuzatuv + C3S mavsumiy prognozi) yoki meyor (1991-2020)"),
+    lang: str = Query("uz", description="Matnlar tili: uz yoki en (boshqasi -> uz)"),
 ):
     """
     Tuproq + iqlim asosida ekinlar moslik indeksi. davr=kuzatuv (standart): mavsum yili (oldingi yil oktyabr -
@@ -286,48 +299,51 @@ def get_recommendation(
     sug'oriladigan yerda suv taqchilligi minimal (suv omili 1), lalmi yerda yog'in bo'yicha baholanadi.
     Ob-havo yuklanmasa: tavsiya faqat tuproq bo'yicha hisoblanadi va aniq xabar beriladi (taxminiy iqlim qiymati qo'shilmaydi).
     """
+    lang = norm_lang(lang)
     if not is_inside_uzbekistan(lon, lat):
-        raise HTTPException(status_code=422, detail="Koordinatalar O'zbekiston hududidan tashqarida")
+        raise HTTPException(status_code=422, detail=tr("err_outside", lang))
     try:
         profile = soil_service.get_cached_soil_profile(lat=lat, lon=lon)
     except soil_service.NoSoilDataError as e:
-        raise HTTPException(status_code=404, detail=str(e))
+        raise HTTPException(status_code=404, detail=str(e) if lang == "uz" else tr("err_no_soil", lang))
     except soil_service.SoilGridsUnavailable as e:
-        raise _soilgrids_http_error(e)
+        raise _soilgrids_http_error(e, lang)
     except Exception as e:
-        raise HTTPException(status_code=500, detail=f"Xatolik yuz berdi: {str(e)}")
+        raise HTTPException(status_code=500, detail=tr("err_generic", lang, err=str(e)))
 
     iqlim = None
     agro = None
-    iqlim_message = IQLIM_SOILONLY_NOTE
+    iqlim_message = tr("note_soilonly", lang)
     iqlim_detail = None
     try:
         if davr == "meyor":
             weather = weather_service.get_weather(lat=lat, lon=lon)
-            iqlim = iqlim_model.profil_yasash(weather.get("normals"), yer_turi)
-            iqlim_message = IQLIM_ANNUAL_NOTE
+            iqlim = iqlim_model.profil_yasash(weather.get("normals"), yer_turi, lang)
+            iqlim_message = tr("note_annual", lang)
         elif davr == "prognoz":
             agro = weather_service.get_agro_year_forecast(lat, lon)
-            iqlim = iqlim_model.profil_kuzatuv(agro, yer_turi)
-            iqlim_message = IQLIM_FORECAST_NOTE.format(davr=iqlim.davr, manba=_prognoz_manbai(agro))
+            iqlim = iqlim_model.profil_kuzatuv(agro, yer_turi, lang)
+            iqlim_message = tr("note_forecast", lang, davr=iqlim.davr, manba=_prognoz_manbai(agro, lang))
         else:
             agro = weather_service.get_agro_year(weather_service._cell(lat, lon))
-            iqlim = iqlim_model.profil_kuzatuv(agro, yer_turi)
-            iqlim_message = IQLIM_OBSERVED_NOTE.format(davr=iqlim.davr)
+            iqlim = iqlim_model.profil_kuzatuv(agro, yer_turi, lang)
+            iqlim_message = tr("note_observed", lang, davr=iqlim.davr)
     except weather_service.WeatherUnavailable as e:
-        iqlim_detail = e.message
+        iqlim_detail = e.message if lang == "uz" else tr("wx_no_data" if e.kind == "no_data" else "wx_bad", lang)
     except iqlim_model.IqlimYetarliEmas as e:
-        iqlim_detail = str(e)
+        iqlim_detail = str(e) if lang == "uz" else tr("wx_no_data", lang)
     except Exception as e:  # noqa: BLE001
         logging.getLogger("weather").exception("Tavsiya uchun ob-havo olinmadi")
-        iqlim_detail = str(e)
+        iqlim_detail = str(e) if lang == "uz" else tr("wx_generic", lang)
 
     try:
         res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim,
                                         ec=soil_service.ec_from_salinity(profile.get("salinity")),
-                                        esp=soil_service.esp_from_salinity(profile.get("salinity")))
+                                        esp=soil_service.esp_from_salinity(profile.get("salinity")),
+                                        lang=lang)
     except ValueError as e:
-        raise HTTPException(status_code=422, detail=f"Tavsiyani hisoblab bo'lmadi: {str(e)}")
+        raise HTTPException(status_code=422, detail=tr("err_calc", lang, err=str(e)) if lang == "uz"
+                            else tr("err_calc", lang, err="invalid or incomplete soil data"))
 
     # Ob-havo bor, lekin birorta ham ekin iqlim bilan baholanmadi (masalan oktyabr prognozi okt-mar, ekin mavsumlari
     # esa apr-sen): natija aslida faqat tuproq bo'yicha - shunday qayta hisoblanadi va shunday ko'rsatiladi
@@ -337,19 +353,18 @@ def get_recommendation(
             oylar = _oylar_matni(sorted((agro.get("observed_months") or []) + (agro.get("forecast_months") or [])))
         else:
             oylar = iqlim.davr
-        iqlim_detail = "ob-havosi yo'q oylar (kalendar): " + ", ".join(str(m) for m in iqlim.yetishmaydigan_oylar())
-        iqlim_message = IQLIM_NO_CROP_NOTE.format(oylar=oylar)
+        iqlim_detail = tr("detail_missing", lang, oylar=", ".join(str(m) for m in iqlim.yetishmaydigan_oylar()))
+        iqlim_message = tr("note_no_crop", lang, oylar=oylar)
         iqlim = None
         res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=None,
                                        ec=soil_service.ec_from_salinity(profile.get("salinity")),
-                                        esp=soil_service.esp_from_salinity(profile.get("salinity")))
+                                        esp=soil_service.esp_from_salinity(profile.get("salinity")), lang=lang)
 
     warnings = list(res["profil"].ogohlantirishlar) + (iqlim.ogohlantirishlar if iqlim else [])
     if iqlim is not None:
-        soil_only = [c["ekin"] for c in res["natijalar_list"] if not c.get("iqlim_ishlatildi")]
+        soil_only = [c.get("ekin_nom", c["ekin"]) for c in res["natijalar_list"] if not c.get("iqlim_ishlatildi")]
         if soil_only:
-            warnings.append("Ob-havo to'liq bo'lmagani uchun faqat tuproq bo'yicha baholangan ekinlar (ballari boshqa "
-                            "ekinlar bilan to'liq solishtirilmaydi): " + ", ".join(soil_only))
+            warnings.append(tr("warn_partial_weather", lang, ekinlar=", ".join(soil_only)))
     return {
         "status": "success",
         "lat": lat,
@@ -360,10 +375,10 @@ def get_recommendation(
             "used": iqlim is not None,
             "message": iqlim_message,
             "detail": iqlim_detail,
-            "info": iqlim.to_dict() if iqlim else None,
+            "info": iqlim.to_dict(lang) if iqlim else None,
         },
         "profile": res["profil_dict"],
-        "salinity": profile.get("salinity"),
+        "salinity": _tuzat_sho_rlanish(profile.get("salinity"), lang),
         "crop_suitability": res["natijalar_list"],
         "warnings": warnings,
         "weights": ekin_tavsiya.ishlatilgan_vaznlar(

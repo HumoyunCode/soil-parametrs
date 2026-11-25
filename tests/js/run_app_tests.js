@@ -13,6 +13,7 @@ const assert = require("assert");
 
 const APP_JS = path.join(__dirname, "..", "..", "static", "js", "app.js");
 const APP_SRC = fs.readFileSync(APP_JS, "utf8");
+const I18N_SRC = fs.readFileSync(path.join(__dirname, "..", "..", "static", "js", "i18n.js"), "utf8");
 
 // ---------------------------------------------------------------- fake DOM
 function makeEl(id, tagName = "DIV") {
@@ -90,6 +91,7 @@ function makeSandbox() {
   };
   ctx.window = ctx;
   vm.createContext(ctx);
+  vm.runInContext(I18N_SRC, ctx, { filename: "i18n.js" });   // app.js dan oldin (t, setLang, ...)
   vm.runInContext(APP_SRC, ctx, { filename: "app.js" });
 
   const sb = {
@@ -190,6 +192,20 @@ test("F1c: oddiy so'rov 2 s da tugaydi: xabar yo'q, banner yo'q, oxirgi nuqta ya
   assert.strictEqual(sb.el("loadingOverlay").isActive(), false);
   await sb.advance(50000);
   assert.strictEqual(sb.el("errorBanner").style.display, undefined, "keyin ham banner chiqmasligi kerak");
+});
+
+// ===== til: /api/soil so'roviga lang qo'shiladi (ekin nomlari server tomonda tilga mos)
+test("lang: /api/soil URL ida lang bor (uz, so'ng en); til almashganda faqat /api/soil qayta so'raladi", async () => {
+  const sb = makeSandbox();
+  sb.ev("fetchSoilData(41.5, 69.5)");
+  assert.ok(/[?&]lang=uz(&|$)/.test(sb.fetches[0].url), sb.fetches[0].url);
+  sb.fetches[0].resolve(resp(200, soilData(41.5, 69.5)));
+  await sb.flush();
+  sb.ev('setLang("en")');
+  await sb.flush();
+  const soilReqs = sb.fetches.filter((f) => f.url.startsWith("/api/soil"));
+  assert.ok(soilReqs.length >= 2, "til almashganda /api/soil qayta so'ralmadi");
+  assert.ok(/[?&]lang=en(&|$)/.test(soilReqs[soilReqs.length - 1].url), soilReqs[soilReqs.length - 1].url);
 });
 
 // ===== eski band10 (xulq): oldingi so'rov bekor qilinadi, AbortError jim o'tadi
@@ -627,6 +643,35 @@ test("G1: tuproq muvaffaqiyatli bo'lsa /api/recommend (sug'oriladigan) va /api/w
   assert.ok(wx.url.includes("lat=41") && wx.url.includes("lon=69"), wx.url);
 });
 
+test("G1c: /api/recommend so'roviga lang qo'shiladi (standart uz)", async () => {
+  const sb = makeSandbox();
+  const { rec } = await loadPoint(sb);
+  assert.ok(rec.url.includes("&lang=uz"), rec.url);
+});
+
+test("G1d: til almashganda tavsiya lang bilan qayta so'raladi, ekin_nom ko'rsatiladi; boshqa nuqta bo'lmasa so'rov yo'q", async () => {
+  const sb = makeSandbox();
+  // nuqta tanlanmagan: til almashishi so'rov yubormaydi
+  sb.ev("setLang('en')");
+  await sb.flush();
+  assert.strictEqual(sb.fetches.filter((f) => f.url.startsWith("/api/recommend")).length, 0);
+  sb.ev("setLang('uz')");
+  const { rec } = await loadPoint(sb);
+  rec.resolve(resp(200, recommendData()));
+  await sb.flush();
+  const n0 = sb.fetches.filter((f) => f.url.startsWith("/api/recommend")).length;
+  sb.ev("setLang('en')");
+  await sb.flush();
+  const recs = sb.fetches.filter((f) => f.url.startsWith("/api/recommend"));
+  assert.strictEqual(recs.length, n0 + 1, "til almashganda bitta qayta so'rov kutilgan");
+  const last = recs[recs.length - 1];
+  assert.ok(last.url.includes("lat=41") && last.url.includes("lon=69") && last.url.includes("&lang=en"), last.url);
+  last.resolve(resp(200, recommendData({ crops: [climateCrop({ ekin: "Paxta", ekin_nom: "Cotton" })] })));
+  await sb.flush();
+  const html = sb.el("cropList").innerHTML;
+  assert.ok(html.includes("Cotton") && !html.includes(">Paxta<"), html);
+});
+
 test("G1b: tuproq xato bo'lsa iqlim so'rovlari yuborilmaydi", async () => {
   const sb = makeSandbox();
   sb.ev("fetchSoilData(41, 69)");
@@ -786,7 +831,7 @@ test("G6c: yer turi o'zgarganda eski natija yo'qoladi (yuklanmoqda), yangi javob
   const last = sb.fetches[sb.fetches.length - 1];
   last.resolve(resp(200, recommendData({ yer_turi: "lalmi", crops: [climateCrop({ ekin: "Bug'doy" })] })));
   await sb.flush();
-  assert.ok(sb.el("cropList").innerHTML.includes("Bug'doy"));
+  assert.ok(sb.el("cropList").innerHTML.includes("Bug&#39;doy"));
   assert.ok(sb.el("climateNote").textContent.includes("lalmi"));
 });
 

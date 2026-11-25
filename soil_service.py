@@ -173,7 +173,7 @@ def esp_from_salinity(salinity: Optional[Dict[str, Any]]) -> Optional[float]:
 
 
 def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float] = None,
-                              salinity: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
+                              salinity: Optional[Dict[str, Any]] = None, lang: str = "uz") -> Dict[str, Any]:
     """Agronomik xulosa va agromeliorativ baholashni ishlab chiqadi."""
     parsed_layers = parsed_layers or {}
     top = parsed_layers.get("0-5cm", {})
@@ -190,7 +190,8 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float]
 
     # 1. 0-30 sm haydalma qatlam umumiy profili
     try:
-        recommendation_res = ekin_tavsiya.tavsiya_ber(parsed_layers, ec=ec, esp=esp_from_salinity(salinity))
+        recommendation_res = ekin_tavsiya.tavsiya_ber(parsed_layers, ec=ec, esp=esp_from_salinity(salinity),
+                                                       lang=lang)
         profil = recommendation_res["profil"]
         crops_suitability = recommendation_res["natijalar_list"]
         profile_calc = recommendation_res["profil_dict"]
@@ -313,7 +314,7 @@ def interpret_soil_parameters(parsed_layers: Dict[str, Any], ec: Optional[float]
                 sal_ok = salinity if (salinity and salinity.get("available")) else None
                 ec_d = shorlanish.ec_qatlam(sal_ok, d)
                 rec_d = ekin_tavsiya.tavsiya_qatlam(parsed_layers[d], d, ec=ec_d,
-                                                    esp=shorlanish.esp_qatlam(sal_ok, d))
+                                                    esp=shorlanish.esp_qatlam(sal_ok, d), lang=lang)
                 recommendations_by_depth[d] = {
                     "crop_suitability": rec_d["natijalar_list"],
                     "profile": rec_d["profil_dict"],

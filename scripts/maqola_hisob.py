@@ -45,7 +45,8 @@ BAZA_NOMI = {
     "vazn_yigindi": "Vaznli yig'indi",
     "libix_sof": "Sof Libix",
 }
-MU_USTUNLAR = ("mu_ph", "mu_gumus", "mu_tekstura", "mu_ec", "mu_harorat", "mu_sovuqsiz", "mu_suv")
+MU_USTUNLAR = ("mu_ph", "mu_gumus", "mu_tekstura", "mu_ec", "mu_harorat", "mu_sovuqsiz", "mu_suv",
+               "mu_bdod", "mu_azot")
 TENG_TOL = 1e-9
 
 
@@ -97,13 +98,19 @@ def mu_va_vaznlar(n) -> Tuple[List[str], List[float], List[float]]:
     return nomlar, mu, w
 
 
-def baza_usullar(mu: List[float], w: List[float]) -> Dict[str, float]:
-    """3 ta baza usul: oddiy kosinus (vaznsiz, ideal [1..1]), vaznli yig'indi, sof Libix."""
+def _a_soni(nomlar: List[str]) -> int:
+    """A omillari soni (B omillari bdod/azot ro'yxat oxirida)."""
+    return sum(1 for k in nomlar if k not in ekin_tavsiya.B_OMILLAR)
+
+
+def baza_usullar(mu: List[float], w: List[float], a_soni: Optional[int] = None) -> Dict[str, float]:
+    """3 ta baza usul: oddiy kosinus (vaznsiz, ideal [1..1]), vaznli yig'indi, sof Libix.
+    Libix minimumi faqat A omillaridan (mu[:a_soni]; bdod/azot oxirida, platformadagi Λ bilan bir xil). None -> hammasi."""
     teng = [1.0] * len(mu)
     return {
         "kos_oddiy": ekin_tavsiya.vaznli_kosinus(list(mu), teng),
         "vazn_yigindi": float(sum(wi * mi for wi, mi in zip(w, mu))),
-        "libix_sof": float(min(mu)),
+        "libix_sof": float(min(mu if a_soni is None else mu[:a_soni])),
     }
 
 
@@ -293,8 +300,8 @@ def reyting_qatorlari(rec: dict) -> List[dict]:
     natijalar = rec["natijalar"]
     baza = []
     for n in natijalar:
-        _, mu, w = mu_va_vaznlar(n)
-        baza.append(baza_usullar(mu, w))
+        nomlar, mu, w = mu_va_vaznlar(n)
+        baza.append(baza_usullar(mu, w, _a_soni(nomlar)))
     orin = {u: _orinlar([b[u] for b in baza]) for u in BAZA_USULLAR}
     qatorlar = []
     for i, (n, b) in enumerate(zip(natijalar, baza)):
@@ -303,6 +310,7 @@ def reyting_qatorlari(rec: dict) -> List[dict]:
             "libix": n.libix, "k_hard": n.k_hard, "holat": n.status,
             "mu_ph": n.mu_ph, "mu_gumus": n.mu_gumus, "mu_tekstura": n.mu_tekstura, "mu_ec": n.mu_ec,
             "mu_harorat": n.mu_harorat, "mu_sovuqsiz": n.mu_sovuqsiz, "mu_suv": n.mu_suv,
+            "mu_bdod": n.mu_bdod, "mu_azot": n.mu_azot,
             "iqlim_ishlatildi": n.iqlim_ishlatildi,
         }
         for u in BAZA_USULLAR:
@@ -318,6 +326,7 @@ def nuqta_qatori(rec: dict) -> dict:
     q: Dict[str, Any] = {
         "id": rec["id"], "lat": rec["lat"], "lon": rec["lon"], "hudud": rec["hudud"], "yer_turi": rec["yer_turi"],
         "ph": None, "gumus": None, "tekstura": None, "ec": None,
+        "esp": None, "saline_share_pct": None, "bdod": None, "azot": None, "milliy_sinf": None,
         "iqlim_davri": None, "nuqta_holati": rec["holat"], "top1_ekin": None, "top1_holat": None, "teng_soni": None,
     }
     for u in BAZA_USULLAR:
@@ -329,13 +338,16 @@ def nuqta_qatori(rec: dict) -> dict:
     q["ph"], q["gumus"] = p["ph"], p["gumus"]
     q["tekstura"] = f"{p.get('milliy_nom', '')} ({p['usda']})"
     q["ec"] = rec["ec"]
+    q["esp"] = rec.get("esp")
+    q["saline_share_pct"] = (rec.get("salinity") or {}).get("saline_share_pct")
+    q["bdod"], q["azot"], q["milliy_sinf"] = p.get("bdod"), p.get("azot"), p.get("milliy_sinf")
     q["iqlim_davri"] = rec["iqlim_davr"] if rec["iqlim_davr"] else OBHAVO_YOQ
     natijalar = rec["natijalar"]
     top = natijalar[0]
     q["top1_ekin"], q["top1_holat"] = top.ekin, top.status
     s = [n.s_final for n in natijalar]
     q["teng_soni"] = sum(1 for v in s if abs(v - top.s_final) <= TENG_TOL)
-    baza = [baza_usullar(*mu_va_vaznlar(n)[1:]) for n in natijalar]
+    baza = [baza_usullar(mu, w, _a_soni(nom)) for nom, mu, w in map(mu_va_vaznlar, natijalar)]
     for u in BAZA_USULLAR:
         vals = [b[u] for b in baza]
         q["rho_" + u] = spirmen(s, vals)
@@ -345,7 +357,8 @@ def nuqta_qatori(rec: dict) -> dict:
 
 REYTING_USTUNLAR = (["nuqta", "ekin", "orin", "s_final", "sim", "libix", "k_hard", "holat"] + list(MU_USTUNLAR)
                     + ["iqlim_ishlatildi"] + list(BAZA_USULLAR) + ["orin_" + u for u in BAZA_USULLAR])
-NUQTA_USTUNLAR = (["id", "lat", "lon", "hudud", "yer_turi", "ph", "gumus", "tekstura", "ec", "iqlim_davri",
+NUQTA_USTUNLAR = (["id", "lat", "lon", "hudud", "yer_turi", "ph", "gumus", "tekstura", "ec", "esp",
+                   "saline_share_pct", "bdod", "azot", "milliy_sinf", "iqlim_davri",
                    "nuqta_holati", "top1_ekin", "top1_holat", "teng_soni"]
                   + ["rho_" + u for u in BAZA_USULLAR] + ["top1_mos_" + u for u in BAZA_USULLAR])
 SEZGIRLIK_USTUNLAR = ["nuqta", "ssenariy", "parametr", "qiymat", "spirmen_rho", "top1_ozgardi", "yangi_top1"]

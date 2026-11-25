@@ -30,6 +30,8 @@ DIQQAT - agronom tasdiqlashi kerak bo'lgan qiymatlar (EcoCrop da yo'q, mening ta
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
+from i18n_server import tr
+
 YER_TURLARI = ("sugoriladigan", "lalmi")
 YER_TURI_NOMI = {"sugoriladigan": "sug'oriladigan yer", "lalmi": "lalmi yer"}
 
@@ -141,11 +143,11 @@ class IqlimProfil:
         """Harorat yoki yog'ini yo'q kalendar oylari (1..12)."""
         return [m for m in range(1, 13) if self.oy_t[m - 1] is None or self.oy_p[m - 1] is None]
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self, lang: str = "uz") -> Dict[str, Any]:
         toliq = not self.yetishmaydigan_oylar()
         return {
             "yer_turi": self.yer_turi,
-            "yer_turi_nomi": YER_TURI_NOMI[self.yer_turi],
+            "yer_turi_nomi": YER_TURI_NOMI[self.yer_turi] if lang == "uz" else tr("land_" + self.yer_turi, lang),
             "davr": self.davr,
             "rejim": self.rejim,
             "oylar_toliq": toliq,
@@ -155,7 +157,7 @@ class IqlimProfil:
             "sovuqsiz_kun": self.sovuqsiz_kun,
             "sovuqsiz_manba": self.sovuqsiz_manba,
             "sovuqsiz_ortacha_kun": self.sovuqsiz_ortacha,
-            "manba": MANBA,
+            "manba": MANBA if lang == "uz" else tr("iq_manba", lang),
         }
 
 
@@ -166,7 +168,7 @@ def _qator12(q: Any) -> List[Optional[float]]:
     return [None if v is None else float(v) for v in q]
 
 
-def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil:
+def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str, lang: str = "uz") -> IqlimProfil:
     """
     weather_service.get_weather()["normals"] bo'limidan IqlimProfil yasaydi.
     Ma'lumot yetarli bo'lmasa IqlimYetarliEmas (hech narsa to'qilmaydi, taxminiy qiymat yo'q).
@@ -190,11 +192,10 @@ def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProf
         ffd, manba = float(ffd_p10), "p10"
     elif ffd_mean is not None:
         ffd, manba = float(ffd_mean), "ortacha"
-        ogoh.append("sovuqsiz davrning 90% ishonchli (P10) qiymati faylda yo'q: o'rtacha qiymat ishlatildi "
-                    "(iqlim fayllarini yangi skript bilan qayta quring)")
+        ogoh.append(tr("iq_ffd_p10_missing", lang))
     else:
         ffd, manba = None, None
-        ogoh.append("sovuqsiz davr ma'lumoti yo'q: issiqsevar ekinlar uchun sovuqsiz omili hisobga olinmadi")
+        ogoh.append(tr("iq_ffd_missing", lang))
     return IqlimProfil(
         oy_t=[float(v) for v in t], oy_p=[float(v) for v in p],
         sovuqsiz_kun=ffd, yer_turi=yer_turi, ogohlantirishlar=ogoh,
@@ -203,7 +204,7 @@ def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProf
     )
 
 
-def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil:
+def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str, lang: str = "uz") -> IqlimProfil:
     """
     weather_service.get_agro_year() natijasidan (kuzatilgan mavsum yili) IqlimProfil yasaydi.
     Oylik qatorda yetishmagan oy None bo'lib qoladi; shu oyga bog'liq ekinlar faqat tuproq bo'yicha baholanadi.
@@ -229,7 +230,7 @@ def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil
     ffd_f = None if ffd is None else float(ffd)
     if ffd_f is None:
         manba = None
-        ogoh.append("sovuqsiz davr ma'lumoti yo'q: issiqsevar ekinlar uchun sovuqsiz omili hisobga olinmadi")
+        ogoh.append(tr("iq_ffd_missing", lang))
     else:
         manba = "kuzatuv_davom" if agro.get("frost_free_ongoing") else "kuzatuv"
     profil = IqlimProfil(
@@ -241,14 +242,12 @@ def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str) -> IqlimProfil
     )
     fc = agro.get("forecast_months") or []
     if fc:
-        ogoh.append("Prognoz oylari (C3S ECMWF SEAS5, ~100 km, ansambl o'rtachasi, kuzatuv emas): " + ", ".join(fc)
-                    + ". Prognoz noaniqligi katta; shu oylarga tayangan baholar taxminiy.")
+        ogoh.append(tr("iq_fc_months", lang, oylar=", ".join(fc)))
     if agro.get("rejim") == "prognoz" and agro.get("forecast_note"):
-        ogoh.append(f"Prognoz yuklanmadi: {agro['forecast_note']}")
+        ogoh.append(tr("iq_fc_failed", lang, note=agro["forecast_note"]))
     yet = agro.get("missing_months") or []
     if yet:
-        ogoh.append("Ob-havo qatorida yetishmaydigan oylar: " + ", ".join(yet)
-                    + ". Shu oylar mavsumiga kiradigan ekinlar faqat tuproq bo'yicha baholandi.")
+        ogoh.append(tr("iq_missing_months", lang, oylar=", ".join(yet)))
     return profil
 
 
@@ -265,7 +264,7 @@ def mavsum_yogini(profil: IqlimProfil, oylar: Sequence[int]) -> Optional[float]:
 OY_KUNLARI = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]  # oddiy yil
 
 
-def korsatkichlar(profil: IqlimProfil, ekin: str) -> Optional[Dict[str, Any]]:
+def korsatkichlar(profil: IqlimProfil, ekin: str, lang: str = "uz") -> Optional[Dict[str, Any]]:
     """
     C guruhi ko'rsatkichlari (faqat ko'rsatish uchun, ballga ta'sir qilmaydi). Mavsum = ekinning harorat_oylar i.
     Mavsumning birorta oyida kerakli qiymat None bo'lsa, o'sha ko'rsatkich None (qisman yig'indi berilmaydi).
@@ -293,8 +292,7 @@ def korsatkichlar(profil: IqlimProfil, ekin: str) -> Optional[Dict[str, Any]]:
         "p_mm": r(p),
         "suv_balansi_mm": None if p is None or et0 is None else r(p - et0),
         "issiq_kunlar": r(h),
-        "izoh": "GDD10 oylik o'rtacha haroratdan taxminiy hisoblangan (oddiy yil, fevral 28 kun); "
-                "ET0 Hargreaves-Samani; issiq kun: >35 C.",
+        "izoh": tr("iq_c_izoh", lang),
     }
 
 
