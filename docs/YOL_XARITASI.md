@@ -1,0 +1,32 @@
+# Yo'l xaritasi: gibrid model va validatsiya
+
+Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin olinadi.
+
+| № | Topshiriq | Kim | Bog'liq | Holat | Sana |
+|---|---|---|---|---|---|
+| T00 | Boshlang'ich holat: testlarni ishga tushirish, o'chirilgan fayllar sabab bo'lgan xatolarni yozib qo'yish | dasturchi | — | bajarildi: pytest 422 passed, 0 failed; JS 74/74 o'tdi; o'chirilgan fayllarga havola yo'q | 2026-11-25 |
+| T01 | `gibrid_model.py`: a'zolik, veto, agregatsiya, teng ballar (sof funksiyalar, testlar bilan) | dasturchi | T00 | topshiriq tayyor | |
+| T02 | `data/ekin_parametrlari.json` (Claude, tayyor) + `ekin_parametrlari.py` yuklovchi va a'zolik funksiyalari | dasturchi | T01 | topshiriq tayyor (`docs/topshiriqlar/T02_parametrlar.md`) | 2026-11-25 |
+| T03 | Validatsiya nuqtalari: Farg'ona, 285 nuqta (g'o'za 80, bug'doy 70, makkajo'xori 40, sholi 40, bog' 40, beda 15), 64 ta 10 km blok, `validatsiya/nuqtalar_fargona.csv`, skript `validatsiya/tanlash.py` (seed 42) | Claude | — | bajarildi. Bog' turi aniq emas (olma proksi sifatida); sabzavot (25) olinmadi, chunki modelda ekin turi yo'q | 2026-11-25 |
+| T04 | ERA5-Land fayllari: 2010, 2011, 2014–2018 yillar (mavsum yili oktyabr–sentyabr) | Humoyun (CDS da ishga tushiradi) | — | kutilmoqda | |
+| T05 | Ommaviy rejim `scripts/ommaviy_hisob.py`: CSV koordinatalar → tuproq + EC + iqlim (kuzatilgan yil) → barcha modellar → CSV | dasturchi | T01, T02, T04 | kutilmoqda | |
+| T06 | Kalibrlash (γ, w) va metrikalar: Top-1, Top-3, AUC; modellarni solishtirish | Claude | T03, T05 | kutilmoqda | |
+| T07 | Sezgirlik tahlili | Claude | T06 | kutilmoqda | |
+| T08 | Portalga ulash: `/api/recommend?model=gibrid|kosinus`, frontendda model tanlovi | dasturchi | T06 | kutilmoqda | |
+| T09 | Tozalash: `scripts/maqola_hisob.py` va `tests/test_maqola_hisob.py` ni o'chirish, `README.md` ni yangilash | dasturchi | T05 | kutilmoqda | |
+
+## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
+```
+python scripts/build_climatology.py --target recent --year 2010 --from 2010-10 --through 2010-12 --workers 1
+python scripts/build_climatology.py --target recent --year 2011 --chunk year --workers 1
+python scripts/build_climatology.py --target recent --year 2014 --from 2014-10 --through 2014-12 --workers 1
+python scripts/build_climatology.py --target recent --year 2015 --chunk year --workers 1
+python scripts/build_climatology.py --target recent --year 2016 --chunk year --workers 1
+python scripts/build_climatology.py --target recent --year 2017 --chunk year --workers 1
+python scripts/build_climatology.py --target recent --year 2018 --through 2018-09 --chunk year --workers 1
+```
+Farg'ona poligonlari yillar bo'yicha: 2011 yil 213 ta, 2015 yil 311 ta, 2016 yil 1250 ta, 2017 yil 340 ta, 2018 yil 305 ta.
+
+## Umumiy qabul mezoni
+- `python -m pytest -q 2>&1 | tail -5`: hamma testlar o'tadi.
+- Har topshiriq oxirida shu jadval yangilanadi.

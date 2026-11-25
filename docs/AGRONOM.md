@@ -66,3 +66,12 @@ EC: HWSD v2.0, 0–30 sm, taxminiy (~1 km). Manba: Ayers & Westcot (1985), FAO 2
 Mosh va kungaboqar manbasi: FAO 61 (2007), A1.1-jadval.
 
 Savollar: (1) Qiymatlar mahalliy navlar uchun mosmi? (2) Mosh va kungaboqar uchun FAO 61 qiymatlari mosmi? (3) G'o'za ko'chat davrida sezgirroq — alohida hisobga olish kerakmi?
+
+
+## Inglizcha atamalar (agronom tekshirdi, 2026-10-22)
+- bo'z tuproq -> sierozem; lalmi -> rainfed; sug'oriladigan -> irrigated; gumus -> humus; mavsum yili -> crop year (Y-1 oktyabr ... Y sentyabr)
+- qat'iy to'siq -> critical threshold; cheklovchi omil -> limiting factor; sovuqsiz davr -> frost-free period; sho'rlanish (tuproq ko'rsatkichi) -> soil salinity
+- Ekinlar: winter wheat (Triticum aestivum L.), cotton (Gossypium hirsutum L.), maize (grain) (Zea mays L.), mung bean (second crop) (Vigna radiata (L.) R. Wilczek), groundnut (peanut) (Arachis hypogaea L.), common bean (Phaseolus vulgaris L.), soybean (Glycine max (L.) Merr.), sunflower (Helianthus annuus L.), carrot (Daucus carota L.), potato (Solanum tuberosum L.)
+- Tekstura sinflari: qum -> sand; yengil qumloq -> loamy sand; qumloq -> sandy loam; yengil qumoq -> light loam; o'rta qumoq -> medium loam; og'ir qumoq -> heavy loam; gil -> clay
+- Sinflar Kachinskiy bo'yicha (fizik loy, <0.01 mm ulushi). USDA eng yaqin mosligi: qum->sand, yengil qumloq->loamy sand, qumloq->sandy loam, yengil qumoq->sandy loam/loam, o'rta qumoq->loam/silt loam, og'ir qumoq->clay loam/silty clay loam, gil->clay/silty clay.
+- Bo'z tuproq WRB da Calcisols. Maqolada "humus" "humus (SOM)" bilan yonma-yon ishlatilishi mumkin.

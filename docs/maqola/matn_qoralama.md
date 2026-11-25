@@ -75,21 +75,23 @@ Mavjud boshqa matn o'zgarmaydi. docx da yangi matn ko'k, almashtirilgan raqamlar
 
 | Omil | Guruh | Manba | Ekin talabi manbasi | Vazn (faqat tuproq) | Vazn (tuproq + iqlim) |
 |---|---|---|---|---|---|
-| Tuproq reaksiyasi, pH | A | SoilGrids 2.0, 250 m | `[?]` | 0,270 | 0,162 |
-| Gumus, % | A | SoilGrids 2.0 (SOC × 1,724) | `[?]` | 0,225 | 0,135 |
-| Mexanik tarkib (milliy sinf) | A | SoilGrids 2.0 (gil, qum, chang) | `[?]` | 0,225 | 0,135 |
+| Tuproq reaksiyasi, pH | A | SoilGrids 2.0, 250 m | O'simlikshunoslik kitobi | 0,270 | 0,162 |
+| Gumus, % | A | SoilGrids 2.0 (SOC × 1,724) | O'simlikshunoslik kitobi | 0,225 | 0,135 |
+| Mexanik tarkib (milliy sinf) | A | SoilGrids 2.0 (gil, qum, chang) | O'simlikshunoslik kitobi | 0,225 | 0,135 |
 | Sho'rlanish EC, dS/m | A | HWSD v2.0, ~1 km | FAO 29, FAO 61 | 0,180 | 0,108 |
 | Mavsum harorati, °C | A | ERA5-Land | FAO EcoCrop | — | 0,180 |
 | Sovuqsiz davr, kun | A | ERA5-Land | FAO EcoCrop (eng qisqa o'suv davri) | — | 0,072 |
 | Suv ta'minoti | A | sug'oriladigan: 1; lalmi: mavsum yog'ini | FAO EcoCrop | — | 0,108 |
 | Tuproq zichligi, g/sm³ | B | SoilGrids 2.0 (bdod) | USDA NRCS (2008) | 0,050 | 0,050 |
-| Umumiy azot, g/kg | B | SoilGrids 2.0 (nitrogen) | model farazi (0,9 g/kg) `[?]` | 0,050 | 0,050 |
+| Umumiy azot, g/kg | B | SoilGrids 2.0 (nitrogen) | model farazi (0,45–0,9 g/kg) | 0,050 | 0,050 |
 | ESP, % | to'siq | HWSD v2.0 | FAO 29, 15-jadval | — | — |
 | P2O5, K2O, yer osti suvi | — | ma'lumot yo'q | — | — | — |
 
 **[ALMASHTIRILADI]** "Ekin talabi vektori r…" abzatsi:
 
 > Ekinlar ro'yxati: kuzgi bug'doy, g'o'za, makkajo'xori (don), mosh (takroriy), yeryong'oq, loviya, soya, kungaboqar, sabzi va kartoshka.
+>
+> Ekinlarning pH, gumus va mexanik tarkibga talablari o'simlikshunoslik kitobidagi "O'zbekistonda asosiy ekiladigan ekinlarning tuproq agrokimyoviy va fizik ehtiyojlari" jadvalidan olindi (2-jadval).
 >
 > Har bir ekin uchun talablar quyidagicha berildi:
 > - pH: optimal oraliq [b; c];
@@ -111,6 +113,28 @@ Mavjud boshqa matn o'zgarmaydi. docx da yangi matn ko'k, almashtirilgan raqamlar
 >
 > Ma'lumot bo'lmasa omil to'qilmaydi: u modeldan chiqariladi va foydalanuvchiga xabar beriladi.
 
+2-jadval. Ekinlarning tuproqqa talablari (o'simlikshunoslik kitobidagi jadval asosida)
+
+| Ekin | pH optimal [b; c] | pH yaroqlilik [a; d] = [b − 1; c + 1] | Gumus x_opt, % | Gumus μ = 0 chegarasi (0,5·x_opt), % | Mexanik tarkib (milliy sinf) | Jadvaldagi tavsif |
+|---|---|---|---|---|---|---|
+| Kuzgi bug'doy | 6,5–7,5 | 5,5–8,5 | 1,2 | 0,60 | 5, 6 | O'rta va og'ir qumoq |
+| G'o'za | 6,8–8,0 | 5,8–9,0 | 1,0 | 0,50 | 5 | O'rta qumoq, o'tloqi-bo'z |
+| Makkajo'xori (don) | 6,5–7,5 | 5,5–8,5 | 1,5 | 0,75 | 5 | Unumdor o'rta qumoq |
+| Mosh (takroriy) | 6,5–7,8 | 5,5–8,8 | 0,8 | 0,40 | 4, 5 | Yengil va o'rta qumoq |
+| Yeryong'oq | 6,0–7,0 | 5,0–8,0 | 1,0 | 0,50 | 2, 3, 4 | Yengil qumloq, qumoq |
+| Loviya | 6,2–7,2 | 5,2–8,2 | 1,2 | 0,60 | 5 | Chirindili o'rta qumoq |
+| Soya | 6,5–7,5 | 5,5–8,5 | 1,5 | 0,75 | 5 | O'rta qumoq |
+| Kungaboqar | 6,5–8,0 | 5,5–9,0 | 1,0 | 0,50 | 4, 5 | Qumoq |
+| Sabzi | 6,0–7,0 | 5,0–8,0 | 1,2 | 0,60 | 3, 4 | Yengil qumoq, qumloq |
+| Kartoshka | 5,5–6,5 | 4,5–7,5 | 1,5 | 0,75 | 4, 5 | Yengil va o'rta qumoq |
+
+> pH, gumus va mexanik tarkib optimal qiymatlari kitob jadvalidan olingan. Yaroqlilik chegaralari (pH uchun ±1, gumus uchun 0,5·x_opt) model farazi.
+>
+> Hisob namunasi (1-nuqta, Farg'ona vodiysi: pH 7,78, gumus 1,50%, 6-sinf):
+> - g'o'za: pH 7,78 ∈ [6,8; 8,0] → μ_pH = 1; gumus 1,50 ≥ 1,0 → μ = 1; 6-sinf optimal 5-sinfdan bir sinf uzoq → μ_tekstura = 0,6;
+> - kuzgi bug'doy: μ_pH = (8,5 − 7,78)/(8,5 − 7,5) ≈ 0,72; gumus 1,50 ≥ 1,2 → μ = 1; 6-sinf optimal → μ_tekstura = 1;
+> - kartoshka: pH 7,78 > 7,5 → μ_pH = 0, demak K = 0 va ekin rad etiladi.
+
 ### 2.2. A'zolik funksiyalari
 
 **[ALMASHTIRILADI]** 2.2 (normallashtirish) va (1) formula:
@@ -131,7 +155,7 @@ Mavjud boshqa matn o'zgarmaydi. docx da yangi matn ko'k, almashtirilgan raqamlar
 > - **Mexanik tarkib:** sinf optimal to'plamda bo'lsa μ = 1,0; bir sinf uzoqda 0,6; ikki va undan ko'p sinf uzoqda 0,2.
 > - **Suv:** sug'oriladigan yerda μ_suv = 1.
 > - **Tuproq zichligi** (kam bo'lishi yaxshi): zichlik ideal qiymatdan past yoki teng bo'lsa μ = 1, ildizni cheklovchi chegaradan yuqori bo'lsa μ = 0, oraliqda chiziqli. Chegaralar milliy sinf guruhi bo'yicha: qumli (1–3-sinflar) 1,60 / 1,80; qumoq (4–6) 1,40 / 1,65; gil (7) 1,10 / 1,47 g/sm³.
-> - **Umumiy azot** (ko'p bo'lishi yaxshi): 0 dan 0,9 g/kg gacha chiziqli o'sadi, 0,9 g/kg dan yuqorida μ = 1. Bu chegara model farazi. Azot o'g'it bilan boshqarilgani uchun u faqat kichik vaznli B omili.
+> - **Umumiy azot** (ko'p bo'lishi yaxshi): 0,45 g/kg va undan past bo'lsa μ = 0, 0,45 dan 0,9 g/kg gacha chiziqli o'sadi, 0,9 g/kg dan yuqorida μ = 1. Bu chegara model farazi. Azot o'g'it bilan boshqarilgani uchun u faqat kichik vaznli B omili.
 > - **ESP:** a'zolik funksiyasi yo'q. ESP ekin chegarasidan oshsa ekin rad etiladi: sezgir ekinlar (makkajo'xori, mosh, yeryong'oq, loviya) uchun 15%, yarim chidamli (bug'doy, sabzi) uchun 40%. G'o'za chidamli, soya, kungaboqar va kartoshka uchun manbada qiymat yo'q, shuning uchun tekshirilmaydi.
 
 ### 2.3. Moslik ko'rsatkichi
@@ -311,4 +335,3 @@ Mavjud [1]–[6], [8]–[10] qoladi. [7] (scikit-learn) almashtiriladi. Qo'shila
 - Ayers R.S., Westcot D.W. Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev. 1. Rome: FAO, 1985. (EC va ESP chegaralari)
 - USDA NRCS. Soil Quality Indicators: Bulk Density. 2008. (zichlik chegaralari)
 - Hargreaves G.H., Samani Z.A. Reference crop evapotranspiration from temperature // Applied Engineering in Agriculture. 1985. Vol. 1, No. 2. P. 96–99. (ET0, faqat ko'rsatkich)
-- Ekin pH, gumus va tekstura talablari manbasi: `[?]`.
