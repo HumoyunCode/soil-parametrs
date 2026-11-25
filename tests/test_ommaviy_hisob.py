@@ -177,3 +177,32 @@ def test_limit(tmp_path):
     chiqish, meta = _ishla(tmp_path, [_nuqta("F1"), _nuqta("F2"), _nuqta("F3")], limit=2)
     assert meta["nuqtalar_soni"] == 2
     assert len(_oqi(chiqish, "kirish.csv")) == 2
+
+
+def test_11_kesh_faqat_tuproq_iqlim_qayta_hisoblanadi(tmp_path):
+    chiqish, _ = _ishla(tmp_path, [_nuqta()], iqlim=_iqlim_yoq)
+    g = next(q for q in _oqi(chiqish, "mu.csv") if q["ekin"] == "g'o'za")
+    assert g["mu_harorat"] == ""
+    # keshda faqat tuproq: iqlim/mu/portal yo'q
+    kesh = json.loads((chiqish / "kesh" / "F1.json").read_text(encoding="utf-8"))
+    assert set(kesh) == {"versiya", "layers", "salinity", "source"}
+
+    t = Sanagich(_tuproq)
+    chiqish, _ = _ishla(tmp_path, [_nuqta()], tuproq=t, iqlim=_iqlim_24)  # --qayta siz
+    assert t.chaqiruvlar == []
+    g = next(q for q in _oqi(chiqish, "mu.csv") if q["ekin"] == "g'o'za")
+    assert float(g["mu_harorat"]) == 1.0
+    assert _oqi(chiqish, "kirish.csv")[0]["iqlim_holat"] == ""
+
+
+def test_12_eski_kesh_formati_ochiriladi(tmp_path):
+    kesh_papka = tmp_path / "natija" / "kesh"
+    kesh_papka.mkdir(parents=True)
+    (kesh_papka / "F1.json").write_text(json.dumps({"kirish": {"id": "F1", "holat": "ok"}, "mu": [], "portal": []}),
+                                        encoding="utf-8")
+    t = Sanagich(_tuproq)
+    chiqish, _ = _ishla(tmp_path, [_nuqta()], tuproq=t)
+    assert len(t.chaqiruvlar) == 1  # eski kesh e'tiborga olinmadi
+    yangi = json.loads((chiqish / "kesh" / "F1.json").read_text(encoding="utf-8"))
+    assert yangi["versiya"] == oh.KESH_VERSIYA and "layers" in yangi
+    assert len(_oqi(chiqish, "mu.csv")) == 7

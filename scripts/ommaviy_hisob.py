@@ -147,24 +147,38 @@ def nuqta_hisobla(nuqta: dict, tuproq_olish: Callable = tuproq_standart,
 # Kesh, yozish, meta
 # ---------------------------------------------------------------------------
 
+KESH_VERSIYA = 2  # keshda faqat tuproq va EC qismi (layers, salinity, source)
+
+
 def _kesh_yol(chiqish: str, id_: str) -> str:
     xavfsiz = "".join(c if (c.isalnum() or c in "-_.") else "_" for c in str(id_))
     return os.path.join(chiqish, "kesh", f"{xavfsiz}.json")
 
 
 def _keshdan(chiqish: str, id_: str) -> Optional[dict]:
+    """Tuproq keshi. Eski format (versiya yo'q) o'chiriladi va None qaytadi."""
+    yol = _kesh_yol(chiqish, id_)
     try:
-        with open(_kesh_yol(chiqish, id_), encoding="utf-8") as f:
-            return json.load(f)
+        with open(yol, encoding="utf-8") as f:
+            data = json.load(f)
     except (OSError, ValueError):
         return None
+    if not isinstance(data, dict) or data.get("versiya") != KESH_VERSIYA or "layers" not in data:
+        try:
+            os.remove(yol)
+        except OSError:
+            pass
+        return None
+    return {"layers": data["layers"], "salinity": data.get("salinity"), "source": data.get("source")}
 
 
-def _keshga(chiqish: str, natija: dict) -> None:
-    yol = _kesh_yol(chiqish, natija["kirish"]["id"])
+def _keshga(chiqish: str, id_: str, profile: dict) -> None:
+    yol = _kesh_yol(chiqish, id_)
     os.makedirs(os.path.dirname(yol), exist_ok=True)
+    data = {"versiya": KESH_VERSIYA, "layers": profile["layers"], "salinity": profile.get("salinity"),
+            "source": profile.get("source")}
     with open(yol, "w", encoding="utf-8") as f:
-        json.dump(natija, f, ensure_ascii=False)
+        json.dump(data, f, ensure_ascii=False)
 
 
 def _hujayra(v: Any) -> Any:
@@ -227,12 +241,21 @@ def ishga_tushir(kirish: str, chiqish: str, limit: Optional[int] = None, qayta: 
 
     natijalar: List[dict] = []
     for nuqta in nuqtalar:
-        n = None if qayta else _keshdan(chiqish, nuqta["id"])
-        if n is None:
-            n = nuqta_hisobla(nuqta, tuproq_olish, iqlim_olish)
-            if n["kirish"]["holat"] == "ok":  # "ma'lumot yo'q" keshlanmaydi: keyingi safar qayta uriniladi
-                _keshga(chiqish, n)
-        natijalar.append(n)
+        id_ = nuqta["id"]
+
+        def keshli_tuproq(lat: float, lon: float, _id=id_) -> dict:
+            if not qayta:
+                kesh = _keshdan(chiqish, _id)
+                if kesh is not None:
+                    return kesh
+            profile = tuproq_olish(lat, lon)
+            # Keshga faqat profil_tayyorla dan o'tgan tuproq yoziladi (xatoli nuqta keyingi safar qayta uriniladi).
+            ekin_tavsiya.profil_tayyorla(profile["layers"], 0, 30)
+            _keshga(chiqish, _id, profile)
+            return profile
+
+        # Iqlim, mu va portal har safar keshdagi (yoki yangi) tuproqdan qayta hisoblanadi.
+        natijalar.append(nuqta_hisobla(nuqta, keshli_tuproq, iqlim_olish))
 
     csv_yoz(os.path.join(chiqish, "kirish.csv"), KIRISH_USTUNLAR, [n["kirish"] for n in natijalar])
     csv_yoz(os.path.join(chiqish, "mu.csv"), MU_USTUNLAR, [q for n in natijalar for q in n["mu"]])
@@ -248,7 +271,7 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--kirish", required=True)
     ap.add_argument("--chiqish", required=True)
     ap.add_argument("--limit", type=int, default=None)
-    ap.add_argument("--qayta", action="store_true", help="keshni e'tiborsiz qoldirish")
+    ap.add_argument("--qayta", action="store_true", help="tuproq keshini e'tiborsiz qoldirib, tuproqni qayta so'rash")
     a = ap.parse_args(argv)
     meta = ishga_tushir(a.kirish, a.chiqish, a.limit, a.qayta)
     print(f"Nuqtalar: {meta['nuqtalar_soni']}, ok: {meta['ok_soni']}, iqlim bilan: {meta['iqlim_bor_soni']}")
