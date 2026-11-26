@@ -1,0 +1,242 @@
+"""scripts/kalibrlash.py testlari. Haqiqiy T05 fayllari ishlatilmaydi: tmp_path da kichik soxta CSV lar."""
+import csv
+import json
+import math
+import random
+
+import numpy as np
+import pandas as pd
+import pytest
+
+import gibrid_model
+import ekin_parametrlari as ep
+from scripts import kalibrlash as kb
+
+EKINLAR = kb.EKINLAR
+MU_USTUN = ["id", "ekin", "takroriy", "t_mavsum", "mu_ph", "mu_gumus", "mu_tekstura", "mu_ec", "mu_harorat",
+            "mu_sovuqsiz"]
+LABELLAR = ["cotton", "wheat", "maize", "rice", "orchard", "alfalfa", "wheat-other"]
+
+
+def _yoz(yol, ustunlar, qatorlar):
+    with open(yol, "w", newline="", encoding="utf-8") as f:
+        w = csv.writer(f)
+        w.writerow(ustunlar)
+        for q in qatorlar:
+            w.writerow(["" if q.get(u) is None else q.get(u) for u in ustunlar])
+
+
+def _natija_yoz(papka, nuqtalar, mu_qator, portal_qator):
+    """nuqtalar: [{id, label_1, qism, blok, holat?, ph?}]"""
+    ust = ["id", "lat", "lon", "yil", "label_1", "qism", "blok", "holat", "ph", "iqlim_holat"]
+    _yoz(papka / "kirish.csv", ust, [{"holat": "ok", "ph": 7.5, **n} for n in nuqtalar])
+    _yoz(papka / "mu.csv", MU_USTUN, mu_qator)
+    _yoz(papka / "portal.csv", ["id", "ekin", "S_final", "orin", "iqlim_ishlatildi"], portal_qator)
+
+
+def _sintetik(papka, har_qism=42, seed=1):
+    """kalib va test: har qismda har label 6 tadan; mu tasodifiy, kuzatilgan ekin biroz yuqoriroq."""
+    rng = random.Random(seed)
+    nuqtalar, mu, portal = [], [], []
+    for qism in ("kalib", "test"):
+        for i in range(har_qism):
+            id_ = f"{qism[0].upper()}{i:03d}"
+            label = LABELLAR[i % len(LABELLAR)]
+            nuqtalar.append({"id": id_, "label_1": label, "qism": qism, "blok": f"{qism}_{i // 4}"})
+            kuz = kb.LABEL_EKIN[label]
+            for ekin in EKINLAR:
+                bonus = 0.25 if ekin == kuz else 0.0
+                f = lambda: round(min(1.0, rng.random() * 0.75 + bonus), 4)  # noqa: E731
+                mu.append({"id": id_, "ekin": ekin, "takroriy": 0, "t_mavsum": None, "mu_ph": f(), "mu_gumus": f(),
+                           "mu_tekstura": f(), "mu_ec": f(), "mu_harorat": None, "mu_sovuqsiz": None})
+            for nom in ("Kuzgi bug'doy", "G'o'za (paxta)", "Makkajo'xori (don)", "Kartoshka", "Mosh (takroriy)"):
+                portal.append({"id": id_, "ekin": nom, "S_final": round(rng.random(), 3), "orin": 1,
+                               "iqlim_ishlatildi": 0})
+    _natija_yoz(papka, nuqtalar, mu, portal)
+    return nuqtalar
+
+
+def _df(nuqtalar):
+    """nuqtalar: [(id, kuzatilgan, {ekin: S})] -> uzun jadval (model = 'gibrid', D yo'q)."""
+    q = []
+    for id_, kuz, ballar in nuqtalar:
+        for ekin in EKINLAR:
+            q.append({"id": id_, "qism": "test", "blok": id_, "kuzatilgan": kuz, "model": "gibrid", "ekin": ekin,
+                      "S": ballar.get(ekin), "D": None})
+    d = pd.DataFrame(q)
+    d["S"] = pd.to_numeric(d["S"]).astype(float)
+    d["D"] = pd.to_numeric(d["D"]).astype(float)
+    return d
+
+
+# 1. label moslash
+def test_label_moslash_va_meta(tmp_path):
+    _sintetik(tmp_path)
+    ust = ["id", "lat", "lon", "yil", "label_1", "qism", "blok", "holat", "ph", "iqlim_holat"]
+    qator = list(csv.DictReader(open(tmp_path / "kirish.csv", encoding="utf-8")))
+    qator[0]["label_1"] = "unknown"
+    qator[1]["label_1"] = "wheat-other"
+    qator[2]["label_1"] = "orchard"
+    _yoz(tmp_path / "kirish.csv", ust, qator)
+    nuqtalar, chiqarilgan, _, _ = kb.nuqtalarni_yig(str(tmp_path))
+    kuz = {n["id"]: n["kuzatilgan"] for n in nuqtalar}
+    assert qator[0]["id"] not in kuz
+    assert kuz[qator[1]["id"]] == "kuzgi bug'doy" and kuz[qator[2]["id"]] == "olma"
+    assert chiqarilgan == {"label_1=unknown": 1}
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5)
+    assert meta["chiqarilgan"] == {"label_1=unknown": 1}
+    assert json.load(open(tmp_path / "c" / "meta.json", encoding="utf-8"))["chiqarilgan"] == {"label_1=unknown": 1}
+    assert meta["nuqtalar_soni"]["kalib"] + meta["nuqtalar_soni"]["test"] == 83
+
+
+# 2. gibrid = agregat
+def test_gibrid_agregatga_teng():
+    mu = {"ph": 1.0, "gumus": 0.9, "tekstura": 0.8}
+    w = {k: 1 / 3 for k in mu}
+    kutilgan = gibrid_model.agregat(mu, w, 0.5, ep.VETO, 0.05)["S"]
+    assert kb.modellar_S(mu, 0.5, 0.05)["gibrid"] == pytest.approx(kutilgan, abs=1e-9)
+    assert kb.modellar_S(mu, 0.5, 0.05)["libix"] == pytest.approx(
+        gibrid_model.agregat(mu, w, 1.0, ep.VETO, 0.05)["S"], abs=1e-9)
+
+
+# 3. veto
+def test_veto_ph_nol():
+    s = kb.modellar_S({"ph": 0.0, "gumus": 0.9, "tekstura": 0.8}, 0.5, 0.05)
+    assert s["gibrid"] == s["libix"] == s["wgm"] == s["storie"] == 0.0
+    assert s["saw"] > 0
+
+
+# 4. yo'q omil
+def test_yoq_omil_vaznlar_uchdan():
+    mu = {"ph": 0.9, "gumus": 0.8, "tekstura": 0.7, "ec": None, "harorat": None, "sovuqsiz": None}
+    w = kb.teng_vaznlar(mu)
+    assert set(w) == {"ph", "gumus", "tekstura"} and all(v == pytest.approx(1 / 3) for v in w.values())
+    s = kb.modellar_S(mu, 0.3, 0.05)
+    assert s["gibrid"] == pytest.approx(gibrid_model.agregat({k: mu[k] for k in w}, w, 0.3, ep.VETO, 0.05)["S"])
+    assert all(v is None for v in kb.modellar_S({k: None for k in kb.OMILLAR}, 0.5, 0.05).values())
+
+
+# 5. SAW, Storie
+def test_saw_storie():
+    s = kb.modellar_S({"ph": 0.5, "gumus": 1.0}, 0.5, 0.05)
+    assert s["saw"] == pytest.approx(75.0) and s["storie"] == pytest.approx(50.0)
+
+
+# 6. AUC mukammal
+def test_auc_mukammal():
+    nuq = [(f"a{i}", "g'o'za", {"g'o'za": 90.0}) for i in range(5)] + \
+          [(f"b{i}", "olma", {"g'o'za": 10.0 + i}) for i in range(6)]
+    m = kb.metrikalar(_df(nuq), "gibrid")
+    assert m["auc"]["g'o'za"] == pytest.approx(1.0)
+
+
+# 7. AUC teng ballar
+def test_auc_teng_ballar():
+    nuq = [(f"a{i}", "g'o'za", {"g'o'za": 70.0}) for i in range(5)] + \
+          [(f"b{i}", "olma", {"g'o'za": 70.0}) for i in range(6)]
+    assert kb.metrikalar(_df(nuq), "gibrid")["auc"]["g'o'za"] == pytest.approx(0.5)
+
+
+# 8. AUC kam namuna
+def test_auc_kam_namuna_makroga_kirmaydi():
+    nuq = [(f"a{i}", "g'o'za", {"g'o'za": 90.0, "olma": 10.0}) for i in range(5)] + \
+          [(f"b{i}", "olma", {"g'o'za": 10.0, "olma": 90.0}) for i in range(3)] + \
+          [(f"c{i}", "beda", {"g'o'za": 20.0, "olma": 30.0}) for i in range(6)]
+    m = kb.metrikalar(_df(nuq), "gibrid")
+    assert m["auc"]["olma"] is None and m["auc_n"]["olma"][0] == 3
+    assert m["auc"]["g'o'za"] == pytest.approx(1.0)
+    assert m["auc_makro"] == pytest.approx(m["auc"]["g'o'za"])  # beda ham <5 (ballar yo'q): faqat g'o'za
+
+
+# 9. yaroqli va ortiqcha
+def test_yaroqli_va_ortiqcha():
+    nuq = [("p1", "g'o'za", {"g'o'za": 60.0, "kuzgi bug'doy": 70.0, "makkajo'xori": 55.0, "sholi": 10.0}),
+           ("p2", "g'o'za", {"g'o'za": 40.0, "kuzgi bug'doy": 10.0, "makkajo'xori": 20.0})]
+    m = kb.metrikalar(_df(nuq), "gibrid")
+    assert m["yaroqli_ulush"] == pytest.approx(0.5)
+    assert m["ortiqcha_yaroqli"] == pytest.approx(1.0)
+    assert m["n"] == 2
+
+
+# 10. top3_teng
+def test_top3_teng():
+    nuq = [("p1", "g'o'za", {e: 80.0 for e in EKINLAR[:5]})]
+    m = kb.metrikalar(_df(nuq), "gibrid")
+    assert m["top3_teng"] == pytest.approx(0.6)
+    assert m["teng_soni"] == 5
+
+
+# 11. γ tanlash teng holatda
+def test_gamma_tanlash_teng_holat():
+    q = [{"gamma": 0.2, "auc_makro": 0.600, "yaroqli_ulush": 0.8},
+         {"gamma": 0.5, "auc_makro": 0.603, "yaroqli_ulush": 0.8},
+         {"gamma": 0.9, "auc_makro": 0.500, "yaroqli_ulush": 0.9}]
+    assert kb.gamma_tanla(q) == 0.2
+    q[1]["yaroqli_ulush"] = 0.85          # AUC teng, yaroqli kattasi
+    assert kb.gamma_tanla(q) == 0.5
+    q[1]["auc_makro"] = 0.61              # AUC aniq yuqori
+    q[0]["yaroqli_ulush"] = 0.99
+    assert kb.gamma_tanla(q) == 0.5
+
+
+# 12. kosinus nomlari
+def test_kosinus_nomlari(tmp_path):
+    assert kb.portal_ekin_nomi("Kuzgi bug'doy") == "kuzgi bug'doy"
+    assert kb.portal_ekin_nomi("G'o'za (paxta)") == "g'o'za"
+    assert kb.portal_ekin_nomi("Mosh (takroriy)") is None
+    with pytest.raises(ValueError):
+        kb.portal_ekin_nomi("Qovun")
+    _sintetik(tmp_path, har_qism=7)
+    with open(tmp_path / "portal.csv", "a", encoding="utf-8") as f:
+        f.write("F999,Qovun,0.5,1,0\n")
+    with pytest.raises(ValueError):
+        kb.nuqtalarni_yig(str(tmp_path))
+
+
+# 13. bootstrap takrorlanuvchan
+def test_bootstrap_takrorlanuvchan(tmp_path):
+    _sintetik(tmp_path)
+    nuq, *_ = kb.nuqtalarni_yig(str(tmp_path))
+    test = kb.ballar_df([n for n in nuq if n["qism"] == "test"], 0.3, 0.05)
+    a = kb.bootstrap_hisobla(test, kb.MODELLAR, 30, seed=7)
+    b = kb.bootstrap_hisobla(test, kb.MODELLAR, 30, seed=7)
+    c = kb.bootstrap_hisobla(test, kb.MODELLAR, 30, seed=8)
+    for m in kb.MODELLAR:
+        assert np.array_equal(a[m]["auc"], b[m]["auc"], equal_nan=True)
+        assert kb._oraliq(a[m]["auc"]) == kb._oraliq(b[m]["auc"])
+    assert not np.array_equal(a["gibrid"]["auc"], c["gibrid"]["auc"], equal_nan=True)
+    kb.ishga_tushir(str(tmp_path), str(tmp_path / "x"), bootstrap=20, seed=3)
+    kb.ishga_tushir(str(tmp_path), str(tmp_path / "y"), bootstrap=20, seed=3)
+    assert (tmp_path / "x" / "modellar_test.csv").read_text(encoding="utf-8") == \
+           (tmp_path / "y" / "modellar_test.csv").read_text(encoding="utf-8")
+
+
+# 14. kalib/test ajratish
+def test_gamma_test_qatorlariga_bogliq_emas(tmp_path):
+    _sintetik(tmp_path)
+    nuq, *_ = kb.nuqtalarni_yig(str(tmp_path))
+    g1, tor1, _ = kb.kalibrla(nuq, 0.05)
+    rng = random.Random(99)
+    for n in nuq:
+        if n["qism"] == "test":
+            n["kuzatilgan"] = rng.choice(EKINLAR)
+            for ekin in EKINLAR:
+                n["mu"][ekin] = {k: (None if v is None else round(rng.random(), 4)) for k, v in n["mu"][ekin].items()}
+    g2, tor2, _ = kb.kalibrla(nuq, 0.05)
+    assert g1 == g2 and tor1 == tor2
+
+
+# Chiqish fayllari: format
+def test_chiqish_fayllari(tmp_path):
+    _sintetik(tmp_path)
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=10)
+    for f in ("ballar.csv", "gamma_tori.csv", "eps_tekshiruv.csv", "modellar_test.csv", "auc_ekinlar.csv",
+              "farqlar.csv", "meta.json"):
+        assert (tmp_path / "c" / f).exists()
+    ballar = list(csv.DictReader(open(tmp_path / "c" / "ballar.csv", encoding="utf-8")))
+    assert list(ballar[0]) == kb.BALLAR_USTUNLAR
+    kos = [q for q in ballar if q["model"] == "kosinus" and q["ekin"] == "sholi"]
+    assert kos and all(q["S"] == "" for q in kos)     # portalda sholi yo'q -> bo'sh katak
+    assert len(list(csv.DictReader(open(tmp_path / "c" / "gamma_tori.csv", encoding="utf-8")))) == 21
+    assert meta["iqlim_bor_soni"] == 0 and meta["mu_ec_bor_soni"] == 84
+    assert math.isclose(meta["gamma"] * 20, round(meta["gamma"] * 20))
