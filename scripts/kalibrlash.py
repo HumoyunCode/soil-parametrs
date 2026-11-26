@@ -69,10 +69,13 @@ PORTAL_TASHLANADI = {"mosh", "kungaboqar", "soya", "loviya", "sabzi", "yeryong'o
 BALLAR_USTUNLAR = ["id", "qism", "blok", "kuzatilgan", "model", "ekin", "S"]
 GAMMA_USTUNLAR = ["gamma", "yaroqli_ulush", "auc_makro", "ortiqcha_yaroqli", "top1", "top3"]
 EPS_USTUNLAR = ["eps"] + GAMMA_USTUNLAR[1:]
-TEST_USTUNLAR = ["model", "n", "yaroqli_ulush", "yaroqli_q2.5", "yaroqli_q97.5", "auc_makro", "auc_q2.5",
+TEST_USTUNLAR = ["model", "toplam", "n", "yaroqli_ulush", "yaroqli_q2.5", "yaroqli_q97.5", "auc_makro", "auc_q2.5",
                  "auc_q97.5", "ortiqcha_yaroqli", "top1", "top3", "top3_teng", "teng_soni"]
 AUC_USTUNLAR = ["model", "ekin", "n_ijobiy", "n_salbiy", "auc"]
-FARQ_USTUNLAR = ["juft", "metrika", "farq", "q2.5", "q97.5"]
+FARQ_USTUNLAR = ["juft", "toplam", "metrika", "farq", "q2.5", "q97.5"]
+# Umumiy to'plam: portal baholay oladigan ekinlar (kartoshka kuzatilmagan, faqat "kuzatilmagan" ball sifatida qatnashadi)
+UMUMIY_EKINLAR = ("g'o'za", "kuzgi bug'doy", "makkajo'xori", "kartoshka")
+UMUMIY_USTUNLAR = [u for u in TEST_USTUNLAR if u not in ("top3", "top3_teng")]  # 4 ekinda Top-3 ma'nosiz
 
 
 # ---------------------------------------------------------------------------
@@ -410,6 +413,51 @@ def _oraliq(x: np.ndarray) -> tuple:
 # Asosiy oqim
 # ---------------------------------------------------------------------------
 
+def umumiy_df(df: pd.DataFrame) -> pd.DataFrame:
+    """Umumiy to'plam: faqat UMUMIY_EKINLAR va kuzatilgan ekini shu ro'yxatda bo'lgan nuqtalar.
+
+    (nuqta, ekin) katagida modellardan birida S yo'q bo'lsa, shu katak hamma modelda olib tashlanadi (S = NaN),
+    shunda modellar aynan bir xil nuqta va ekinlarda solishtiriladi.
+    """
+    d = df[df["ekin"].isin(UMUMIY_EKINLAR) & df["kuzatilgan"].isin(UMUMIY_EKINLAR)].copy()
+    if d.empty:
+        return d
+    yoq = d["S"].isna().groupby([d["id"], d["ekin"]]).transform("any")
+    d.loc[yoq, "S"] = np.nan
+    return d
+
+
+def model_qatorlari(df: pd.DataFrame, boot: Optional[dict], toplam: str) -> tuple:
+    """-> (modellar qatorlari, auc_ekinlar qatorlari). Top-3 va top3_teng har doim hisoblanadi (chiqarish chaqiruvchida)."""
+    qatorlar, auc_qator = [], []
+    for model in MODELLAR:
+        m = metrikalar(df, model)
+        q = {"model": model, "toplam": toplam,
+             **{k: m[k] for k in ("n", "yaroqli_ulush", "auc_makro", "ortiqcha_yaroqli", "top1", "top3", "top3_teng",
+                                  "teng_soni")}}
+        if boot:
+            q["yaroqli_q2.5"], q["yaroqli_q97.5"] = _oraliq(boot[model]["yaroqli"])
+            q["auc_q2.5"], q["auc_q97.5"] = _oraliq(boot[model]["auc"])
+        qatorlar.append(q)
+        for e in EKINLAR:
+            i, sal = m["auc_n"][e]
+            auc_qator.append({"model": model, "ekin": e, "n_ijobiy": i, "n_salbiy": sal, "auc": m["auc"][e]})
+    return qatorlar, auc_qator
+
+
+def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, toplam: str) -> List[dict]:
+    """a - b farqi (yaroqli_ulush va auc_makro): nuqtaviy baho va bir xil bootstrap namunalarida 95% oraliq."""
+    pa = next(q for q in qatorlar if q["model"] == a)
+    pb = next(q for q in qatorlar if q["model"] == b)
+    chiq = []
+    for metrika, kalit in (("yaroqli_ulush", "yaroqli"), ("auc_makro", "auc")):
+        q = {"juft": f"{a}-{b}", "metrika": metrika, "farq": pa[metrika] - pb[metrika], "toplam": toplam}
+        if boot:
+            q["q2.5"], q["q97.5"] = _oraliq(boot[a][kalit] - boot[b][kalit])
+        chiq.append(q)
+    return chiq
+
+
 def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 1000, seed: int = 42) -> dict:
     nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija)
     os.makedirs(chiqish, exist_ok=True)
@@ -419,36 +467,24 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
     test = df[df["qism"] == "test"]
     if test.empty:
         raise ValueError("test qismida nuqta yo'q")
+    umumiy = umumiy_df(test)
+    if umumiy.empty:
+        raise ValueError("umumiy to'plamda nuqta yo'q")
 
     boot = bootstrap_hisobla(test, MODELLAR, bootstrap, seed) if bootstrap > 0 else None
-    test_qator, auc_qator = [], []
-    for model in MODELLAR:
-        m = metrikalar(test, model)
-        q = {"model": model, **{k: m[k] for k in ("n", "yaroqli_ulush", "auc_makro", "ortiqcha_yaroqli", "top1",
-                                                  "top3", "top3_teng", "teng_soni")}}
-        if boot:
-            q["yaroqli_q2.5"], q["yaroqli_q97.5"] = _oraliq(boot[model]["yaroqli"])
-            q["auc_q2.5"], q["auc_q97.5"] = _oraliq(boot[model]["auc"])
-        test_qator.append(q)
-        for e in EKINLAR:
-            i, s = m["auc_n"][e]
-            auc_qator.append({"model": model, "ekin": e, "n_ijobiy": i, "n_salbiy": s, "auc": m["auc"][e]})
-
-    farq_qator = []
-    for a, b in (("gibrid", "kosinus"), ("gibrid", "wgm")):
-        pa = next(q for q in test_qator if q["model"] == a)
-        pb = next(q for q in test_qator if q["model"] == b)
-        for metrika, kalit in (("yaroqli_ulush", "yaroqli"), ("auc_makro", "auc")):
-            q = {"juft": f"{a}-{b}", "metrika": metrika, "farq": pa[metrika] - pb[metrika]}
-            if boot:
-                q["q2.5"], q["q97.5"] = _oraliq(boot[a][kalit] - boot[b][kalit])
-            farq_qator.append(q)
+    boot_u = bootstrap_hisobla(umumiy, MODELLAR, bootstrap, seed) if bootstrap > 0 else None
+    test_qator, auc_qator = model_qatorlari(test, boot, "toliq")
+    umumiy_qator, _ = model_qatorlari(umumiy, boot_u, "umumiy")
+    # gibrid - kosinus: umumiy to'plamda (bir xil nuqta va ekinlar); gibrid - WGM: to'liq to'plamda
+    farq_qator = (farq_qatorlari(umumiy_qator, boot_u, "gibrid", "kosinus", "umumiy")
+                  + farq_qatorlari(test_qator, boot, "gibrid", "wgm", "toliq"))
 
     yoz = ommaviy_hisob.csv_yoz
     yoz(os.path.join(chiqish, "ballar.csv"), BALLAR_USTUNLAR, df.replace({np.nan: None}).to_dict("records"))
     yoz(os.path.join(chiqish, "gamma_tori.csv"), GAMMA_USTUNLAR, tor)
     yoz(os.path.join(chiqish, "eps_tekshiruv.csv"), EPS_USTUNLAR, tek)
     yoz(os.path.join(chiqish, "modellar_test.csv"), TEST_USTUNLAR, test_qator)
+    yoz(os.path.join(chiqish, "modellar_umumiy.csv"), UMUMIY_USTUNLAR, umumiy_qator)
     yoz(os.path.join(chiqish, "auc_ekinlar.csv"), AUC_USTUNLAR, auc_qator)
     yoz(os.path.join(chiqish, "farqlar.csv"), FARQ_USTUNLAR, farq_qator)
 
@@ -459,6 +495,7 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
         "eps": eps,
         "nuqtalar_soni": {"kalib": sum(n["qism"] == "kalib" for n in nuqtalar),
                           "test": sum(n["qism"] == "test" for n in nuqtalar)},
+        "umumiy": {"ekinlar": list(UMUMIY_EKINLAR), "nuqtalar_soni": int(umumiy["id"].nunique())},
         "chiqarilgan": chiqarilgan,
         "iqlim_bor_soni": iqlim_bor,
         "mu_ec_bor_soni": ec_bor,

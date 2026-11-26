@@ -240,3 +240,56 @@ def test_chiqish_fayllari(tmp_path):
     assert len(list(csv.DictReader(open(tmp_path / "c" / "gamma_tori.csv", encoding="utf-8")))) == 21
     assert meta["iqlim_bor_soni"] == 0 and meta["mu_ec_bor_soni"] == 84
     assert math.isclose(meta["gamma"] * 20, round(meta["gamma"] * 20))
+
+
+# Umumiy to'plam: gibrid - kosinus faqat ikkala modelda ham S bor nuqta va ekinlarda
+def _ikki_model_df(qatorlar):
+    """qatorlar: [(id, kuzatilgan, ekin, S_gibrid, S_kosinus)] -> uzun jadval (ikki model)."""
+    q = []
+    for id_, kuz, ekin, sg, sk in qatorlar:
+        for model, s in (("gibrid", sg), ("kosinus", sk)):
+            q.append({"id": id_, "qism": "test", "blok": id_, "kuzatilgan": kuz, "model": model, "ekin": ekin,
+                      "S": s, "D": None})
+    d = pd.DataFrame(q)
+    d["S"] = pd.to_numeric(d["S"]).astype(float)
+    d["D"] = pd.to_numeric(d["D"]).astype(float)
+    return d
+
+
+def test_umumiy_farq_faqat_ikkala_modelda_s_bor_katakda():
+    qat = []
+    for i in range(6):   # g'o'za kuzatilgan: hamma 4 ekin ikkala modelda bor
+        qat += [(f"a{i}", "g'o'za", "g'o'za", 90.0, 80.0), (f"a{i}", "g'o'za", "kartoshka", 10.0 + i, 20.0 + i)]
+    for i in range(6):   # kuzgi bug'doy kuzatilgan
+        qat += [(f"b{i}", "kuzgi bug'doy", "g'o'za", 20.0 + i, 15.0 + i),
+                (f"b{i}", "kuzgi bug'doy", "kuzgi bug'doy", 85.0, 70.0)]
+    qat.append(("a0", "g'o'za", "kuzgi bug'doy", 99.0, None))      # kosinusda S yo'q -> ikkala modelda ham chiqadi
+    qat.append(("s0", "sholi", "g'o'za", 70.0, 70.0))               # kuzatilgan ekin ro'yxatda emas -> nuqta chiqadi
+    qat.append(("a0", "g'o'za", "sholi", 95.0, 95.0))               # ekin ro'yxatda emas -> chiqadi
+    df = _ikki_model_df(qat)
+    u = kb.umumiy_df(df)
+    assert set(u["id"]) == {f"a{i}" for i in range(6)} | {f"b{i}" for i in range(6)}
+    assert set(u["ekin"]) <= set(kb.UMUMIY_EKINLAR)
+    hujayra = u[(u["id"] == "a0") & (u["ekin"] == "kuzgi bug'doy")]
+    assert len(hujayra) == 2 and hujayra["S"].isna().all()           # gibrid S = 99 ham olib tashlangan
+
+    ml = {m: kb.metrikalar(u, m) for m in ("gibrid", "kosinus")}
+    qator = [{"model": m, "toplam": "umumiy", **{k: ml[m][k] for k in ("yaroqli_ulush", "auc_makro")}}
+             for m in ml]
+    farq = {f["metrika"]: f for f in kb.farq_qatorlari(qator, None, "gibrid", "kosinus", "umumiy")}
+    assert farq["auc_makro"]["farq"] == pytest.approx(ml["gibrid"]["auc_makro"] - ml["kosinus"]["auc_makro"])
+    assert farq["yaroqli_ulush"]["toplam"] == "umumiy"
+    assert ml["gibrid"]["n"] == ml["kosinus"]["n"] == 12
+
+
+def test_umumiy_chiqish_fayllari(tmp_path):
+    _sintetik(tmp_path)
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=10)
+    um = list(csv.DictReader(open(tmp_path / "c" / "modellar_umumiy.csv", encoding="utf-8")))
+    assert "top3" not in um[0] and "top3_teng" not in um[0]
+    assert {q["toplam"] for q in um} == {"umumiy"} and len(um) == 6
+    farq = list(csv.DictReader(open(tmp_path / "c" / "farqlar.csv", encoding="utf-8")))
+    assert {(q["juft"], q["toplam"]) for q in farq} == {("gibrid-kosinus", "umumiy"), ("gibrid-wgm", "toliq")}
+    tq = list(csv.DictReader(open(tmp_path / "c" / "modellar_test.csv", encoding="utf-8")))
+    assert {q["toplam"] for q in tq} == {"toliq"}
+    assert meta["umumiy"]["nuqtalar_soni"] == 24        # sintetik: test qismida cotton, wheat, maize, wheat-other
