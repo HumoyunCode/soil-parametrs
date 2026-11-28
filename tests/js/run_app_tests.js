@@ -1091,6 +1091,137 @@ test("tekstura: JS classifyTexture Python usda_sinf bilan 100% mos", async () =>
   assert.strictEqual(seen.size, 12, "12 ta USDA sinfining hammasi uchramadi: " + [...seen].join(","));
 });
 
+// ===== T08: gibrid model
+function gibCrop(o = {}) {
+  return Object.assign({
+    ekin: "g'o'za", ekin_nom: "G'o'za (paxta)", takroriy: false, S: 84.1, orin: 1, holat: "yaroqli",
+    veto_sababi: null, min_omil: "harorat", yoq_omillar: [], mu: { ph: 1, harorat: 0.6 }, t_mavsum: 20, D: 0.3,
+  }, o);
+}
+function gibData(ekinlar, o = {}) {
+  return Object.assign({
+    mavjud: true, gamma: 0.5, eps: 0.05, holat_parametr: "vaqtinchalik: T06 dan keyin yangilanadi",
+    ekinlar, ogohlantirishlar: [],
+  }, o);
+}
+
+test("T08a: renderGibridCrops: yaroqsiz ekin izohida veto sababi, S bar va belgi bor", async () => {
+  const sb = makeSandbox();
+  const g = gibData([gibCrop({ ekin_nom: "Sholi", S: 0, holat: "yaroqsiz", veto_sababi: "ph", min_omil: "ph" })]);
+  sb.ev(`renderGibridCrops(${JSON.stringify(g)})`);
+  const html = sb.el("cropList").innerHTML;
+  assert.ok(html.includes("Yaroqsiz: pH chegaradan tashqarida"), html);
+  assert.ok(html.includes("Sholi") && html.includes("width: 0%"), html);
+  assert.ok(html.includes("badge-rej"), html);
+});
+
+test("T08b: renderGibridCrops: yoq_omillar matni, cheklovchi omil va banner chiqadi", async () => {
+  const sb = makeSandbox();
+  const g = gibData([gibCrop({ yoq_omillar: ["ec", "harorat"] })]);
+  sb.ev(`renderGibridCrops(${JSON.stringify(g)})`);
+  const html = sb.el("cropList").innerHTML;
+  assert.ok(html.includes("Ma&#39;lumot yo&#39;q: sho&#39;rlanish (EC), mavsum harorati"), html);
+  assert.ok(html.includes("Cheklovchi omil: mavsum harorati (μ = 0.6)"), html);
+  assert.ok(html.includes("Gibrid model: γ = 0.5, vaqtinchalik, kalibrlanmagan"), html);
+  assert.ok(html.includes("badge-opt") && html.includes("width: 84.1%"), html);
+});
+
+test("T08b2: holat_parametr bo'sh bo'lsa banner yo'q; hisoblanmadi -> S o'rniga '—', bar 0", async () => {
+  const sb = makeSandbox();
+  const g = gibData([gibCrop({ S: null, holat: "hisoblanmadi", min_omil: null, yoq_omillar: ["ph"] })], { holat_parametr: null });
+  sb.ev(`renderGibridCrops(${JSON.stringify(g)})`);
+  const html = sb.el("cropList").innerHTML;
+  assert.ok(!html.includes("gib-banner"), html);
+  assert.ok(html.includes("Hisoblanmadi") && html.includes("width: 0%") && !html.includes("Cheklovchi"), html);
+});
+
+test("T08c: renderGibridCrops: mavjud=false bo'lsa ro'yxat o'rniga sabab matni", async () => {
+  const sb = makeSandbox();
+  sb.ev(`renderGibridCrops({ mavjud: false, sabab: "Lalmi yer uchun suv omili yo'q" })`);
+  const c = sb.el("cropList");
+  assert.strictEqual(c.innerHTML, "");
+  assert.strictEqual(c.children.length, 1);
+  assert.strictEqual(c.children[0].textContent, "Lalmi yer uchun suv omili yo'q");
+});
+
+test("T08d: renderGibridCrops: HTML maxsus belgilar escape qilinadi (nom, veto sababi, omil, banner)", async () => {
+  const sb = makeSandbox();
+  const g = gibData([gibCrop({ ekin_nom: "<img src=x onerror=1>", holat: "yaroqsiz", S: 0, veto_sababi: "<b>x</b>",
+                               yoq_omillar: ["<script>"] })], { gamma: "<i>" });
+  sb.ev(`renderGibridCrops(${JSON.stringify(g)})`);
+  const html = sb.el("cropList").innerHTML;
+  assert.ok(!html.includes("<img") && !html.includes("<b>") && !html.includes("<script>") && !html.includes("<i>"), html);
+  assert.ok(html.includes("&lt;img src=x onerror=1&gt;") && html.includes("&lt;b&gt;x&lt;/b&gt;"), html);
+});
+
+function gibRecommend(o = {}) {
+  return Object.assign({
+    status: "success", lat: 41, lon: 69, yer_turi: "sugoriladigan", davr: "kuzatuv", model: "gibrid",
+    iqlim: { used: true, message: ANNUAL_MSG, detail: null, info: null },
+    profile: { ph: 7.8, gumus: 2.07, milliy_nom: "Soil", milliy_sinf: 3 },
+    salinity: null, gibrid: gibData([gibCrop(), gibCrop({ ekin_nom: "Sholi", S: 40, holat: "cheklangan" })]),
+    warnings: ["w1"],
+  }, o);
+}
+
+test("T08e: standart model kosinus; so'rovga &model= qo'shiladi", async () => {
+  const sb = makeSandbox();
+  assert.strictEqual(sb.ev("currentModel"), "kosinus");
+  const { rec } = await loadPoint(sb);
+  assert.ok(rec.url.includes("&model=kosinus"), rec.url);
+});
+
+test("T08f: setModel('gibrid') faqat recommend ni qayta so'raydi; tugma holati; noto'g'ri qiymat e'tiborsiz", async () => {
+  const sb = makeSandbox();
+  const bC = makeEl("c", "BUTTON"); bC.attrs["data-model"] = "kosinus"; bC.classList.add("active");
+  const bG = makeEl("g", "BUTTON"); bG.attrs["data-model"] = "gibrid";
+  sb.qsa[".model-btn"] = [bC, bG];
+  const { rec, wx } = await loadPoint(sb);
+  const before = sb.fetches.length;
+  sb.ev("setModel('boshqa')");
+  assert.strictEqual(sb.ev("currentModel"), "kosinus");
+  assert.strictEqual(sb.fetches.length, before);
+  sb.ev("setModel('gibrid')");
+  await sb.flush();
+  assert.strictEqual(sb.fetches.length, before + 1, "faqat bitta yangi so'rov");
+  const last = sb.fetches[sb.fetches.length - 1];
+  assert.ok(last.url.startsWith("/api/recommend") && last.url.includes("model=gibrid"), last.url);
+  assert.strictEqual(rec.opts.signal.aborted, true);
+  assert.strictEqual(wx.opts.signal.aborted, false);
+  assert.strictEqual(bG.isActive(), true);
+  assert.strictEqual(bC.isActive(), false);
+});
+
+test("T08g: gibrid javobi 0-30 sm da ro'yxatni chizadi; boshqa qatlamda 'faqat 0-30 sm' xabari", async () => {
+  const sb = makeSandbox();
+  const { rec } = await loadPoint(sb);
+  sb.ev("currentModel = 'gibrid'");
+  sb.ev("setModel('gibrid')");
+  await sb.flush();
+  const last = sb.fetches[sb.fetches.length - 1];
+  last.resolve(resp(200, gibRecommend()));
+  await sb.flush();
+  const html = sb.el("cropList").innerHTML;
+  assert.ok(html.includes("G&#39;o&#39;za (paxta)") && html.includes("Gibrid model: γ = 0.5"), html);
+  assert.ok(!html.includes("Ekin0"), "kosinus ro'yxati chiqmasligi kerak");
+  assert.strictEqual(sb.el("recMethodBadge").textContent, "Gibrid (Veto + Libix + WGM)");
+  sb.ev("currentSelectedDepth = '0-5cm'; refreshCropView()");
+  assert.strictEqual(sb.el("cropList").children[0].textContent, "Gibrid model faqat 0–30 sm qatlam uchun");
+  assert.strictEqual(sb.el("climateNote").textContent, "Gibrid model faqat 0–30 sm qatlam uchun");
+});
+
+test("T08h: gibrid javobida 'gibrid' bloki yo'q bo'lsa xato holati (jim to'qima yo'q)", async () => {
+  const sb = makeSandbox();
+  await loadPoint(sb);
+  sb.ev("setModel('gibrid')");
+  await sb.flush();
+  const last = sb.fetches[sb.fetches.length - 1];
+  last.resolve(resp(200, gibRecommend({ gibrid: undefined })));
+  await sb.flush();
+  assert.strictEqual(sb.ev("climateState"), "error");
+  assert.ok(!sb.el("cropList").innerHTML.includes("badge-opt"));
+});
+
 // ---------------------------------------------------------------- ishga tushirish
 (async () => {
   let failed = 0;

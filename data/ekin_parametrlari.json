@@ -1,6 +1,12 @@
 {
   "versiya": "v1",
   "sana": "2026-11-25",
+  "agregatsiya": {
+    "gamma": 0.5,
+    "eps": 0.05,
+    "vaznlar": "teng",
+    "holat": "vaqtinchalik: T06 ERA5 bilan qayta ishga tushirilgach yangilanadi"
+  },
   "izoh": "Har bir qiymatda manba bor. null = manba yo'q, omil shu ekin uchun hisobdan chiqariladi. 'farazi' bilan belgilangan qiymatlar kalibrlashda tekshiriladi.",
   "manbalar": {
     "E": "FAO EcoCrop kartochkalari (1160, 2114, 2175, 1574, 1971, 1428, 1407)",

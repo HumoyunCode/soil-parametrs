@@ -16,6 +16,7 @@ let currentSoilAbortController = null;
 // Ko'rinadigan matnlar static/js/i18n.js dagi t() orqali olinadi (uz | en)
 let currentLandType = "sugoriladigan";   // sugoriladigan | lalmi
 let currentDavr = "kuzatuv";              // kuzatuv (o'tgan mavsum) | prognoz (joriy mavsum: kuzatuv + C3S prognozi)
+let currentModel = "kosinus";            // kosinus (eski) | gibrid (yangi: Veto + Libix + WGM)
 let currentRecommendation = null;        // /api/recommend javobi (faqat joriy nuqta + yer turi uchun)
 let climateState = "idle";               // idle | loading | ready | error
 let currentWeather = null;               // /api/weather javobi
@@ -957,7 +958,8 @@ function escapeHtml(v) {
 
 function climateActiveFor(targetKey) {
   const r = currentRecommendation;
-  return targetKey === "0-30cm" && !!r && !!r.iqlim && r.iqlim.used === true && Array.isArray(r.crop_suitability);
+  if (targetKey !== "0-30cm" || !r || !r.iqlim || r.iqlim.used !== true) return false;
+  return r.model === "gibrid" ? !!r.gibrid && typeof r.gibrid === "object" : Array.isArray(r.crop_suitability);
 }
 
 function landTypeName(type) {
@@ -985,6 +987,7 @@ async function fetchClimateRecommendation(lat, lon, keepCurrent = false) {
   const isCurrent = () => recommendAbortController === controller;
   const landType = currentLandType;
   const davr = currentDavr;
+  const model = currentModel;
 
   if (!keepCurrent) {
     currentRecommendation = null;
@@ -994,14 +997,17 @@ async function fetchClimateRecommendation(lat, lon, keepCurrent = false) {
 
   try {
     const response = await fetch(
-      `/api/recommend?lat=${lat}&lon=${lon}&yer_turi=${encodeURIComponent(landType)}&davr=${encodeURIComponent(davr)}&lang=${encodeURIComponent(getLang())}`,
+      `/api/recommend?lat=${lat}&lon=${lon}&yer_turi=${encodeURIComponent(landType)}&davr=${encodeURIComponent(davr)}&lang=${encodeURIComponent(getLang())}&model=${encodeURIComponent(model)}`,
       { signal: controller.signal }
     );
     if (controller.signal.aborted || !isCurrent()) return;
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const json = await response.json();
     if (controller.signal.aborted || !isCurrent()) return;
-    if (!json || json.status !== "success" || !Array.isArray(json.crop_suitability)) {
+    const shapeOk = model === "gibrid"
+      ? !!json && json.status === "success" && json.model === "gibrid" && !!json.gibrid && typeof json.gibrid === "object"
+      : !!json && json.status === "success" && Array.isArray(json.crop_suitability);
+    if (!shapeOk) {
       throw new Error("kutilmagan javob");
     }
     currentRecommendation = json;
@@ -1069,6 +1075,19 @@ function setDavr(davr) {
   }
 }
 
+// Model o'zgarganda faqat tavsiya qayta so'raladi (tuproq va ob-havo qayta so'ralmaydi)
+function setModel(model) {
+  if (model !== "kosinus" && model !== "gibrid") return;
+  currentModel = model;
+  document.querySelectorAll(".model-btn").forEach((b) => {
+    if (b.getAttribute("data-model") === model) b.classList.add("active");
+    else b.classList.remove("active");
+  });
+  if (currentSoilData) {
+    fetchClimateRecommendation(lastSuccessfulLat, lastSuccessfulLon);
+  }
+}
+
 // Ekinlar ro'yxatini joriy tanlangan qatlam bo'yicha qayta chizadi
 function refreshCropView() {
   if (!currentSoilData || !currentSoilData.assessment) return;
@@ -1085,7 +1104,8 @@ function updateClimateNote(targetKey) {
   let text = "";
   let warn = false;
   if (targetKey !== "0-30cm") {
-    text = t("note_other_layer", { tab: t("tab_composite") });
+    text = currentModel === "gibrid" ? t("gib_only_030") : t("note_other_layer", { tab: t("tab_composite") });
+    warn = currentModel === "gibrid";
   } else if (climateState === "loading") {
     text = t("note_loading");
   } else if (climateActiveFor("0-30cm")) {
@@ -1334,6 +1354,11 @@ function renderCropRecommendations(assessment, depthKey) {
 
   updateClimateNote(targetKey);
 
+  if (currentModel === "gibrid") {
+    renderGibridView(targetKey, byDepth);
+    return;
+  }
+
   // Iqlim bilan hisoblangan natija faqat 0-30 sm (haydalma) qatlam uchun; boshqa qatlamlar faqat tuproq bo'yicha
   const useClimate = climateActiveFor(targetKey);
   const methodBadge = document.getElementById("recMethodBadge");
@@ -1490,6 +1515,176 @@ function renderCropRecommendations(assessment, depthKey) {
 }
 
 /* ==========================================================================
+   Gibrid model (Veto + Libix + WGM): /api/recommend?model=gibrid
+   ========================================================================== */
+function gibFactorName(id) {
+  const key = "gib_f_" + id;
+  const name = t(key);
+  return name === key ? String(id) : name;   // noma'lum omil: identifikatorning o'zi (keyin escape qilinadi)
+}
+
+function gibStatus(holat) {
+  switch (holat) {
+    case "yaroqli": return { badge: "badge-opt", fill: "fill-opt", label: t("gib_st_ok") };
+    case "cheklangan": return { badge: "badge-mod", fill: "fill-mod", label: t("gib_st_limited") };
+    case "yaroqsiz": return { badge: "badge-rej", fill: "fill-rej", label: t("gib_st_bad") };
+    default: return { badge: "badge-rej", fill: "fill-rej", label: t("gib_st_na") };
+  }
+}
+
+// Ekin izohlari (oddiy matn; chaqiruvchi escapeHtml qiladi): veto sababi / cheklovchi omil va "ma'lumot yo'q" qatori
+function gibNotes(c) {
+  const notes = [];
+  if (c.holat === "yaroqsiz") {
+    notes.push({ text: t("gib_note_veto", { factor: gibFactorName(c.veto_sababi || c.min_omil) }), rej: true });
+  } else if (c.min_omil) {
+    const m = c.mu ? c.mu[c.min_omil] : null;
+    notes.push({ text: t("gib_note_limit", { factor: gibFactorName(c.min_omil), mu: m === null || m === undefined ? "—" : m }), rej: false });
+  }
+  if (Array.isArray(c.yoq_omillar) && c.yoq_omillar.length > 0) {
+    notes.push({ text: t("gib_note_missing", { factors: c.yoq_omillar.map(gibFactorName).join(", ") }), rej: false, missing: true });
+  }
+  return notes;
+}
+
+function updateCropToggle(total) {
+  const btnToggleText = document.getElementById("btnToggleText");
+  const btnToggleIcon = document.getElementById("btnToggleIcon");
+  if (!btnToggleText || !btnToggleIcon) return;
+  detachI18n(btnToggleText);
+  if (showAllCrops) {
+    btnToggleText.textContent = t("toggle_less");
+    btnToggleIcon.className = "fa-solid fa-chevron-up";
+  } else {
+    btnToggleText.textContent = t("toggle_all_n", { n: total });
+    btnToggleIcon.className = "fa-solid fa-chevron-down";
+  }
+}
+
+// gibrid = /api/recommend javobidagi "gibrid" bloki. Server matnlari escapeHtml/textContent orqali qo'yiladi.
+function renderGibridCrops(gibrid) {
+  const container = document.getElementById("cropList");
+  if (!container) return;
+  if (!gibrid || gibrid.mavjud === false) {
+    container.innerHTML = "";
+    const msg = document.createElement("div");
+    msg.style.cssText = "font-size: 13px; color: var(--accent-amber); text-align: center; padding: 16px;";
+    msg.textContent = (gibrid && gibrid.sabab) || t("crops_not_computed");
+    container.appendChild(msg);
+    return;
+  }
+  const crops = Array.isArray(gibrid.ekinlar) ? gibrid.ekinlar : [];
+  if (crops.length === 0) {
+    container.innerHTML = `<div style="font-size: 12px; color: var(--text-muted); text-align: center; padding: 12px;">${escapeHtml(t("crops_not_computed"))}</div>`;
+    return;
+  }
+
+  let html = "";
+  if (gibrid.holat_parametr) {
+    html += `<div class="gib-banner">${escapeHtml(t("gib_banner", { gamma: gibrid.gamma }))}</div>`;
+  }
+  const visible = showAllCrops ? crops : crops.slice(0, 4);
+  visible.forEach((c, idx) => {
+    const st = gibStatus(c.holat);
+    const hasS = c.S !== null && c.S !== undefined;
+    const width = hasS ? Math.max(0, Math.min(100, Number(c.S) || 0)) : 0;
+    const percentColor = c.holat === "yaroqli" ? "var(--accent-emerald)"
+      : (c.holat === "cheklangan" ? "var(--accent-amber)" : "var(--text-muted)");
+    const notes = gibNotes(c).map((n) => {
+      const icon = n.rej ? '<i class="fa-solid fa-ban"></i>'
+        : (n.missing ? '<i class="fa-solid fa-circle-question"></i>'
+          : '<i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i>');
+      return `<span class="${n.rej ? "crop-note rej" : "crop-note"}">${icon} ${escapeHtml(n.text)}</span>`;
+    }).join("");
+    html += `
+      <div class="crop-item">
+        <div class="crop-item-top">
+          <div class="crop-name-group">
+            <span class="crop-rank">#${idx + 1}</span>
+            <span class="crop-name">${escapeHtml(c.ekin_nom || c.ekin)}</span>
+          </div>
+          <div class="crop-score-group">
+            <span class="crop-percent" style="color: ${percentColor}">${hasS ? escapeHtml(c.S) : "—"}</span>
+            <span class="crop-badge ${st.badge}">${escapeHtml(st.label)}</span>
+          </div>
+        </div>
+        <div class="crop-progress-bg">
+          <div class="crop-progress-fill ${st.fill}" style="width: ${width}%;"></div>
+        </div>
+        <div class="crop-item-bottom">${notes}</div>
+      </div>
+    `;
+  });
+  container.innerHTML = html;
+  updateCropToggle(crops.length);
+}
+
+// Gibrid rejimida ekinlar bo'limi (faqat 0-30 sm uchun hisoblanadi)
+function renderGibridView(targetKey, byDepth) {
+  const container = document.getElementById("cropList");
+  const calcPh = document.getElementById("calcPhVal");
+  const calcGumus = document.getElementById("calcGumusVal");
+  const calcText = document.getElementById("calcTextureVal");
+  const calcWeights = document.getElementById("calcWeightsVal");
+  const warnBox = document.getElementById("salinityWarningBox");
+  const warnText = document.getElementById("salinityWarningText");
+  const methodBadge = document.getElementById("recMethodBadge");
+  if (methodBadge) {
+    detachI18n(methodBadge);
+    methodBadge.textContent = t("method_hybrid");
+  }
+  if (calcWeights) {
+    detachI18n(calcWeights);
+    calcWeights.textContent = t("gib_weights");
+  }
+
+  const message = (text) => {
+    if (!container) return;
+    container.innerHTML = "";
+    const msg = document.createElement("div");
+    msg.style.cssText = "font-size: 13px; color: var(--accent-amber); text-align: center; padding: 16px;";
+    msg.textContent = text;
+    container.appendChild(msg);
+  };
+  const setCalc = (profile, warnings) => {
+    const pr = profile || {};
+    if (calcPh) calcPh.textContent = pr.ph !== undefined ? pr.ph.toFixed(2) : "-";
+    if (calcGumus) calcGumus.textContent = pr.gumus !== undefined ? `${pr.gumus.toFixed(2)} %` : "-";
+    if (calcText) {
+      calcText.textContent = pr.milliy_nom ? `${pr.milliy_nom} (${t("texture_class", { n: pr.milliy_sinf })})` : "-";
+    }
+    if (warnBox && warnText) {
+      if (warnings && warnings.length > 0) {
+        warnBox.style.display = "flex";
+        warnText.innerHTML = warnings.map((w) => `<div>${escapeHtml(w)}</div>`).join("");
+      } else {
+        warnBox.style.display = "none";
+      }
+    }
+  };
+
+  if (targetKey !== "0-30cm") {
+    const d = (byDepth || {})[targetKey];
+    setCalc(d && d.profile, d && d.warnings);
+    message(t("gib_only_030"));
+    return;
+  }
+  const r = currentRecommendation;
+  if (climateState === "loading") {
+    setCalc(null, null);
+    message(t("crops_computing"));
+    return;
+  }
+  if (!r || r.model !== "gibrid" || !r.gibrid) {
+    setCalc(null, null);
+    message(t("crops_not_computed"));
+    return;
+  }
+  setCalc(r.profile, r.warnings);
+  renderGibridCrops(r.gibrid);
+}
+
+/* ==========================================================================
    Qatlamlar Jadvali (Barcha Qatlamlar)
    ========================================================================== */
 function renderLayersTable(layers, assessment) {
@@ -1566,6 +1761,9 @@ function setupEventListeners() {
   });
   document.querySelectorAll(".davr-btn").forEach((btn) => {
     btn.addEventListener("click", () => setDavr(btn.getAttribute("data-davr")));
+  });
+  document.querySelectorAll(".model-btn").forEach((btn) => {
+    btn.addEventListener("click", () => setModel(btn.getAttribute("data-model")));
   });
 
   // Hudud tanlash select

@@ -18,6 +18,7 @@ import soil_service
 import weather_service
 import iqlim_model
 import ekin_tavsiya
+import gibrid_tavsiya
 from i18n_server import tr, norm_lang, crop_name
 
 # Loglar (masalan ISRIC so'rovi davomiyligi) konsolda ko'rinishi uchun
@@ -291,6 +292,8 @@ def get_recommendation(
                       description="Iqlim manbai: kuzatuv (mavsum yili, kuzatilgan ob-havo), prognoz (joriy mavsum: "
                                   "kuzatuv + C3S mavsumiy prognozi) yoki meyor (1991-2020)"),
     lang: str = Query("uz", description="Matnlar tili: uz yoki en (boshqasi -> uz)"),
+    model: str = Query("kosinus", pattern="^(kosinus|gibrid)$",
+                       description="Model: kosinus (eski, standart) yoki gibrid (Veto + Libix + WGM, docs/MODEL.md)"),
 ):
     """
     Tuproq + iqlim asosida ekinlar moslik indeksi. davr=kuzatuv (standart): mavsum yili (oldingi yil oktyabr -
@@ -336,6 +339,32 @@ def get_recommendation(
         logging.getLogger("weather").exception("Tavsiya uchun ob-havo olinmadi")
         iqlim_detail = str(e) if lang == "uz" else tr("wx_generic", lang)
 
+    if model == "gibrid":
+        try:
+            p = ekin_tavsiya.profil_tayyorla(profile["layers"], 0, 30, lang=lang)
+            gib = gibrid_tavsiya.gibrid_tavsiya(profile["layers"], profile.get("salinity"), iqlim, yer_turi, lang)
+        except ValueError as e:
+            raise HTTPException(status_code=422, detail=tr("err_calc", lang, err=str(e)) if lang == "uz"
+                                else tr("err_calc", lang, err="invalid or incomplete soil data"))
+        return {
+            "status": "success",
+            "lat": lat,
+            "lon": lon,
+            "yer_turi": yer_turi,
+            "davr": davr,
+            "model": "gibrid",
+            "iqlim": {
+                "used": iqlim is not None,
+                "message": iqlim_message,
+                "detail": iqlim_detail,
+                "info": iqlim.to_dict(lang) if iqlim else None,
+            },
+            "profile": p.to_dict(lang),
+            "salinity": _tuzat_sho_rlanish(profile.get("salinity"), lang),
+            "gibrid": gib,
+            "warnings": gib.get("ogohlantirishlar", []),
+        }
+
     try:
         res = ekin_tavsiya.tavsiya_ber(profile["layers"], iqlim=iqlim,
                                         ec=soil_service.ec_from_salinity(profile.get("salinity")),
@@ -371,6 +400,7 @@ def get_recommendation(
         "lon": lon,
         "yer_turi": yer_turi,
         "davr": davr,
+        "model": "kosinus",
         "iqlim": {
             "used": iqlim is not None,
             "message": iqlim_message,

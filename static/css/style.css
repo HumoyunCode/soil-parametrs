@@ -1043,7 +1043,8 @@ body {
 }
 
 .land-type-btn,
-.davr-btn {
+.davr-btn,
+.model-btn {
   padding: 5px 12px;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-color);
@@ -1056,12 +1057,14 @@ body {
 }
 
 .land-type-btn:hover,
-.davr-btn:hover {
+.davr-btn:hover,
+.model-btn:hover {
   color: var(--text-primary);
 }
 
 .land-type-btn.active,
-.davr-btn.active {
+.davr-btn.active,
+.model-btn.active {
   background: rgba(16, 185, 129, 0.18);
   border-color: rgba(16, 185, 129, 0.45);
   color: var(--accent-emerald);
@@ -1200,4 +1203,15 @@ body {
   font-size: 10.5px;
   color: var(--text-secondary);
   margin-top: 4px;
+}
+
+.gib-banner {
+  margin-bottom: 8px;
+  padding: 6px 10px;
+  border-radius: var(--radius-sm);
+  background: rgba(245, 158, 11, 0.1);
+  border: 1px solid rgba(245, 158, 11, 0.35);
+  color: #fbbf24;
+  font-size: 11px;
+  line-height: 1.45;
 }

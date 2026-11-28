@@ -12,7 +12,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T05 | Ommaviy rejim `scripts/ommaviy_hisob.py`: CSV → tuproq + EC + iqlim (kuzatilgan yil) → `kirish.csv`, `mu.csv`, `portal.csv` | dasturchi | T01, T02 (T04 bo'lmasa iqlimsiz ishlaydi) | bajarildi: yangi 12 test, jami 490 passed; `--limit 5` haqiqiy ishga tushirildi (5/5 ok, iqlim fayllari yo'q, T04 kutilmoqda) | 2026-11-25 |
 | T06 | Kalibrlash (γ, w) va metrikalar: Top-1, Top-3, AUC; modellarni solishtirish | Claude | T03, T05 | kod tayyor, ERA5 dan keyin qayta ishga tushiriladi; yangi 17 test, jami 479 passed; qo'shimcha: umumiy to'plamda (4 ekin) solishtirish, `modellar_umumiy.csv`; `--bootstrap 200` bilan tuproq va EC bo'yicha ishga tushirildi (γ = 0.2, iqlim_bor_soni = 0) | 2026-11-26 |
 | T07 | Sezgirlik tahlili | Claude | T06 | kutilmoqda | |
-| T08 | Portalga ulash: `/api/recommend?model=gibrid|kosinus`, frontendda model tanlovi | dasturchi | T06 | kutilmoqda | |
+| T08 | Portalga ulash: `/api/recommend?model=gibrid|kosinus`, frontendda model tanlovi | dasturchi | T06 | bajarildi; γ vaqtinchalik (0.5), T06 dan keyin JSON da yangilanadi. Yangi: 24 Python + 9 JS test; `gibrid_tavsiya.py` | 2026-11-28 |
 | T09 | Tozalash: `scripts/maqola_hisob.py` va `tests/test_maqola_hisob.py` ni o'chirish, `README.md` ni yangilash | dasturchi | T05 | bajarildi: testlar 492 -> 462 (−27 test_maqola_hisob, −3 test_ekin_talablari); 6 ta maqola fayli `D:\PhD-ishi\yozilgan-maqolalar\kosinus-jamris\` ga ko'chirildi | 2026-11-25 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
