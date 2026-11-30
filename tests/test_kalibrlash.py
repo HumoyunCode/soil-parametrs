@@ -89,6 +89,25 @@ def test_label_moslash_va_meta(tmp_path):
     assert meta["nuqtalar_soni"]["kalib"] + meta["nuqtalar_soni"]["test"] == 83
 
 
+# 1b. yil filtri
+def test_yil_filtri_boshqa_yillarni_chiqaradi(tmp_path):
+    _sintetik(tmp_path)
+    ust = ["id", "lat", "lon", "yil", "label_1", "qism", "blok", "holat", "ph", "iqlim_holat"]
+    qator = list(csv.DictReader(open(tmp_path / "kirish.csv", encoding="utf-8")))
+    for i, q in enumerate(qator):
+        q["yil"] = 2016 if i < 60 else 2017
+    _yoz(tmp_path / "kirish.csv", ust, qator)
+    hammasi, ch0, _, _ = kb.nuqtalarni_yig(str(tmp_path))
+    nuqtalar, chiqarilgan, _, _ = kb.nuqtalarni_yig(str(tmp_path), 2016)
+    assert len(hammasi) == 84 and ch0 == {}
+    assert {n["id"] for n in nuqtalar} == {q["id"] for q in qator[:60]}
+    assert chiqarilgan == {"yil_filtri": 24}
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5, yil=2016)
+    assert meta["yil_filtri"] == 2016
+    assert json.load(open(tmp_path / "c" / "meta.json", encoding="utf-8"))["yil_filtri"] == 2016
+    assert kb.ishga_tushir(str(tmp_path), str(tmp_path / "d"), bootstrap=5)["yil_filtri"] is None
+
+
 # 2. gibrid = agregat
 def test_gibrid_agregatga_teng():
     mu = {"ph": 1.0, "gumus": 0.9, "tekstura": 0.8}

@@ -106,10 +106,11 @@ def portal_ekin_nomi(nom: str) -> Optional[str]:
     raise ValueError(f"portal.csv dagi ekin nomi moslik jadvalida yo'q: {nom!r}")
 
 
-def nuqtalarni_yig(natija: str) -> tuple:
+def nuqtalarni_yig(natija: str, yil: Optional[int] = None) -> tuple:
     """kirish.csv, mu.csv, portal.csv -> (nuqtalar, chiqarilgan, iqlim_bor_soni, mu_ec_bor_soni).
 
     nuqta = {id, qism, blok, kuzatilgan, ph, mu{ekin:{omil:v}}, t_mavsum{ekin:v}, kosinus{ekin:S}}.
+    yil berilsa, kirish.csv dagi yil shu qiymatga teng bo'lmagan nuqtalar chiqariladi ("yil_filtri").
     """
     kirish = _oqi(os.path.join(natija, "kirish.csv"))
     mu_q = _oqi(os.path.join(natija, "mu.csv"))
@@ -141,6 +142,9 @@ def nuqtalarni_yig(natija: str) -> tuple:
     iqlim_bor = 0
     ec_bor = 0
     for k in kirish:
+        if yil is not None and k.get("yil", "").strip() != str(yil):
+            chiqarilgan["yil_filtri"] += 1
+            continue
         if k["holat"].strip() != "ok":
             chiqarilgan["holat_ok_emas"] += 1
             continue
@@ -458,8 +462,9 @@ def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, t
     return chiq
 
 
-def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 1000, seed: int = 42) -> dict:
-    nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija)
+def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 1000, seed: int = 42,
+                 yil: Optional[int] = None) -> dict:
+    nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija, yil)
     os.makedirs(chiqish, exist_ok=True)
 
     gamma, tor, tek = kalibrla(nuqtalar, eps)
@@ -501,6 +506,7 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
         "mu_ec_bor_soni": ec_bor,
         "seed": seed,
         "bootstrap": bootstrap,
+        "yil_filtri": yil,
     }
     with open(os.path.join(chiqish, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
@@ -514,8 +520,9 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--eps", type=float, default=0.05)
     ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
+    ap.add_argument("--yil", type=int, default=None, help="faqat kirish.csv dagi yil shunga teng nuqtalar (ixtiyoriy)")
     a = ap.parse_args(argv)
-    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed)
+    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil)
     print(f"gamma={meta['gamma']}, eps={meta['eps']}, nuqtalar={meta['nuqtalar_soni']}, "
           f"iqlim_bor={meta['iqlim_bor_soni']}")
     print(f"Natijalar: {a.chiqish}")
