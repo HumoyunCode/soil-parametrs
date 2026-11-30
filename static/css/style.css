@@ -994,6 +994,10 @@ body {
   color: #f87171;
 }
 
+.crop-note.noparam {
+  color: #9ca3af;
+}
+
 .crop-meta-chips {
   display: flex;
   gap: 6px;

@@ -1544,6 +1544,9 @@ function gibNotes(c) {
   if (Array.isArray(c.yoq_omillar) && c.yoq_omillar.length > 0) {
     notes.push({ text: t("gib_note_missing", { factors: c.yoq_omillar.map(gibFactorName).join(", ") }), rej: false, missing: true });
   }
+  if (Array.isArray(c.parametr_yoq) && c.parametr_yoq.length > 0) {
+    notes.push({ text: t("gib_note_no_param", { factors: c.parametr_yoq.map(gibFactorName).join(", ") }), rej: false, noParam: true });
+  }
   return notes;
 }
 
@@ -1593,8 +1596,9 @@ function renderGibridCrops(gibrid) {
     const notes = gibNotes(c).map((n) => {
       const icon = n.rej ? '<i class="fa-solid fa-ban"></i>'
         : (n.missing ? '<i class="fa-solid fa-circle-question"></i>'
-          : '<i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i>');
-      return `<span class="${n.rej ? "crop-note rej" : "crop-note"}">${icon} ${escapeHtml(n.text)}</span>`;
+          : (n.noParam ? '<i class="fa-solid fa-circle-minus"></i>'
+            : '<i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i>'));
+      return `<span class="${n.rej ? "crop-note rej" : (n.noParam ? "crop-note noparam" : "crop-note")}">${icon} ${escapeHtml(n.text)}</span>`;
     }).join("");
     html += `
       <div class="crop-item">

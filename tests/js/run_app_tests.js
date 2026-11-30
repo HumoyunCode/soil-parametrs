@@ -1126,6 +1126,16 @@ test("T08b: renderGibridCrops: yoq_omillar matni, cheklovchi omil va banner chiq
   assert.ok(html.includes("badge-opt") && html.includes("width: 84.1%"), html);
 });
 
+test("T08b1: renderGibridCrops: parametr_yoq alohida kulrang matn bilan chiqadi", async () => {
+  const sb = makeSandbox();
+  const g = gibData([gibCrop({ parametr_yoq: ["ec"] })]);
+  sb.ev(`renderGibridCrops(${JSON.stringify(g)})`);
+  const html = sb.el("cropList").innerHTML;
+  assert.ok(html.includes("Bu ekin uchun parametr yo&#39;q: sho&#39;rlanish (EC)"), html);
+  assert.ok(html.includes("crop-note noparam"), html);
+  assert.ok(!html.includes("Ma&#39;lumot yo&#39;q"), html);
+});
+
 test("T08b2: holat_parametr bo'sh bo'lsa banner yo'q; hisoblanmadi -> S o'rniga '—', bar 0", async () => {
   const sb = makeSandbox();
   const g = gibData([gibCrop({ S: null, holat: "hisoblanmadi", min_omil: null, yoq_omillar: ["ph"] })], { holat_parametr: null });

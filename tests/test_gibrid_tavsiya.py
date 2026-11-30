@@ -152,12 +152,39 @@ def test_tekstura_1_3_ogohlantirishi_va_en():
     en = gt.gibrid_tavsiya(qum, SAL, _iqlim(), "sugoriladigan", lang="en")
     assert "no source score for this texture class" in en["ogohlantirishlar"]
     assert all(not UZ_BELGI.search(w) for w in en["ogohlantirishlar"])
-    assert all(r["mu"]["tekstura"] is None and "tekstura" in r["yoq_omillar"] for r in uz["ekinlar"])
+    # kirish (sinf) bor, lekin manbada ball yo'q -> parametr_yoq, yoq_omillar emas
+    assert all(r["mu"]["tekstura"] is None and "tekstura" in r["parametr_yoq"]
+               and "tekstura" not in r["yoq_omillar"] for r in uz["ekinlar"])
 
 
 def test_bug_doy_sovuqsiz_yoq_omil_emas():
     r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan"))[("kuzgi bug'doy", False)]
     assert r["mu"]["sovuqsiz"] is None and "sovuqsiz" not in r["yoq_omillar"]
+
+
+def test_yoq_olma_parametr_yoq():
+    """(a) olma: EC kirishi bor, lekin ekin parametri yo'q (EC, sovuqsiz) -> parametr_yoq."""
+    r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan"))[("olma", False)]
+    assert r["yoq_omillar"] == []
+    assert r["parametr_yoq"] == ["ec", "sovuqsiz"]
+
+
+def test_yoq_gozo_iqlim_yoq():
+    """(b) g'o'za, iqlim yo'q: harorat va sovuqsiz kirishi yo'q -> yoq_omillar; parametr_yoq bo'sh."""
+    r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, None, "sugoriladigan"))[("g'o'za", False)]
+    assert r["yoq_omillar"] == ["harorat", "sovuqsiz"]
+    assert r["parametr_yoq"] == []
+
+
+def test_yoq_kuzgi_bugdoy_ikkala_royxat_bosh():
+    """(c) kuzgi bug'doy: sovuqqa sezgir emas, iqlim bor -> ikkala ro'yxat bo'sh."""
+    r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan"))[("kuzgi bug'doy", False)]
+    assert r["yoq_omillar"] == [] and r["parametr_yoq"] == []
+
+
+def test_yoq_iqlim_bor_harorat_yoq_omil_emas():
+    g = gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan")
+    assert all("harorat" not in r["yoq_omillar"] and "harorat" not in r["parametr_yoq"] for r in g["ekinlar"])
 
 
 def test_tartib_S_kamayishi_va_hisoblanmadi_oxirida():
