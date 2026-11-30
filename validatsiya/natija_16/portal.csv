@@ -1,0 +1,161 @@
+id,ekin,S_final,orin,iqlim_ishlatildi
+1,Kuzgi bug'doy,0.898,1,1
+1,G'o'za (paxta),0.848,2,1
+1,Mosh (takroriy),0.848,3,1
+1,Kungaboqar,0.847,4,1
+1,Makkajo'xori (don),0.844,5,1
+1,Soya,0.844,6,1
+1,Loviya,0.736,7,1
+1,Yeryong'oq,0.557,8,1
+1,Sabzi,0.553,9,1
+1,Kartoshka,0.0,10,1
+2,Kuzgi bug'doy,0.877,1,1
+2,Mosh (takroriy),0.849,2,1
+2,G'o'za (paxta),0.848,3,1
+2,Kungaboqar,0.848,4,1
+2,Makkajo'xori (don),0.843,5,1
+2,Soya,0.843,6,1
+2,Loviya,0.69,7,1
+2,Yeryong'oq,0.523,8,1
+2,Sabzi,0.519,9,1
+2,Kartoshka,0.0,10,1
+3,Kuzgi bug'doy,0.897,1,1
+3,G'o'za (paxta),0.847,2,1
+3,Mosh (takroriy),0.847,3,1
+3,Kungaboqar,0.847,4,1
+3,Makkajo'xori (don),0.844,5,1
+3,Soya,0.844,6,1
+3,Loviya,0.73,7,1
+3,Yeryong'oq,0.557,8,1
+3,Sabzi,0.552,9,1
+3,Kartoshka,0.0,10,1
+4,Kuzgi bug'doy,0.898,1,1
+4,G'o'za (paxta),0.848,2,1
+4,Mosh (takroriy),0.848,3,1
+4,Kungaboqar,0.848,4,1
+4,Makkajo'xori (don),0.845,5,1
+4,Soya,0.845,6,1
+4,Loviya,0.734,7,1
+4,Yeryong'oq,0.557,8,1
+4,Sabzi,0.553,9,1
+4,Kartoshka,0.0,10,1
+5,G'o'za (paxta),0.999,1,1
+5,Mosh (takroriy),0.999,2,1
+5,Kungaboqar,0.998,3,1
+5,Kuzgi bug'doy,0.918,4,1
+5,Makkajo'xori (don),0.917,5,1
+5,Soya,0.917,6,1
+5,Loviya,0.772,7,1
+5,Yeryong'oq,0.637,8,1
+5,Sabzi,0.634,9,1
+5,Kartoshka,0.0,10,1
+6,G'o'za (paxta),0.999,1,1
+6,Mosh (takroriy),0.999,2,1
+6,Kungaboqar,0.999,3,1
+6,Makkajo'xori (don),0.919,4,1
+6,Soya,0.919,5,1
+6,Kuzgi bug'doy,0.919,6,1
+6,Loviya,0.777,7,1
+6,Yeryong'oq,0.637,8,1
+6,Sabzi,0.634,9,1
+6,Kartoshka,0.0,10,1
+7,Kuzgi bug'doy,0.897,1,1
+7,G'o'za (paxta),0.847,2,1
+7,Mosh (takroriy),0.847,3,1
+7,Kungaboqar,0.846,4,1
+7,Makkajo'xori (don),0.844,5,1
+7,Soya,0.843,6,1
+7,Loviya,0.729,7,1
+7,Yeryong'oq,0.556,8,1
+7,Sabzi,0.552,9,1
+7,Kartoshka,0.0,10,1
+8,Kuzgi bug'doy,0.911,1,1
+8,G'o'za (paxta),0.847,2,1
+8,Mosh (takroriy),0.847,3,1
+8,Kungaboqar,0.847,4,1
+8,Makkajo'xori (don),0.845,5,1
+8,Soya,0.845,6,1
+8,Loviya,0.736,7,1
+8,Yeryong'oq,0.56,8,1
+8,Sabzi,0.556,9,1
+8,Kartoshka,0.0,10,1
+9,Kuzgi bug'doy,0.876,1,1
+9,Mosh (takroriy),0.847,2,1
+9,G'o'za (paxta),0.847,3,1
+9,Kungaboqar,0.847,4,1
+9,Makkajo'xori (don),0.844,5,1
+9,Soya,0.843,6,1
+9,Loviya,0.643,7,1
+9,Yeryong'oq,0.523,8,1
+9,Sabzi,0.518,9,1
+9,Kartoshka,0.0,10,1
+10,Kuzgi bug'doy,0.937,1,1
+10,G'o'za (paxta),0.848,2,1
+10,Mosh (takroriy),0.847,3,1
+10,Makkajo'xori (don),0.847,4,1
+10,Kungaboqar,0.847,5,1
+10,Soya,0.847,6,1
+10,Loviya,0.653,7,1
+10,Yeryong'oq,0.565,8,1
+10,Sabzi,0.562,9,1
+10,Kartoshka,0.0,10,1
+11,Mosh (takroriy),0.847,1,1
+11,G'o'za (paxta),0.846,2,1
+11,Kungaboqar,0.845,3,1
+11,Kuzgi bug'doy,0.796,4,1
+11,Makkajo'xori (don),0.583,5,1
+11,Soya,0.583,6,1
+11,Yeryong'oq,0.575,7,1
+11,Sabzi,0.567,8,1
+11,Loviya,0.546,9,1
+11,Kartoshka,0.0,10,1
+12,Kuzgi bug'doy,0.867,1,1
+12,G'o'za (paxta),0.849,2,1
+12,Kungaboqar,0.848,3,1
+12,Mosh (takroriy),0.844,4,1
+12,Loviya,0.729,5,1
+12,Makkajo'xori (don),0.681,6,1
+12,Soya,0.68,7,1
+12,Yeryong'oq,0.558,8,1
+12,Sabzi,0.549,9,1
+12,Kartoshka,0.0,10,1
+13,Mosh (takroriy),0.849,1,1
+13,G'o'za (paxta),0.848,2,1
+13,Kungaboqar,0.847,3,1
+13,Kuzgi bug'doy,0.798,4,1
+13,Loviya,0.618,5,1
+13,Makkajo'xori (don),0.59,6,1
+13,Soya,0.59,7,1
+13,Yeryong'oq,0.524,8,1
+13,Sabzi,0.511,9,1
+13,Kartoshka,0.0,10,1
+14,Mosh (takroriy),0.848,1,1
+14,G'o'za (paxta),0.848,2,1
+14,Kungaboqar,0.848,3,1
+14,Kuzgi bug'doy,0.846,4,1
+14,Makkajo'xori (don),0.837,5,1
+14,Soya,0.836,6,1
+14,Yeryong'oq,0.443,7,1
+14,Sabzi,0.437,8,1
+14,Loviya,0.17,9,1
+14,Kartoshka,0.0,10,1
+15,Kuzgi bug'doy,0.963,1,1
+15,Soya,0.845,2,1
+15,G'o'za (paxta),0.845,3,1
+15,Kungaboqar,0.845,4,1
+15,Makkajo'xori (don),0.841,5,1
+15,Mosh (takroriy),0.702,6,1
+15,Loviya,0.615,7,1
+15,Yeryong'oq,0.563,8,1
+15,Sabzi,0.558,9,1
+15,Kartoshka,0.0,10,1
+16,Kuzgi bug'doy,0.965,1,1
+16,Soya,0.847,2,1
+16,G'o'za (paxta),0.847,3,1
+16,Kungaboqar,0.846,4,1
+16,Makkajo'xori (don),0.842,5,1
+16,Mosh (takroriy),0.703,6,1
+16,Loviya,0.623,7,1
+16,Yeryong'oq,0.564,8,1
+16,Sabzi,0.559,9,1
+16,Kartoshka,0.0,10,1

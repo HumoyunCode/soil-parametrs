@@ -6,3 +6,4 @@ climate_raw/
 .claude/settings.local.json
 validatsiya/natija/
 *.log
+climate_data/recent_201*.json.gz

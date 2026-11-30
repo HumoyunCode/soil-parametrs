@@ -1,0 +1,12 @@
+{
+  "sana": "2026-11-30",
+  "git_commit": "3e70f70",
+  "nuqtalar_soni": 16,
+  "ok_soni": 16,
+  "holatlar": {
+    "ok": 16
+  },
+  "iqlim_bor_soni": 16,
+  "parametrlar_versiya": "v1",
+  "soil_backend": "raster"
+}
