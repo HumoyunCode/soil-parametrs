@@ -307,9 +307,10 @@ def test_umumiy_chiqish_fayllari(tmp_path):
     meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=10)
     um = list(csv.DictReader(open(tmp_path / "c" / "modellar_umumiy.csv", encoding="utf-8")))
     assert "top3" not in um[0] and "top3_teng" not in um[0]
-    assert {q["toplam"] for q in um} == {"umumiy"} and len(um) == 6
+    assert {q["toplam"] for q in um} == {"umumiy"} and len(um) == 7
     farq = list(csv.DictReader(open(tmp_path / "c" / "farqlar.csv", encoding="utf-8")))
-    assert {(q["juft"], q["toplam"]) for q in farq} == {("gibrid-kosinus", "umumiy"), ("gibrid-wgm", "toliq")}
+    assert {(q["juft"], q["toplam"]) for q in farq} == {("gibrid-kosinus", "umumiy"), ("gibrid-wgm", "toliq"),
+                                                                    ("gibrid-chastota", "toliq"), ("kosinus-chastota", "umumiy")}
     tq = list(csv.DictReader(open(tmp_path / "c" / "modellar_test.csv", encoding="utf-8")))
     assert {q["toplam"] for q in tq} == {"toliq"}
     assert meta["umumiy"]["nuqtalar_soni"] == 28        # sintetik: test qismida cotton, wheat, maize, wheat-other
@@ -406,9 +407,69 @@ def test_t10_chiqish_ustunlari_va_farqlar(tmp_path):
         assert u in tq[0] and tq[0][u] != ""
     ic = list(csv.DictReader(open(tmp_path / "c" / "nuqta_ichi_ekinlar.csv", encoding="utf-8")))
     assert list(ic[0]) == ["toplam", "model", "ekin", "n", "nuqta_ichi"]
-    assert {q["toplam"] for q in ic} == {"toliq", "umumiy"} and len(ic) == 2 * 6 * len(kb.EKINLAR)
+    assert {q["toplam"] for q in ic} == {"toliq", "umumiy"} and len(ic) == 2 * 7 * len(kb.EKINLAR)
     farq = list(csv.DictReader(open(tmp_path / "c" / "farqlar.csv", encoding="utf-8")))
     assert {(q["juft"], q["toplam"], q["metrika"]) for q in farq if q["metrika"] == "nuqta_ichi"} == \
-           {("gibrid-kosinus", "umumiy", "nuqta_ichi"), ("gibrid-wgm", "toliq", "nuqta_ichi")}
+           {("gibrid-kosinus", "umumiy", "nuqta_ichi"), ("gibrid-wgm", "toliq", "nuqta_ichi"),
+            ("gibrid-chastota", "toliq", "nuqta_ichi"), ("kosinus-chastota", "umumiy", "nuqta_ichi")}
     gt = list(csv.DictReader(open(tmp_path / "c" / "gamma_tori.csv", encoding="utf-8")))
     assert "nuqta_ichi" in gt[0] and gt[0]["nuqta_ichi"] != ""
+
+
+# ---------------------------------------------------------------------------
+# T11: bazaviy model "chastota"
+# ---------------------------------------------------------------------------
+
+def _nq(id_, qism, kuz):
+    return {"id": id_, "qism": qism, "blok": id_, "kuzatilgan": kuz, "ph": None, "mu": {}, "t_mavsum": {}, "kosinus": {}}
+
+
+def _chastota_S(nuqtalar):
+    d = kb.ballar_df(nuqtalar, 0.5, 0.05, ("chastota",))
+    return {(q["id"], q["ekin"]): q["S"] for q in d.to_dict("records")}
+
+
+def test_t11_1_ulushlar():
+    kalib = [_nq(f"g{i}", "kalib", "g'o'za") for i in range(3)] + [_nq("b0", "kalib", "kuzgi bug'doy")]
+    p = kb.chastota_ulushlar(kalib)
+    assert p["g'o'za"] == pytest.approx(0.75) and p["kuzgi bug'doy"] == pytest.approx(0.25)
+    assert all(p[e] == 0.0 for e in EKINLAR if e not in ("g'o'za", "kuzgi bug'doy"))   # 0 (None emas)
+    S = _chastota_S(kalib)
+    assert S[("g0", "g'o'za")] == pytest.approx(75.0) and S[("g0", "sholi")] == 0.0
+    assert kb.chastota_ulushlar([_nq("t", "test", "g'o'za")]) == {e: None for e in EKINLAR}   # kalib yo'q: to'qima yo'q
+
+
+def test_t11_2_test_malumoti_ishlatilmaydi():
+    kalib = [_nq(f"g{i}", "kalib", "g'o'za") for i in range(3)] + [_nq("b0", "kalib", "kuzgi bug'doy")]
+    a = _chastota_S(kalib + [_nq("t1", "test", "sholi"), _nq("t2", "test", "beda")])
+    b = _chastota_S(kalib + [_nq("t1", "test", "g'o'za"), _nq("t2", "test", "kartoshka")])
+    assert [v for (i, e), v in a.items() if i == "t1"] == [v for (i, e), v in b.items() if i == "t1"]
+    assert kb.chastota_ulushlar(kalib + [_nq("t1", "test", "sholi")]) == kb.chastota_ulushlar(kalib)
+
+
+def test_t11_3_nuqta_ichida():
+    nuq = [_nq(f"k{i}", "kalib", "kuzgi bug'doy") for i in range(4)] + [_nq("t", "test", "kuzgi bug'doy")]
+    d = kb.ballar_df(nuq, 0.5, 0.05, ("chastota",))
+    m = kb.metrikalar(d[d["qism"] == "test"], "chastota")
+    assert m["nuqta_ichi"] == pytest.approx(1.0)       # bug'doy 100, qolganlari 0
+
+
+def test_t11_4_farq(tmp_path):
+    _sintetik(tmp_path)
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=10)
+    tq = {q["model"]: q for q in csv.DictReader(open(tmp_path / "c" / "modellar_test.csv", encoding="utf-8"))}
+    uq = {q["model"]: q for q in csv.DictReader(open(tmp_path / "c" / "modellar_umumiy.csv", encoding="utf-8"))}
+    farq = {(q["juft"], q["toplam"], q["metrika"]): q
+            for q in csv.DictReader(open(tmp_path / "c" / "farqlar.csv", encoding="utf-8"))}
+    for juft, toplam, jad, a, b in (("gibrid-chastota", "toliq", tq, "gibrid", "chastota"),
+                                    ("kosinus-chastota", "umumiy", uq, "kosinus", "chastota")):
+        for metrika in ("nuqta_ichi", "auc_makro"):
+            q = farq[(juft, toplam, metrika)]
+            qol = float(jad[a][metrika]) - float(jad[b][metrika])          # qo'lda: ikki modelning ayirmasi
+            assert float(q["farq"]) == pytest.approx(qol, abs=1e-9)
+            assert q["q2.5"] != "" and q["q97.5"] != ""                    # bootstrap oralig'i
+        assert (juft, toplam, "yaroqli_ulush") not in farq
+    # chastota_ulushlar meta.json da: kalib qismidagi ulushlar, yig'indi 1
+    ul = json.load(open(tmp_path / "c" / "meta.json", encoding="utf-8"))["chastota_ulushlar"]
+    assert set(ul) == set(EKINLAR) and sum(ul.values()) == pytest.approx(1.0)
+    assert ul == meta["chastota_ulushlar"] and "chastota" in tq and "chastota" in uq

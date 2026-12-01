@@ -70,6 +70,7 @@ S   = 100 · K · min(μ')^γ · WGM^(1−γ)
   ```
   Teng ball chegarasi 0.5 `tartiblash` dagi bilan bir xil (kodda `TENG_FARQ`). Qiymatlar: 0.5 = tasodif, 1.0 = kuzatilgan ekin har doim eng yuqori, 0.0 = har doim eng past. `nuqta_ichi_gozasiz` kuzatilgan ekini g'o'za bo'lgan nuqtalarsiz hisoblanadi. Kosinus bilan solishtirishda (umumiy to'plam) J faqat 4 ta umumiy ekindan olinadi.
 - **Boshqa metrikalar:** Top-1, Top-3, har bir ekin uchun AUC.
+- Bazaviy model `chastota`: ekinlar kalibrlash qismidagi uchrash ulushi bo'yicha tartiblanadi (S = 100·p(ekin), tuproq va iqlim ishlatilmaydi).
 - **Solishtiriladigan modellar:** kosinus (portal), sof Libix, WGM, SAW, Storie, gibrid.
 - **Sezgirlik tahlili:** vaznlar ±20%, γ, trapetsiya chekkalari ±10%.
 - **Cheklovlar:** g'o'za davlat buyurtmasi bilan ekiladi; hosildorlik ma'lumoti yo'q, o'rniga tuman statistikasi ishlatiladi; kartoshka Nanay va G'ova misolida alohida tekshiriladi.

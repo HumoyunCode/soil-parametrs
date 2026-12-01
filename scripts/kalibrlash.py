@@ -1,5 +1,5 @@
 """
-T06, T10: gibrid modelda γ ni kalibrlash va 6 ta modelni test qismida solishtirish.
+T06, T10, T11: gibrid modelda γ ni kalibrlash va 7 ta modelni test qismida solishtirish.
 
     python scripts/kalibrlash.py --natija validatsiya/natija --chiqish validatsiya/natija/t06 [--eps 0.05] [--bootstrap 1000] [--seed 42]
 
@@ -33,8 +33,9 @@ from scripts import ommaviy_hisob  # noqa: E402  (csv_yoz, git_commit)
 
 EKINLAR = tuple(ekin_parametrlari.yukla()["ekinlar"])
 OMILLAR = ("ph", "gumus", "tekstura", "ec", "harorat", "sovuqsiz")
-MODELLAR = ("kosinus", "libix", "wgm", "saw", "storie", "gibrid")
+MODELLAR = ("kosinus", "libix", "wgm", "saw", "storie", "gibrid", "chastota")
 HISOBLANADIGAN = ("libix", "wgm", "saw", "storie", "gibrid")  # mu dan hisoblanadigan modellar
+# "chastota" (T11): tuproq va iqlimni ishlatmaydigan bazaviy model, S = 100 * p(ekin), p = kalib qismidagi uchrash ulushi
 
 YAROQLI_CHEGARA = 50.0
 TENG_FARQ = 0.5          # S farqi shundan kichik bo'lsa teng ball
@@ -212,14 +213,28 @@ def _chegaralar(ekin: str) -> dict:
     return {n: [e[n].get(h) for h in "abcd"] for n in ("ph", "harorat")}
 
 
+def chastota_ulushlar(nuqtalar: Sequence[dict]) -> Dict[str, Optional[float]]:
+    """T11: p(ekin) = kalib qismida shu ekin kuzatilgan nuqtalar / kalib nuqtalari. Faqat qism = kalib ishlatiladi
+    (test qismidagi kuzatilgan ekinlar hisobga kirmaydi). Kalibda uchramagan ekin uchun 0.0.
+    Kalib nuqtalari umuman yo'q bo'lsa hamma p = None (to'qima qiymat yo'q)."""
+    kalib = [n["kuzatilgan"] for n in nuqtalar if n["qism"] == "kalib"]
+    if not kalib:
+        return {e: None for e in EKINLAR}
+    return {e: kalib.count(e) / len(kalib) for e in EKINLAR}
+
+
 def ballar_df(nuqtalar: Sequence[dict], gamma: float, eps: float, modellar: Sequence[str] = MODELLAR) -> pd.DataFrame:
-    """Uzun jadval: id, qism, blok, kuzatilgan, model, ekin, S, D (D faqat gibrid uchun, qolganida None)."""
+    """Uzun jadval: id, qism, blok, kuzatilgan, model, ekin, S, D (D faqat gibrid uchun, qolganida None).
+
+    "chastota" modeli uchun p shu nuqtalar ro'yxatidagi qism = kalib nuqtalaridan olinadi."""
     qatorlar = []
+    ulush = chastota_ulushlar(nuqtalar) if "chastota" in modellar else {}
     for n in nuqtalar:
         for ekin in EKINLAR:
             mu = n["mu"].get(ekin)
             s = modellar_S(mu, gamma, eps) if mu is not None else {m: None for m in HISOBLANADIGAN}
             s["kosinus"] = n["kosinus"].get(ekin)
+            s["chastota"] = None if ulush.get(ekin) is None else 100.0 * ulush[ekin]
             d = None
             if "gibrid" in modellar and mu is not None:
                 d = gibrid_model.teng_ball_kaliti({"ph": n["ph"], "harorat": n["t_mavsum"].get(ekin)},
@@ -504,12 +519,18 @@ def model_qatorlari(df: pd.DataFrame, boot: Optional[dict], toplam: str) -> tupl
     return qatorlar, auc_qator, ichi_qator
 
 
-def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, toplam: str) -> List[dict]:
+FARQ_METRIKALAR = (("yaroqli_ulush", "yaroqli"), ("auc_makro", "auc"), ("nuqta_ichi", "nuqta_ichi"))
+
+
+def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, toplam: str,
+                   metrikalar: Optional[Sequence[str]] = None) -> List[dict]:
     """a - b farqi (yaroqli_ulush, auc_makro va nuqta_ichi): nuqtaviy baho va bir xil bootstrap namunalarida 95% oraliq."""
     pa = next(q for q in qatorlar if q["model"] == a)
     pb = next(q for q in qatorlar if q["model"] == b)
     chiq = []
-    for metrika, kalit in (("yaroqli_ulush", "yaroqli"), ("auc_makro", "auc"), ("nuqta_ichi", "nuqta_ichi")):
+    for metrika, kalit in FARQ_METRIKALAR:
+        if metrikalar is not None and metrika not in metrikalar:
+            continue
         q = {"juft": f"{a}-{b}", "metrika": metrika, "farq": pa[metrika] - pb[metrika], "toplam": toplam}
         if boot:
             q["q2.5"], q["q97.5"] = _oraliq(boot[a][kalit] - boot[b][kalit])
@@ -537,7 +558,10 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
     umumiy_qator, _, ichi_umumiy = model_qatorlari(umumiy, boot_u, "umumiy")
     # gibrid - kosinus: umumiy to'plamda (bir xil nuqta va ekinlar); gibrid - WGM: to'liq to'plamda
     farq_qator = (farq_qatorlari(umumiy_qator, boot_u, "gibrid", "kosinus", "umumiy")
-                  + farq_qatorlari(test_qator, boot, "gibrid", "wgm", "toliq"))
+                  + farq_qatorlari(test_qator, boot, "gibrid", "wgm", "toliq")
+                  # T11: bazaviy model bilan solishtirish (faqat farqlash metrikalari)
+                  + farq_qatorlari(test_qator, boot, "gibrid", "chastota", "toliq", ("nuqta_ichi", "auc_makro"))
+                  + farq_qatorlari(umumiy_qator, boot_u, "kosinus", "chastota", "umumiy", ("nuqta_ichi", "auc_makro")))
 
     yoz = ommaviy_hisob.csv_yoz
     yoz(os.path.join(chiqish, "ballar.csv"), BALLAR_USTUNLAR, df.replace({np.nan: None}).to_dict("records"))
@@ -558,6 +582,7 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
                           "test": sum(n["qism"] == "test" for n in nuqtalar)},
         "umumiy": {"ekinlar": list(UMUMIY_EKINLAR), "nuqtalar_soni": int(umumiy["id"].nunique())},
         "chiqarilgan": chiqarilgan,
+        "chastota_ulushlar": chastota_ulushlar(nuqtalar),
         "iqlim_bor_soni": iqlim_bor,
         "mu_ec_bor_soni": ec_bor,
         "seed": seed,

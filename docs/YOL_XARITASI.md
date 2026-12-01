@@ -15,6 +15,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T08 | Portalga ulash: `/api/recommend?model=gibrid|kosinus`, frontendda model tanlovi | dasturchi | T06 | bajarildi; γ vaqtinchalik (0.5), T06 dan keyin JSON da yangilanadi. Yangi: 24 Python + 9 JS test; `gibrid_tavsiya.py` | 2026-11-30 (tuzatish: yo'q omil va parametr yo'qligi ajratildi; 507 pytest, 84 JS test) |
 | T09 | Tozalash: `scripts/maqola_hisob.py` va `tests/test_maqola_hisob.py` ni o'chirish, `README.md` ni yangilash | dasturchi | T05 | bajarildi: testlar 492 -> 462 (−27 test_maqola_hisob, −3 test_ekin_talablari); 6 ta maqola fayli `D:\PhD-ishi\yozilgan-maqolalar\kosinus-jamris\` ga ko'chirildi | 2026-11-25 |
 | T10 | Olmani chiqarish (`ekin_parametrlari.json` v1.1, 6 ta dala ekini) va nuqta ichidagi metrika (`nuqta_ichi`, γ shu bo'yicha tanlanadi) | dasturchi | T06, T08 | bajarildi: pytest 520 passed (+11 T10 testi, qolganlari JSON dagi ekinlar soniga moslandi), JS 84/84 va 22/22 | 2026-12-01 |
+| T11 | Bazaviy model `chastota` (`kalibrlash.py`): S = 100·p(ekin), p = kalib qismidagi uchrash ulushi; farqlar: gibrid−chastota, kosinus−chastota | dasturchi | T10 | bajarildi: pytest 524 passed (+4 T11 testi) | 2026-12-01 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```
