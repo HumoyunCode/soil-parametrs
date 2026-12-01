@@ -1,5 +1,5 @@
 """
-T06: gibrid modelda γ ni kalibrlash va 6 ta modelni test qismida solishtirish.
+T06, T10: gibrid modelda γ ni kalibrlash va 6 ta modelni test qismida solishtirish.
 
     python scripts/kalibrlash.py --natija validatsiya/natija --chiqish validatsiya/natija/t06 [--eps 0.05] [--bootstrap 1000] [--seed 42]
 
@@ -39,7 +39,8 @@ HISOBLANADIGAN = ("libix", "wgm", "saw", "storie", "gibrid")  # mu dan hisoblana
 YAROQLI_CHEGARA = 50.0
 TENG_FARQ = 0.5          # S farqi shundan kichik bo'lsa teng ball
 MIN_NAMUNA = 5           # AUC uchun ijobiy va salbiy nuqtalarning eng kam soni
-AUC_TENGLIK = 0.005      # γ tanlashda AUC "teng" deb sanaladigan farq
+NUQTA_ICHI_TENGLIK = 0.005   # γ tanlashda nuqta_ichi "teng" deb sanaladigan farq
+GOZA = "g'o'za"
 GAMMA_TORI = [round(i * 0.05, 2) for i in range(21)]
 EPS_TEKSHIRUV = (0.01, 0.05, 0.10)
 
@@ -50,27 +51,30 @@ LABEL_EKIN = {
     "wheat-other": "kuzgi bug'doy",
     "maize": "makkajo'xori",
     "rice": "sholi",
-    "orchard": "olma",  # proksi
     "alfalfa": "beda",
     "wheat-maize": "kuzgi bug'doy",   # asosiy ekin; takroriy makkajo'xori alohida hisoblanmaydi
     "potato-maize": "kuzgi bug'doy",
 }
+# Modelga kirmaydigan label lar -> meta.json dagi chiqarilish sababi (T10: olma ko'p yillik daraxt, model faqat dala ekinlari)
+LABEL_CHIQARILADI = {"orchard": "olma_chiqarilgan"}
 
-# portal.csv ekin nomlari (kichik harf, "(takroriy)" qo'shimchasisiz) -> 7 ekindan biri
+# portal.csv ekin nomlari (kichik harf, "(takroriy)" qo'shimchasisiz) -> modeldagi ekinlardan biri (EKINLAR)
 PORTAL_EKIN = {
     "g'o'za (paxta)": "g'o'za",
     "kuzgi bug'doy": "kuzgi bug'doy",
     "makkajo'xori (don)": "makkajo'xori",
     "kartoshka": "kartoshka",
 }
-# Portalda bor, lekin 7 ekinga kirmaydigan ekinlar: tashlab yuboriladi.
+# Portalda bor, lekin modeldagi ekinlarga kirmaydigan ekinlar: tashlab yuboriladi.
 PORTAL_TASHLANADI = {"mosh", "kungaboqar", "soya", "loviya", "sabzi", "yeryong'oq"}
 
 BALLAR_USTUNLAR = ["id", "qism", "blok", "kuzatilgan", "model", "ekin", "S"]
-GAMMA_USTUNLAR = ["gamma", "yaroqli_ulush", "auc_makro", "ortiqcha_yaroqli", "top1", "top3"]
+GAMMA_USTUNLAR = ["gamma", "yaroqli_ulush", "nuqta_ichi", "auc_makro", "ortiqcha_yaroqli", "top1", "top3"]
 EPS_USTUNLAR = ["eps"] + GAMMA_USTUNLAR[1:]
-TEST_USTUNLAR = ["model", "toplam", "n", "yaroqli_ulush", "yaroqli_q2.5", "yaroqli_q97.5", "auc_makro", "auc_q2.5",
+TEST_USTUNLAR = ["model", "toplam", "n", "yaroqli_ulush", "yaroqli_q2.5", "yaroqli_q97.5", "nuqta_ichi",
+                 "nuqta_ichi_q2.5", "nuqta_ichi_q97.5", "nuqta_ichi_gozasiz", "auc_makro", "auc_q2.5",
                  "auc_q97.5", "ortiqcha_yaroqli", "top1", "top3", "top3_teng", "teng_soni"]
+NUQTA_ICHI_EKIN_USTUNLAR = ["toplam", "model", "ekin", "n", "nuqta_ichi"]
 AUC_USTUNLAR = ["model", "ekin", "n_ijobiy", "n_salbiy", "auc"]
 FARQ_USTUNLAR = ["juft", "toplam", "metrika", "farq", "q2.5", "q97.5"]
 # Umumiy to'plam: portal baholay oladigan ekinlar (kartoshka kuzatilmagan, faqat "kuzatilmagan" ball sifatida qatnashadi)
@@ -93,7 +97,7 @@ def _oqi(yol: str) -> List[dict]:
 
 
 def portal_ekin_nomi(nom: str) -> Optional[str]:
-    """portal.csv dagi nomni 7 ekindan biriga moslaydi; tashlanadigan ekin uchun None; noma'lum nomda ValueError."""
+    """portal.csv dagi nomni modeldagi ekinlardan biriga moslaydi; tashlanadigan ekin uchun None; noma'lum nomda ValueError."""
     t = nom.strip().lower()
     for belgi in ("’", "‘", "ʻ", "ʼ", "`"):
         t = t.replace(belgi, "'")
@@ -148,9 +152,13 @@ def nuqtalarni_yig(natija: str, yil: Optional[int] = None) -> tuple:
         if k["holat"].strip() != "ok":
             chiqarilgan["holat_ok_emas"] += 1
             continue
-        ekin = LABEL_EKIN.get(k["label_1"].strip())
+        label = k["label_1"].strip()
+        if label in LABEL_CHIQARILADI:
+            chiqarilgan[LABEL_CHIQARILADI[label]] += 1
+            continue
+        ekin = LABEL_EKIN.get(label)
         if ekin is None:
-            chiqarilgan[f"label_1={k['label_1'].strip()}"] += 1
+            chiqarilgan[f"label_1={label}"] += 1
             continue
         if k["qism"] not in ("kalib", "test"):
             chiqarilgan[f"qism={k['qism']}"] += 1
@@ -231,7 +239,7 @@ def ballar_df(nuqtalar: Sequence[dict], gamma: float, eps: float, modellar: Sequ
 # ---------------------------------------------------------------------------
 
 def _massivlar(df: pd.DataFrame, model: str, idlar: Optional[List[str]] = None) -> tuple:
-    """(S[n,7], D[n,7], obs[n], idlar): ekinlar EKINLAR tartibida, yo'q qiymat NaN."""
+    """(S[n,E], D[n,E], obs[n], idlar), E = len(EKINLAR): ekinlar EKINLAR tartibida, yo'q qiymat NaN."""
     if idlar is None:
         idlar = sorted(df["id"].unique())
     d = df[df["model"] == model]
@@ -281,6 +289,45 @@ def _yaroqli_ulush(S: np.ndarray, obs: np.ndarray) -> float:
     return float((s_obs[v] >= YAROQLI_CHEGARA).mean()) if v.any() else float("nan")
 
 
+def nuqta_ichi_c(S: np.ndarray, obs: np.ndarray) -> np.ndarray:
+    """Har nuqta uchun c_i (T10). S[n,E], obs[n] = kuzatilgan ekin indeksi.
+
+    c_i = (#{j: S_o - S_j >= TENG_FARQ} + 0.5 * #{j: |S_o - S_j| < TENG_FARQ}) / |J|,
+    J = shu nuqtadagi boshqa ekinlar (S yo'q emas). S_o yo'q yoki J bo'sh bo'lsa nuqta chiqariladi (NaN).
+    """
+    c = np.full(len(obs), np.nan)
+    for i in range(len(obs)):
+        s_o = S[i, obs[i]]
+        if np.isnan(s_o):
+            continue
+        boshqa = np.delete(S[i], obs[i])
+        boshqa = boshqa[~np.isnan(boshqa)]
+        if len(boshqa) == 0:
+            continue
+        farq = s_o - boshqa
+        c[i] = (np.sum(farq >= TENG_FARQ) + 0.5 * np.sum(np.abs(farq) < TENG_FARQ)) / len(boshqa)
+    return c
+
+
+def _nuqta_ichi(S: np.ndarray, obs: np.ndarray, gozasiz: bool = False) -> float:
+    """c_i larning o'rtachasi; gozasiz=True bo'lsa kuzatilgan ekini g'o'za bo'lgan nuqtalarsiz."""
+    c = nuqta_ichi_c(S, obs)
+    if gozasiz:
+        c = c[obs != EKINLAR.index(GOZA)]
+    c = c[~np.isnan(c)]
+    return float(c.mean()) if len(c) else float("nan")
+
+
+def _nuqta_ichi_ekin(S: np.ndarray, obs: np.ndarray) -> dict:
+    """{ekin: (n, c o'rtachasi yoki None)}: kuzatilgan ekin bo'yicha."""
+    c = nuqta_ichi_c(S, obs)
+    chiq = {}
+    for j, e in enumerate(EKINLAR):
+        v = c[(obs == j) & ~np.isnan(c)]
+        chiq[e] = (int(len(v)), float(v.mean()) if len(v) else None)
+    return chiq
+
+
 def _guruhlar(ballar: List[float], farq: float = TENG_FARQ) -> List[tuple]:
     """S kamayish tartibida [(guruh hajmi, guruh boshi S)]: boshi bilan farqi < farq bo'lganlar bir guruh
     (gibrid_model.tartiblash dagi guruhlash bilan bir xil)."""
@@ -314,6 +361,9 @@ def metrikalar(df: pd.DataFrame, model: str) -> dict:
     natija = {
         "n": n,
         "yaroqli_ulush": _yaroqli_ulush(S, obs),
+        "nuqta_ichi": _nuqta_ichi(S, obs),
+        "nuqta_ichi_gozasiz": _nuqta_ichi(S, obs, gozasiz=True),
+        "nuqta_ichi_ekin": _nuqta_ichi_ekin(S, obs),
         "ortiqcha_yaroqli": float("nan"),
         "auc": {e: a for e, (a, _, _) in auc.items()},
         "auc_n": {e: (i, s) for e, (_, i, s) in auc.items()},
@@ -346,16 +396,16 @@ def metrikalar(df: pd.DataFrame, model: str) -> dict:
 # ---------------------------------------------------------------------------
 
 def gamma_tanla(qatorlar: List[dict]) -> float:
-    """qatorlar: [{gamma, auc_makro, yaroqli_ulush}]. Maqsad: auc_makro maksimum.
+    """qatorlar: [{gamma, nuqta_ichi, yaroqli_ulush}]. Maqsad (T10): nuqta_ichi maksimum.
 
-    AUC farqi < 0.005 bo'lgan γ lar teng sanaladi (eng yuqori AUC bilan solishtirib); ular orasida
+    nuqta_ichi farqi < 0.005 bo'lgan γ lar teng sanaladi (eng yuqorisi bilan solishtirib); ular orasida
     yaroqli_ulush kattasi, u ham teng bo'lsa kichik γ.
     """
-    bor = [q for q in qatorlar if q["auc_makro"] is not None and not math.isnan(q["auc_makro"])]
+    bor = [q for q in qatorlar if q["nuqta_ichi"] is not None and not math.isnan(q["nuqta_ichi"])]
     if not bor:
-        raise ValueError("hech bir γ uchun auc_makro hisoblanmadi (ijobiy/salbiy namuna yetarli emas)")
-    eng = max(q["auc_makro"] for q in bor)
-    nomzod = [q for q in bor if eng - q["auc_makro"] < AUC_TENGLIK]
+        raise ValueError("hech bir γ uchun nuqta_ichi hisoblanmadi (S_o yoki boshqa ekin ballari yo'q)")
+    eng = max(q["nuqta_ichi"] for q in bor)
+    nomzod = [q for q in bor if eng - q["nuqta_ichi"] < NUQTA_ICHI_TENGLIK]
     eng_y = max(q["yaroqli_ulush"] for q in nomzod)
     nomzod = [q for q in nomzod if eng_y - q["yaroqli_ulush"] < 1e-9]
     return min(q["gamma"] for q in nomzod)
@@ -363,7 +413,7 @@ def gamma_tanla(qatorlar: List[dict]) -> float:
 
 def _kalib_qator(df: pd.DataFrame) -> dict:
     m = metrikalar(df, "gibrid")
-    return {k: m[k] for k in ("yaroqli_ulush", "auc_makro", "ortiqcha_yaroqli", "top1", "top3")}
+    return {k: m[k] for k in ("yaroqli_ulush", "nuqta_ichi", "auc_makro", "ortiqcha_yaroqli", "top1", "top3")}
 
 
 def kalibrla(nuqtalar: Sequence[dict], eps: float) -> tuple:
@@ -386,7 +436,7 @@ def kalibrla(nuqtalar: Sequence[dict], eps: float) -> tuple:
 def bootstrap_hisobla(df: pd.DataFrame, modellar: Sequence[str], soni: int, seed: int) -> Dict[str, dict]:
     """Bloklar qaytarib tanlanadi; hamma modellar uchun bir xil namunalar.
 
-    -> {model: {"yaroqli": array(soni), "auc": array(soni)}}  (aniqlanmagan qiymat NaN)
+    -> {model: {"yaroqli": array(soni), "auc": array(soni), "nuqta_ichi": array(soni)}}  (aniqlanmagan qiymat NaN)
     """
     idlar = sorted(df["id"].unique())
     blok = df.drop_duplicates("id").set_index("id")["blok"].reindex(idlar).to_numpy()
@@ -402,6 +452,7 @@ def bootstrap_hisobla(df: pd.DataFrame, modellar: Sequence[str], soni: int, seed
         chiq[model] = {
             "yaroqli": np.array([_yaroqli_ulush(S[ix], obs[ix]) for ix in namunalar]),
             "auc": np.array([_auc_makro(S[ix], obs[ix]) for ix in namunalar]),
+            "nuqta_ichi": np.array([_nuqta_ichi(S[ix], obs[ix]) for ix in namunalar]),
         }
     return chiq
 
@@ -432,29 +483,33 @@ def umumiy_df(df: pd.DataFrame) -> pd.DataFrame:
 
 
 def model_qatorlari(df: pd.DataFrame, boot: Optional[dict], toplam: str) -> tuple:
-    """-> (modellar qatorlari, auc_ekinlar qatorlari). Top-3 va top3_teng har doim hisoblanadi (chiqarish chaqiruvchida)."""
-    qatorlar, auc_qator = [], []
+    """-> (modellar qatorlari, auc_ekinlar qatorlari, nuqta_ichi_ekinlar qatorlari).
+    Top-3 va top3_teng har doim hisoblanadi (chiqarish chaqiruvchida)."""
+    qatorlar, auc_qator, ichi_qator = [], [], []
     for model in MODELLAR:
         m = metrikalar(df, model)
         q = {"model": model, "toplam": toplam,
-             **{k: m[k] for k in ("n", "yaroqli_ulush", "auc_makro", "ortiqcha_yaroqli", "top1", "top3", "top3_teng",
-                                  "teng_soni")}}
+             **{k: m[k] for k in ("n", "yaroqli_ulush", "nuqta_ichi", "nuqta_ichi_gozasiz", "auc_makro",
+                                  "ortiqcha_yaroqli", "top1", "top3", "top3_teng", "teng_soni")}}
         if boot:
             q["yaroqli_q2.5"], q["yaroqli_q97.5"] = _oraliq(boot[model]["yaroqli"])
             q["auc_q2.5"], q["auc_q97.5"] = _oraliq(boot[model]["auc"])
+            q["nuqta_ichi_q2.5"], q["nuqta_ichi_q97.5"] = _oraliq(boot[model]["nuqta_ichi"])
         qatorlar.append(q)
         for e in EKINLAR:
             i, sal = m["auc_n"][e]
             auc_qator.append({"model": model, "ekin": e, "n_ijobiy": i, "n_salbiy": sal, "auc": m["auc"][e]})
-    return qatorlar, auc_qator
+            n_e, c_e = m["nuqta_ichi_ekin"][e]
+            ichi_qator.append({"toplam": toplam, "model": model, "ekin": e, "n": n_e, "nuqta_ichi": c_e})
+    return qatorlar, auc_qator, ichi_qator
 
 
 def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, toplam: str) -> List[dict]:
-    """a - b farqi (yaroqli_ulush va auc_makro): nuqtaviy baho va bir xil bootstrap namunalarida 95% oraliq."""
+    """a - b farqi (yaroqli_ulush, auc_makro va nuqta_ichi): nuqtaviy baho va bir xil bootstrap namunalarida 95% oraliq."""
     pa = next(q for q in qatorlar if q["model"] == a)
     pb = next(q for q in qatorlar if q["model"] == b)
     chiq = []
-    for metrika, kalit in (("yaroqli_ulush", "yaroqli"), ("auc_makro", "auc")):
+    for metrika, kalit in (("yaroqli_ulush", "yaroqli"), ("auc_makro", "auc"), ("nuqta_ichi", "nuqta_ichi")):
         q = {"juft": f"{a}-{b}", "metrika": metrika, "farq": pa[metrika] - pb[metrika], "toplam": toplam}
         if boot:
             q["q2.5"], q["q97.5"] = _oraliq(boot[a][kalit] - boot[b][kalit])
@@ -478,8 +533,8 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
 
     boot = bootstrap_hisobla(test, MODELLAR, bootstrap, seed) if bootstrap > 0 else None
     boot_u = bootstrap_hisobla(umumiy, MODELLAR, bootstrap, seed) if bootstrap > 0 else None
-    test_qator, auc_qator = model_qatorlari(test, boot, "toliq")
-    umumiy_qator, _ = model_qatorlari(umumiy, boot_u, "umumiy")
+    test_qator, auc_qator, ichi_test = model_qatorlari(test, boot, "toliq")
+    umumiy_qator, _, ichi_umumiy = model_qatorlari(umumiy, boot_u, "umumiy")
     # gibrid - kosinus: umumiy to'plamda (bir xil nuqta va ekinlar); gibrid - WGM: to'liq to'plamda
     farq_qator = (farq_qatorlari(umumiy_qator, boot_u, "gibrid", "kosinus", "umumiy")
                   + farq_qatorlari(test_qator, boot, "gibrid", "wgm", "toliq"))
@@ -491,6 +546,7 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
     yoz(os.path.join(chiqish, "modellar_test.csv"), TEST_USTUNLAR, test_qator)
     yoz(os.path.join(chiqish, "modellar_umumiy.csv"), UMUMIY_USTUNLAR, umumiy_qator)
     yoz(os.path.join(chiqish, "auc_ekinlar.csv"), AUC_USTUNLAR, auc_qator)
+    yoz(os.path.join(chiqish, "nuqta_ichi_ekinlar.csv"), NUQTA_ICHI_EKIN_USTUNLAR, ichi_test + ichi_umumiy)
     yoz(os.path.join(chiqish, "farqlar.csv"), FARQ_USTUNLAR, farq_qator)
 
     meta = {

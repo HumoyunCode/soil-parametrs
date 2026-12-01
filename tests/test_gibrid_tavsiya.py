@@ -8,6 +8,8 @@ from fastapi.testclient import TestClient
 
 import ekin_parametrlari as ep
 import ekin_tavsiya
+
+N_EKIN = len(ep.yukla()["ekinlar"])  # JSON dan (qattiq yozilmagan)
 import gibrid_model
 import gibrid_tavsiya as gt
 import iqlim_model as im
@@ -43,13 +45,13 @@ def _ekinlar(g):
 def test_1_oddiy():
     g = gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan")
     assert g["mavjud"] is True
-    assert len(g["ekinlar"]) == 8
+    assert len(g["ekinlar"]) == N_EKIN + 1
     e = _ekinlar(g)
     assert ("makkajo'xori", True) in e and ("makkajo'xori", False) in e
     assert e[("g'o'za", False)]["holat"] == "yaroqli"
     assert g["gamma"] == 0.5 and g["eps"] == 0.05
     assert g["holat_parametr"].startswith("vaqtinchalik")
-    assert [r["orin"] for r in g["ekinlar"]] == list(range(1, 9))
+    assert [r["orin"] for r in g["ekinlar"]] == list(range(1, N_EKIN + 2))
 
 
 def test_2_mu_ommaviy_hisob_bilan_mos():
@@ -58,7 +60,7 @@ def test_2_mu_ommaviy_hisob_bilan_mos():
     out = oh.nuqta_hisobla(nuqta, lambda lat, lon: {"layers": LAYERS, "salinity": SAL, "source": "soxta"},
                            lambda lat, lon, yil: _iqlim())
     qatorlar = out["mu"]
-    assert len(qatorlar) == 8
+    assert len(qatorlar) == N_EKIN + 1
     e = _ekinlar(g)
     for q in qatorlar:
         r = e[(q["ekin"], bool(q["takroriy"]))]
@@ -162,11 +164,11 @@ def test_bug_doy_sovuqsiz_yoq_omil_emas():
     assert r["mu"]["sovuqsiz"] is None and "sovuqsiz" not in r["yoq_omillar"]
 
 
-def test_yoq_olma_parametr_yoq():
-    """(a) olma: EC kirishi bor, lekin ekin parametri yo'q (EC, sovuqsiz) -> parametr_yoq."""
-    r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan"))[("olma", False)]
+def test_yoq_sholi_parametr_yoq():
+    """(a) sholi, iqlim bor: yo'q omil yo'q; sovuqsiz uchun ekin parametri yo'q -> parametr_yoq."""
+    r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan"))[("sholi", False)]
     assert r["yoq_omillar"] == []
-    assert r["parametr_yoq"] == ["ec", "sovuqsiz"]
+    assert r["parametr_yoq"] == ["sovuqsiz"]
 
 
 def test_yoq_gozo_iqlim_yoq():
@@ -234,7 +236,7 @@ def test_10_api_gibrid(env):
     b = r.json()
     assert b["model"] == "gibrid" and b["status"] == "success"
     assert "crop_suitability" not in b
-    assert len(b["gibrid"]["ekinlar"]) == 8
+    assert len(b["gibrid"]["ekinlar"]) == N_EKIN + 1
     assert b["gibrid"]["gamma"] == 0.5
     assert b["iqlim"]["used"] is True
     assert b["profile"]["milliy_sinf"] is not None

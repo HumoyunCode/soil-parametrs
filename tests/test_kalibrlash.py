@@ -15,7 +15,7 @@ from scripts import kalibrlash as kb
 EKINLAR = kb.EKINLAR
 MU_USTUN = ["id", "ekin", "takroriy", "t_mavsum", "mu_ph", "mu_gumus", "mu_tekstura", "mu_ec", "mu_harorat",
             "mu_sovuqsiz"]
-LABELLAR = ["cotton", "wheat", "maize", "rice", "orchard", "alfalfa", "wheat-other"]
+LABELLAR = ["cotton", "wheat", "maize", "rice", "alfalfa", "wheat-other"]
 
 
 def _yoz(yol, ustunlar, qatorlar):
@@ -81,12 +81,13 @@ def test_label_moslash_va_meta(tmp_path):
     nuqtalar, chiqarilgan, _, _ = kb.nuqtalarni_yig(str(tmp_path))
     kuz = {n["id"]: n["kuzatilgan"] for n in nuqtalar}
     assert qator[0]["id"] not in kuz
-    assert kuz[qator[1]["id"]] == "kuzgi bug'doy" and kuz[qator[2]["id"]] == "olma"
-    assert chiqarilgan == {"label_1=unknown": 1}
+    assert kuz[qator[1]["id"]] == "kuzgi bug'doy" and qator[2]["id"] not in kuz   # orchard chiqariladi (T10)
+    sabab = {"label_1=unknown": 1, "olma_chiqarilgan": 1}
+    assert chiqarilgan == sabab
     meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5)
-    assert meta["chiqarilgan"] == {"label_1=unknown": 1}
-    assert json.load(open(tmp_path / "c" / "meta.json", encoding="utf-8"))["chiqarilgan"] == {"label_1=unknown": 1}
-    assert meta["nuqtalar_soni"]["kalib"] + meta["nuqtalar_soni"]["test"] == 83
+    assert meta["chiqarilgan"] == sabab
+    assert json.load(open(tmp_path / "c" / "meta.json", encoding="utf-8"))["chiqarilgan"] == sabab
+    assert meta["nuqtalar_soni"]["kalib"] + meta["nuqtalar_soni"]["test"] == 82
 
 
 # 1b. yil filtri
@@ -144,7 +145,7 @@ def test_saw_storie():
 # 6. AUC mukammal
 def test_auc_mukammal():
     nuq = [(f"a{i}", "g'o'za", {"g'o'za": 90.0}) for i in range(5)] + \
-          [(f"b{i}", "olma", {"g'o'za": 10.0 + i}) for i in range(6)]
+          [(f"b{i}", "sholi", {"g'o'za": 10.0 + i}) for i in range(6)]
     m = kb.metrikalar(_df(nuq), "gibrid")
     assert m["auc"]["g'o'za"] == pytest.approx(1.0)
 
@@ -152,17 +153,17 @@ def test_auc_mukammal():
 # 7. AUC teng ballar
 def test_auc_teng_ballar():
     nuq = [(f"a{i}", "g'o'za", {"g'o'za": 70.0}) for i in range(5)] + \
-          [(f"b{i}", "olma", {"g'o'za": 70.0}) for i in range(6)]
+          [(f"b{i}", "sholi", {"g'o'za": 70.0}) for i in range(6)]
     assert kb.metrikalar(_df(nuq), "gibrid")["auc"]["g'o'za"] == pytest.approx(0.5)
 
 
 # 8. AUC kam namuna
 def test_auc_kam_namuna_makroga_kirmaydi():
-    nuq = [(f"a{i}", "g'o'za", {"g'o'za": 90.0, "olma": 10.0}) for i in range(5)] + \
-          [(f"b{i}", "olma", {"g'o'za": 10.0, "olma": 90.0}) for i in range(3)] + \
-          [(f"c{i}", "beda", {"g'o'za": 20.0, "olma": 30.0}) for i in range(6)]
+    nuq = [(f"a{i}", "g'o'za", {"g'o'za": 90.0, "sholi": 10.0}) for i in range(5)] + \
+          [(f"b{i}", "sholi", {"g'o'za": 10.0, "sholi": 90.0}) for i in range(3)] + \
+          [(f"c{i}", "beda", {"g'o'za": 20.0, "sholi": 30.0}) for i in range(6)]
     m = kb.metrikalar(_df(nuq), "gibrid")
-    assert m["auc"]["olma"] is None and m["auc_n"]["olma"][0] == 3
+    assert m["auc"]["sholi"] is None and m["auc_n"]["sholi"][0] == 3
     assert m["auc"]["g'o'za"] == pytest.approx(1.0)
     assert m["auc_makro"] == pytest.approx(m["auc"]["g'o'za"])  # beda ham <5 (ballar yo'q): faqat g'o'za
 
@@ -187,13 +188,13 @@ def test_top3_teng():
 
 # 11. γ tanlash teng holatda
 def test_gamma_tanlash_teng_holat():
-    q = [{"gamma": 0.2, "auc_makro": 0.600, "yaroqli_ulush": 0.8},
-         {"gamma": 0.5, "auc_makro": 0.603, "yaroqli_ulush": 0.8},
-         {"gamma": 0.9, "auc_makro": 0.500, "yaroqli_ulush": 0.9}]
+    q = [{"gamma": 0.2, "nuqta_ichi": 0.600, "yaroqli_ulush": 0.8},
+         {"gamma": 0.5, "nuqta_ichi": 0.603, "yaroqli_ulush": 0.8},
+         {"gamma": 0.9, "nuqta_ichi": 0.500, "yaroqli_ulush": 0.9}]
     assert kb.gamma_tanla(q) == 0.2
-    q[1]["yaroqli_ulush"] = 0.85          # AUC teng, yaroqli kattasi
+    q[1]["yaroqli_ulush"] = 0.85          # nuqta_ichi teng, yaroqli kattasi
     assert kb.gamma_tanla(q) == 0.5
-    q[1]["auc_makro"] = 0.61              # AUC aniq yuqori
+    q[1]["nuqta_ichi"] = 0.61             # nuqta_ichi aniq yuqori
     q[0]["yaroqli_ulush"] = 0.99
     assert kb.gamma_tanla(q) == 0.5
 
@@ -250,7 +251,7 @@ def test_chiqish_fayllari(tmp_path):
     _sintetik(tmp_path)
     meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=10)
     for f in ("ballar.csv", "gamma_tori.csv", "eps_tekshiruv.csv", "modellar_test.csv", "auc_ekinlar.csv",
-              "farqlar.csv", "meta.json"):
+              "nuqta_ichi_ekinlar.csv", "farqlar.csv", "meta.json"):
         assert (tmp_path / "c" / f).exists()
     ballar = list(csv.DictReader(open(tmp_path / "c" / "ballar.csv", encoding="utf-8")))
     assert list(ballar[0]) == kb.BALLAR_USTUNLAR
@@ -293,7 +294,7 @@ def test_umumiy_farq_faqat_ikkala_modelda_s_bor_katakda():
     assert len(hujayra) == 2 and hujayra["S"].isna().all()           # gibrid S = 99 ham olib tashlangan
 
     ml = {m: kb.metrikalar(u, m) for m in ("gibrid", "kosinus")}
-    qator = [{"model": m, "toplam": "umumiy", **{k: ml[m][k] for k in ("yaroqli_ulush", "auc_makro")}}
+    qator = [{"model": m, "toplam": "umumiy", **{k: ml[m][k] for k in ("yaroqli_ulush", "auc_makro", "nuqta_ichi")}}
              for m in ml]
     farq = {f["metrika"]: f for f in kb.farq_qatorlari(qator, None, "gibrid", "kosinus", "umumiy")}
     assert farq["auc_makro"]["farq"] == pytest.approx(ml["gibrid"]["auc_makro"] - ml["kosinus"]["auc_makro"])
@@ -311,4 +312,103 @@ def test_umumiy_chiqish_fayllari(tmp_path):
     assert {(q["juft"], q["toplam"]) for q in farq} == {("gibrid-kosinus", "umumiy"), ("gibrid-wgm", "toliq")}
     tq = list(csv.DictReader(open(tmp_path / "c" / "modellar_test.csv", encoding="utf-8")))
     assert {q["toplam"] for q in tq} == {"toliq"}
-    assert meta["umumiy"]["nuqtalar_soni"] == 24        # sintetik: test qismida cotton, wheat, maize, wheat-other
+    assert meta["umumiy"]["nuqtalar_soni"] == 28        # sintetik: test qismida cotton, wheat, maize, wheat-other
+
+
+# ---------------------------------------------------------------------------
+# T10: nuqta ichidagi metrika (spetsifikatsiya jadvali, 1-11)
+# ---------------------------------------------------------------------------
+
+def _ichi(nuq):
+    return kb.metrikalar(_df(nuq), "gibrid")
+
+
+def test_t10_1_mukammal():
+    m = _ichi([("p", "g'o'za", {"g'o'za": 90.0, "sholi": 50.0, "beda": 60.0})])
+    assert m["nuqta_ichi"] == pytest.approx(1.0)
+
+
+def test_t10_2_teng():
+    m = _ichi([("p", "g'o'za", {"g'o'za": 80.0, "sholi": 80.0, "beda": 80.0})])
+    assert m["nuqta_ichi"] == pytest.approx(0.5)
+
+
+def test_t10_3_eng_past():
+    m = _ichi([("p", "g'o'za", {"g'o'za": 10.0, "sholi": 50.0, "beda": 60.0})])
+    assert m["nuqta_ichi"] == pytest.approx(0.0)
+
+
+def test_t10_4_teng_chegarasi():
+    m = _ichi([("p", "g'o'za", {"g'o'za": 80.3, "sholi": 80.0})])
+    assert m["nuqta_ichi"] == pytest.approx(0.5)            # farq 0.3 < TENG_FARQ
+    m = _ichi([("p", "g'o'za", {"g'o'za": 80.5, "sholi": 80.0})])
+    assert m["nuqta_ichi"] == pytest.approx(1.0)            # farq = TENG_FARQ -> teng emas
+    assert kb.TENG_FARQ == 0.5
+
+
+def test_t10_5_aralash():
+    m = _ichi([("p", "g'o'za", {"g'o'za": 70.0, "sholi": 50.0, "beda": 70.0, "kartoshka": 90.0})])
+    assert m["nuqta_ichi"] == pytest.approx((1 + 0.5 + 0) / 3)
+
+
+def test_t10_6_so_yoq():
+    m = _ichi([("p", "g'o'za", {"sholi": 50.0, "beda": 60.0})])
+    assert math.isnan(m["nuqta_ichi"]) and m["n"] == 0
+
+
+def test_t10_7_boshqa_ekin_yoq():
+    m = _ichi([("p", "g'o'za", {"g'o'za": 90.0})])
+    assert math.isnan(m["nuqta_ichi"])
+    # J bo'sh nuqta o'rtachaga kirmaydi
+    m = _ichi([("p", "g'o'za", {"g'o'za": 90.0}), ("q", "sholi", {"sholi": 90.0, "beda": 10.0})])
+    assert m["nuqta_ichi"] == pytest.approx(1.0)
+
+
+def test_t10_8_gozasiz():
+    m = _ichi([("p", "g'o'za", {"g'o'za": 10.0, "sholi": 50.0}),
+               ("q", "kuzgi bug'doy", {"kuzgi bug'doy": 90.0, "sholi": 50.0})])
+    assert m["nuqta_ichi"] == pytest.approx(0.5)
+    assert m["nuqta_ichi_gozasiz"] == pytest.approx(1.0)
+    n_g, c_g = m["nuqta_ichi_ekin"]["g'o'za"]
+    n_b, c_b = m["nuqta_ichi_ekin"]["kuzgi bug'doy"]
+    assert (n_g, c_g, n_b, c_b) == (1, 0.0, 1, 1.0)
+    assert m["nuqta_ichi_ekin"]["beda"] == (0, None)
+
+
+def test_t10_9_gamma_tanlash():
+    q = [{"gamma": 0.3, "nuqta_ichi": 0.60, "yaroqli_ulush": 0.9},
+         {"gamma": 0.7, "nuqta_ichi": 0.62, "yaroqli_ulush": 0.5}]
+    assert kb.gamma_tanla(q) == 0.7
+
+
+def test_t10_10_olma_yoq():
+    ekinlar = ep.yukla()["ekinlar"]
+    assert len(ekinlar) == 6 and "olma" not in ekinlar
+    assert "olma" not in kb.EKINLAR and ep.yukla()["versiya"] == "v1.1"
+
+
+def test_t10_11_orchard(tmp_path):
+    _sintetik(tmp_path)
+    ust = ["id", "lat", "lon", "yil", "label_1", "qism", "blok", "holat", "ph", "iqlim_holat"]
+    qator = list(csv.DictReader(open(tmp_path / "kirish.csv", encoding="utf-8")))
+    qator[0]["label_1"] = "orchard"
+    _yoz(tmp_path / "kirish.csv", ust, qator)
+    nuqtalar, chiqarilgan, _, _ = kb.nuqtalarni_yig(str(tmp_path))
+    assert qator[0]["id"] not in {n["id"] for n in nuqtalar}
+    assert chiqarilgan == {"olma_chiqarilgan": 1}
+
+
+def test_t10_chiqish_ustunlari_va_farqlar(tmp_path):
+    _sintetik(tmp_path)
+    kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=10)
+    tq = list(csv.DictReader(open(tmp_path / "c" / "modellar_test.csv", encoding="utf-8")))
+    for u in ("nuqta_ichi", "nuqta_ichi_q2.5", "nuqta_ichi_q97.5", "nuqta_ichi_gozasiz"):
+        assert u in tq[0] and tq[0][u] != ""
+    ic = list(csv.DictReader(open(tmp_path / "c" / "nuqta_ichi_ekinlar.csv", encoding="utf-8")))
+    assert list(ic[0]) == ["toplam", "model", "ekin", "n", "nuqta_ichi"]
+    assert {q["toplam"] for q in ic} == {"toliq", "umumiy"} and len(ic) == 2 * 6 * len(kb.EKINLAR)
+    farq = list(csv.DictReader(open(tmp_path / "c" / "farqlar.csv", encoding="utf-8")))
+    assert {(q["juft"], q["toplam"], q["metrika"]) for q in farq if q["metrika"] == "nuqta_ichi"} == \
+           {("gibrid-kosinus", "umumiy", "nuqta_ichi"), ("gibrid-wgm", "toliq", "nuqta_ichi")}
+    gt = list(csv.DictReader(open(tmp_path / "c" / "gamma_tori.csv", encoding="utf-8")))
+    assert "nuqta_ichi" in gt[0] and gt[0]["nuqta_ichi"] != ""

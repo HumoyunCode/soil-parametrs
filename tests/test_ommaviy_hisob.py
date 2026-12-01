@@ -10,6 +10,8 @@ import soil_service
 import weather_service
 from scripts import ommaviy_hisob as oh
 
+N_EKIN = len(ep.yukla()["ekinlar"])  # JSON dan (qattiq yozilmagan)
+
 LAYER = {"phh2o": 7.8, "soc": 8.0, "clay": 25, "sand": 30, "silt": 45}
 LAYERS = {"0-5 cm": LAYER, "5-15 cm": LAYER, "15-30 cm": LAYER}
 USTUNLAR = ["id", "lon", "lat", "ekin", "ekinlar", "label_1", "label_2", "yil", "sana", "maydon_ga", "blok", "qism",
@@ -71,7 +73,7 @@ def _ishla(tmp_path, nuqtalar, tuproq=_tuproq, iqlim=_iqlim_24, **kw):
 def test_1_oddiy_nuqta(tmp_path):
     chiqish, _ = _ishla(tmp_path, [_nuqta()])
     mu = _oqi(chiqish, "mu.csv")
-    assert len(mu) == 7
+    assert len(mu) == N_EKIN
     g = next(q for q in mu if q["ekin"] == "g'o'za")
     assert float(g["mu_ph"]) == 1.0
     assert float(g["mu_gumus"]) == 1.0
@@ -92,7 +94,7 @@ def test_3_takroriy(tmp_path):
     chiqish, _ = _ishla(tmp_path, [_nuqta(label="wheat-maize")])
     mk = [q for q in _oqi(chiqish, "mu.csv") if q["ekin"] == "makkajo'xori"]
     assert sorted(q["takroriy"] for q in mk) == ["0", "1"]
-    assert len(_oqi(chiqish, "mu.csv")) == 8
+    assert len(_oqi(chiqish, "mu.csv")) == N_EKIN + 1
 
 
 def test_4_tuproq_xatosi(tmp_path):
@@ -107,7 +109,7 @@ def test_4_tuproq_xatosi(tmp_path):
     assert kirish[0]["holat"].startswith("ma'lumot yo'q")
     assert kirish[1]["holat"] == "ok"
     mu = _oqi(chiqish, "mu.csv")
-    assert all(q["id"] == "F2" for q in mu) and len(mu) == 7
+    assert all(q["id"] == "F2" for q in mu) and len(mu) == N_EKIN
     assert meta["ok_soni"] == 1 and meta["nuqtalar_soni"] == 2
 
 
@@ -134,7 +136,7 @@ def test_7_kesh(tmp_path):
     t2 = Sanagich(_tuproq)
     chiqish, _ = _ishla(tmp_path, [_nuqta()], tuproq=t2)
     assert t2.chaqiruvlar == []
-    assert len(_oqi(chiqish, "mu.csv")) == 7  # keshdan ham to'liq natija
+    assert len(_oqi(chiqish, "mu.csv")) == N_EKIN  # keshdan ham to'liq natija
     t3 = Sanagich(_tuproq)
     _ishla(tmp_path, [_nuqta()], tuproq=t3, qayta=True)
     assert len(t3.chaqiruvlar) == 1
@@ -160,7 +162,7 @@ def test_9_meta(tmp_path):
     m = json.loads((chiqish / "meta.json").read_text(encoding="utf-8"))
     assert m["nuqtalar_soni"] == 2 and m["ok_soni"] == 2
     assert m["iqlim_bor_soni"] == 0
-    assert m["parametrlar_versiya"] == "v1"
+    assert m["parametrlar_versiya"] == ep.yukla()["versiya"]
     assert m == meta
 
 
@@ -205,4 +207,4 @@ def test_12_eski_kesh_formati_ochiriladi(tmp_path):
     assert len(t.chaqiruvlar) == 1  # eski kesh e'tiborga olinmadi
     yangi = json.loads((chiqish / "kesh" / "F1.json").read_text(encoding="utf-8"))
     assert yangi["versiya"] == oh.KESH_VERSIYA and "layers" in yangi
-    assert len(_oqi(chiqish, "mu.csv")) == 7
+    assert len(_oqi(chiqish, "mu.csv")) == N_EKIN

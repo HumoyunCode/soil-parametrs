@@ -19,7 +19,7 @@ def _haqiqiy():
 
 def test_1_yuklash():
     d = ep.yukla()
-    assert len(d["ekinlar"]) == 7
+    assert len(d["ekinlar"]) == 6
 
 
 def test_2_buzilgan_tartib(tmp_path):
@@ -85,8 +85,9 @@ def test_9_ph_sholi():
     assert ep.ekin_mu("sholi", {"ph": 7.8})["ph"] == pytest.approx(0.75)
 
 
-def test_10_olma_ec():
-    assert ep.ekin_mu("olma", {"ec": 3})["ec"] is None
+def test_10_olma_yoq():
+    ekinlar = ep.yukla()["ekinlar"]
+    assert len(ekinlar) == 6 and "olma" not in ekinlar
 
 
 def test_11_takroriy_oylar():

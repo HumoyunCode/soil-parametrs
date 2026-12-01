@@ -1,13 +1,13 @@
 {
-  "versiya": "v1",
-  "sana": "2026-11-25",
+  "versiya": "v1.1",
+  "sana": "2026-11-30",
   "agregatsiya": {
     "gamma": 0.5,
     "eps": 0.05,
     "vaznlar": "teng",
     "holat": "vaqtinchalik: T06 ERA5 bilan qayta ishga tushirilgach yangilanadi"
   },
-  "izoh": "Har bir qiymatda manba bor. null = manba yo'q, omil shu ekin uchun hisobdan chiqariladi. 'farazi' bilan belgilangan qiymatlar kalibrlashda tekshiriladi.",
+  "izoh": "Har bir qiymatda manba bor. null = manba yo'q, omil shu ekin uchun hisobdan chiqariladi. 'farazi' bilan belgilangan qiymatlar kalibrlashda tekshiriladi. v1.1: olma chiqarildi (faqat dala ekinlari).",
   "manbalar": {
     "E": "FAO EcoCrop kartochkalari (1160, 2114, 2175, 1574, 1971, 1428, 1407)",
     "F33": "Doorenbos & Kassam (1979), FAO 33, 2-jadval va ekin boblari",
@@ -85,14 +85,6 @@
       "harorat": {"a": 5, "b": 21, "c": 27, "d": 45, "oylar": [3, 4, 5, 6, 7, 8, 9, 10], "manba": "E; oylar: BR (bahorda ekiladi, iyun-oktabr o'rimlari)"},
       "ec": {"t": 2.0, "b": 7.3, "manba": "F56"},
       "sovuq_sezgir": null, "gmin": 100, "sovuq_manba": "E (gmin); sovuq_sezgir: manba yo'q"
-    },
-    "olma": {
-      "portal_id": null,
-      "validatsiya_belgisi": "bog' (orchard turi aniq emas, olma proksi)",
-      "ph": {"a": 4.5, "b": 6.0, "c": 8.0, "d": 8.5, "manba": "E; c: Q (pH 8.0, 24.7-30.6 t/ga); d = c + 0.5 (farazi, kalibrlashda tekshiriladi)"},
-      "harorat": {"a": 8, "b": 14, "c": 27, "d": 33, "oylar": [4, 5, 6, 7, 8, 9], "manba": "E; oylar: farazi (vodiy uchun manba yo'q, EcoCrop GMIN 180 kun)"},
-      "ec": {"t": null, "b": null, "manba": "F56 da olma uchun qiymat yo'q ('S' guruhi) -> EC omili chiqariladi"},
-      "sovuq_sezgir": null, "gmin": 180, "sovuq_manba": "E (gmin); sovuq_sezgir: manba yo'q"
     }
   }
 }
