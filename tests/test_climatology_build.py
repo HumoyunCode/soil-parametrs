@@ -838,3 +838,45 @@ def test_build_recent_from_after_through_raises(tmp_path):
     with pytest.raises(ValueError):
         bc.build_recent(c, str(tmp_path / "raw"), str(tmp_path / "out"), 2025, 9, area=TINY, from_month=10)
     assert c.calls == []
+
+
+# --- T14: issiqlik stressi (h29/h36/h37/h40) ---
+def test_t14_8b_monthly_hot_extra_qatiy_va_nan():
+    dates = bc.expected_dates(2021, [1, 2])
+    n = len(dates)
+    tmax = np.full((n, 1, 1), 20.0)
+    tmin = np.full((n, 1, 1), 5.0)
+    jan = [i for i, d in enumerate(dates) if d.month == 1]
+    for i, v in zip(jan, [36.0, 36.5, 37.0, 37.5, 38.0, 40.0, 40.1, 29.0, 29.1]):
+        tmax[i, 0, 0] = v
+    hx = bc.monthly_hot_extra(dates, tmax, tmin, [1, 2, 3])
+    assert float(hx[37][0, 0, 0]) == 4      # 37.5, 38.0, 40.0, 40.1 (37.0 qat'iy emas)
+    assert float(hx[40][0, 0, 0]) == 1      # faqat 40.1 (40.0 qat'iy emas)
+    assert float(hx[36][0, 0, 0]) == 6      # 36.5, 37.0, 37.5, 38.0, 40.0, 40.1
+    assert float(hx[29][0, 0, 0]) == 8      # 29.0 emas; 29.1 va 36.0 dan yuqorilari
+    assert float(hx[29][1, 0, 0]) == 0      # fevral: hammasi 20
+    assert math.isnan(float(hx[37][2, 0, 0]))   # mart: kunlar yo'q
+    # mavjud h (>35) bilan bir xil usul: NaN qoidasi ham bir xil
+    tm = tmax.copy()
+    tm[3, 0, 0] = np.nan
+    hx2 = bc.monthly_hot_extra(dates, tm, tmin, [1, 2])
+    _, h2 = bc.monthly_extras(dates, tm, tmin, np.array([41.0]), [1, 2])
+    assert math.isnan(float(hx2[37][0, 0, 0])) and math.isnan(float(h2[0, 0, 0]))
+    assert float(hx2[37][1, 0, 0]) == 0
+    # chegara 35 bo'lsa mavjud h bilan bir xil son (usul bir xilligi)
+    hx35 = bc.monthly_hot_extra(dates, tmax, tmin, [1, 2], chegaralar=(35,))
+    _, h = bc.monthly_extras(dates, tmax, tmin, np.array([41.0]), [1, 2])
+    assert np.array_equal(hx35[35], h)
+
+
+def test_t14_monthly_cell_yozadi():
+    t = np.zeros((2, 1, 1)); p = np.zeros((2, 1, 1))
+    hx = {c: np.full((2, 1, 1), float(c)) for c in bc.ISSIQ_CHEGARALAR}
+    cell = bc._monthly_cell(t, p, 0, 0, None, None, hx)
+    assert cell["h37"] == [37.0, 37.0] and cell["h29"] == [29.0, 29.0]
+    assert "h37" not in bc._monthly_cell(t, p, 0, 0)       # eski chaqiruv: kalitlar yo'q
+
+
+def test_t14_chegaralar_iqlim_model_bilan_bir_xil():
+    import iqlim_model
+    assert tuple(bc.ISSIQ_CHEGARALAR) == tuple(iqlim_model.ISSIQ_CHEGARALAR)

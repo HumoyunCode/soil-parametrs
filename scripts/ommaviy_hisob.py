@@ -41,7 +41,7 @@ KIRISH_USTUNLAR = (
     + ["ogohlantirishlar", "portal_holat"]
 )
 MU_USTUNLAR = ["id", "ekin", "takroriy", "t_mavsum", "mu_ph", "mu_gumus", "mu_tekstura", "mu_ec", "mu_harorat",
-               "mu_sovuqsiz"]
+               "mu_sovuqsiz", "mu_issiqlik", "f_issiqlik"]
 PORTAL_USTUNLAR = ["id", "ekin", "S_final", "orin", "iqlim_ishlatildi"]
 
 
@@ -119,12 +119,17 @@ def nuqta_hisobla(nuqta: dict, tuproq_olish: Callable = tuproq_standart,
     def mu_qatori(ekin: str, takroriy: bool) -> dict:
         oylar = ekin_parametrlari.harorat_oylari(ekin, takroriy=takroriy)
         t_mavsum = iqlim_model.mavsum_harorati(profil, oylar) if profil else None
+        isq_oylar = ekin_parametrlari.issiqlik_oylari(ekin, takroriy)
+        isq_f = None
+        if profil is not None and isq_oylar:
+            isq_f = iqlim_model.issiqlik_ulushi(profil, isq_oylar, ekin_parametrlari.issiqlik_t_krit(ekin))
         q = {"ph": p.ph, "soc_g_kg": soc, "milliy_sinf": p.milliy_sinf, "ec": ec, "t_mavsum": t_mavsum,
-             "sovuqsiz_kun": profil.sovuqsiz_kun if profil else None}
+             "sovuqsiz_kun": profil.sovuqsiz_kun if profil else None, "issiq_ulush": isq_f}
         mu = ekin_parametrlari.ekin_mu(ekin, q)
         return {"id": nuqta["id"], "ekin": ekin, "takroriy": int(takroriy), "t_mavsum": t_mavsum,
                 "mu_ph": mu["ph"], "mu_gumus": mu["gumus"], "mu_tekstura": mu["tekstura"], "mu_ec": mu["ec"],
-                "mu_harorat": mu["harorat"], "mu_sovuqsiz": mu["sovuqsiz"]}
+                "mu_harorat": mu["harorat"], "mu_sovuqsiz": mu["sovuqsiz"],
+                "mu_issiqlik": mu["issiqlik"], "f_issiqlik": isq_f}
 
     for ekin in ekin_parametrlari.yukla()["ekinlar"]:
         out["mu"].append(mu_qatori(ekin, False))

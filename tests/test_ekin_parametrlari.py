@@ -160,18 +160,18 @@ def test_noma_lum_ekin():
 def test_hammasi_none():
     q = dict.fromkeys(["ph", "soc_g_kg", "milliy_sinf", "ec", "t_mavsum", "sovuqsiz_kun"])
     assert ep.ekin_mu("g'o'za", q) == dict.fromkeys(
-        ["ph", "gumus", "tekstura", "ec", "harorat", "sovuqsiz"])
+        ["ph", "gumus", "tekstura", "ec", "harorat", "sovuqsiz", "issiqlik"])
 
 
 def test_15_integratsiya():
     q = {"ph": 7.8, "soc_g_kg": 8.0, "milliy_sinf": 5, "ec": 1.0,
-         "t_mavsum": 24, "sovuqsiz_kun": None}
+         "t_mavsum": 24, "sovuqsiz_kun": None, "issiq_ulush": 0.0}
     mu = ep.ekin_mu("g'o'za", q)
     for k in ("ph", "gumus", "tekstura", "ec", "harorat"):
         assert mu[k] == 1.0, k
     assert mu["sovuqsiz"] is None
     # vaznlar faqat test uchun (mu = 1 bo'lgani uchun S = 100 vaznga bog'liq emas)
-    w = {"ph": 0.25, "gumus": 0.2, "tekstura": 0.2, "ec": 0.15, "harorat": 0.2}
+    w = {"ph": 0.25, "gumus": 0.2, "tekstura": 0.2, "ec": 0.15, "harorat": 0.2, "issiqlik": 0.1}
     r = gibrid_model.agregat(mu, w, gamma=0.3, veto=ep.VETO)
     assert r["S"] == pytest.approx(100)
     assert r["yoq_omillar"] == ["sovuqsiz"]

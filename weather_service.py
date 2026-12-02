@@ -203,6 +203,8 @@ def get_recent(cell: Tuple[float, float], today: date) -> Tuple[Dict[str, Any], 
 # Mavsum yili: (Y-1)-oktyabr ... Y-sentyabr. Kuzgi ekin (bug'doy) oktyabrda ekiladi, yozgi ekinlar aprel-sentyabr.
 # Har bir kalendar oyi (1..12) mavsum yilida aynan bitta oyga to'g'ri keladi: 10-12 oylar (Y-1) dan, 1-9 oylar Y dan.
 AGRO_START_MONTH = 10
+# oylik qatorlar: t, p, e, h va issiqlik stressi uchun h29/h36/h37/h40 (T14; eski fayllarda yo'q -> None)
+_AGRO_KALITLAR = ("t", "p", "e", "h", "h29", "h36", "h37", "h40")
 
 
 def _agro_pick(series: Optional[list], idx: int) -> Optional[float]:
@@ -235,12 +237,12 @@ def get_agro_year(cell: Tuple[float, float], today: Optional[date] = None) -> Di
     except WeatherUnavailable as e:
         prev_note = e.message
 
-    monthly: Dict[str, list] = {"t": [], "p": [], "e": [], "h": []}
+    monthly: Dict[str, list] = {k: [] for k in _AGRO_KALITLAR}
     missing = []
     for m in range(1, 13):
         src = prev_mon if m >= AGRO_START_MONTH else cur_mon
         y = year - 1 if m >= AGRO_START_MONTH else year
-        vals = {k: _agro_pick(src.get(k) if src else None, m - 1) for k in ("t", "p", "e", "h")}
+        vals = {k: _agro_pick(src.get(k) if src else None, m - 1) for k in _AGRO_KALITLAR}
         if vals["t"] is None or vals["p"] is None:
             missing.append(f"{y}-{m:02d}")
         for k in monthly:
@@ -360,7 +362,7 @@ def get_agro_year_forecast(lat: float, lon: float, today: Optional[date] = None)
         except WeatherUnavailable:
             observed_mon[y] = None
 
-    monthly: Dict[str, list] = {"t": [], "p": [], "e": [], "h": []}
+    monthly: Dict[str, list] = {k: [] for k in _AGRO_KALITLAR}
     missing: List[str] = []
     observed: List[str] = []
     forecast: List[str] = []
@@ -368,15 +370,16 @@ def get_agro_year_forecast(lat: float, lon: float, today: Optional[date] = None)
         y = season - 1 if m >= AGRO_START_MONTH else season
         ym = f"{y}-{m:02d}"
         src = observed_mon.get(y)
-        vals = {k: _agro_pick(src.get(k) if src else None, m - 1) for k in ("t", "p", "e", "h")}
+        vals = {k: _agro_pick(src.get(k) if src else None, m - 1) for k in _AGRO_KALITLAR}
         i = fc_idx.get(ym)
         if vals["t"] is not None and vals["p"] is not None:
             observed.append(ym)
         elif i is not None and fc["monthly"]["t"][i] is not None and fc["monthly"]["p"][i] is not None:
-            vals = {"t": fc["monthly"]["t"][i], "p": fc["monthly"]["p"][i], "e": fc["monthly"]["e"][i], "h": None}
+            vals = {k: None for k in _AGRO_KALITLAR}
+            vals.update(t=fc["monthly"]["t"][i], p=fc["monthly"]["p"][i], e=fc["monthly"]["e"][i])
             forecast.append(ym)
         else:
-            vals = {"t": None, "p": None, "e": None, "h": None}
+            vals = {k: None for k in _AGRO_KALITLAR}
             missing.append(ym)
         for k in monthly:
             monthly[k].append(vals[k])

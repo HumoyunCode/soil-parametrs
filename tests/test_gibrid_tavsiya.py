@@ -30,7 +30,8 @@ UZ_BELGI = re.compile(r"[A-Za-z][’'ʻ`][A-Za-z]")
 
 def _iqlim(t=24.0, sovuqsiz=200.0):
     return im.IqlimProfil(oy_t=[t] * 12, oy_p=[30.0] * 12, sovuqsiz_kun=sovuqsiz, yer_turi="sugoriladigan",
-                          davr="2015-10 - 2016-09", rejim="kuzatuv")
+                          davr="2015-10 - 2016-09", rejim="kuzatuv",
+                          issiq_kunlar={c: [0.0] * 12 for c in im.ISSIQ_CHEGARALAR}, yil=2016)   # T14: issiq kun yo'q
 
 
 def _layers(**o):
@@ -79,8 +80,10 @@ def test_3_agregat_bilan_mos():
     for r in g["ekinlar"]:
         oylar = ep.harorat_oylari(r["ekin"], r["takroriy"])
         t = im.mavsum_harorati(_iqlim(), oylar)
+        ioy, itk = ep.issiqlik_oylari(r["ekin"], r["takroriy"]), ep.issiqlik_t_krit(r["ekin"])
+        f = im.issiqlik_ulushi(_iqlim(), ioy, itk) if ioy else None
         mu = ep.ekin_mu(r["ekin"], {"ph": p.ph, "soc_g_kg": soc, "milliy_sinf": p.milliy_sinf, "ec": 1.0,
-                                    "t_mavsum": t, "sovuqsiz_kun": 200.0})
+                                    "t_mavsum": t, "sovuqsiz_kun": 200.0, "issiq_ulush": f})
         bor = [k for k, v in mu.items() if v is not None]
         w = {k: 1.0 / len(bor) for k in bor}
         S = gibrid_model.agregat(mu, w, gamma=0.5, veto=ep.VETO, eps=0.05)["S"]
@@ -189,7 +192,7 @@ def test_yoq_sholi_parametr_yoq():
 def test_yoq_gozo_iqlim_yoq():
     """(b) g'o'za, iqlim yo'q: harorat va sovuqsiz kirishi yo'q -> yoq_omillar; parametr_yoq bo'sh."""
     r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, None, "sugoriladigan"))[("g'o'za", False)]
-    assert r["yoq_omillar"] == ["harorat", "sovuqsiz"]
+    assert r["yoq_omillar"] == ["harorat", "sovuqsiz", "issiqlik"]
     assert r["parametr_yoq"] == []
 
 

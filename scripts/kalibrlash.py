@@ -32,7 +32,8 @@ import gibrid_model  # noqa: E402
 from scripts import ommaviy_hisob  # noqa: E402  (csv_yoz, git_commit)
 
 EKINLAR = tuple(ekin_parametrlari.yukla()["ekinlar"])
-OMILLAR = ("ph", "gumus", "tekstura", "ec", "harorat", "sovuqsiz")
+OMILLAR = ekin_parametrlari.OMILLAR   # T14: omillar ro'yxati yagona joyda
+ESKI_FAYLDA_YOQ_MUMKIN = ("issiqlik",)  # eski mu.csv (v1.3) da bu ustun yo'q: omil hisobdan chiqadi
 MODELLAR = ("kosinus", "libix", "wgm", "saw", "storie", "gibrid", "chastota")
 HISOBLANADIGAN = ("libix", "wgm", "saw", "storie", "gibrid")  # mu dan hisoblanadigan modellar
 # "chastota" (T11): tuproq va iqlimni ishlatmaydigan bazaviy model, S = 100 * p(ekin), p = kalib qismidagi uchrash ulushi
@@ -112,14 +113,26 @@ def portal_ekin_nomi(nom: str) -> Optional[str]:
     raise ValueError(f"portal.csv dagi ekin nomi moslik jadvalida yo'q: {nom!r}")
 
 
-def nuqtalarni_yig(natija: str, yil: Optional[int] = None) -> tuple:
+def yillar_tuple(yil) -> Optional[tuple]:
+    """None | int | [int, ...] -> None yoki yillar kortej (tartiblangan, takrorsiz)."""
+    if yil is None:
+        return None
+    if isinstance(yil, (int, str)):
+        yil = [yil]
+    y = tuple(sorted({int(v) for v in yil}))
+    return y or None
+
+
+def nuqtalarni_yig(natija: str, yil=None, mu_yol: Optional[str] = None) -> tuple:
     """kirish.csv, mu.csv, portal.csv -> (nuqtalar, chiqarilgan, iqlim_bor_soni, mu_ec_bor_soni).
 
     nuqta = {id, qism, blok, kuzatilgan, ph, mu{ekin:{omil:v}}, t_mavsum{ekin:v}, kosinus{ekin:S}}.
-    yil berilsa, kirish.csv dagi yil shu qiymatga teng bo'lmagan nuqtalar chiqariladi ("yil_filtri").
+    yil (int yoki bir nechta yil) berilsa, kirish.csv dagi yil shulardan biriga teng bo'lmagan nuqtalar chiqariladi ("yil_filtri").
+    mu_yol berilsa mu.csv o'rniga shu fayl o'qiladi (masalan, eski versiya mu_v13.csv).
     """
     kirish = _oqi(os.path.join(natija, "kirish.csv"))
-    mu_q = _oqi(os.path.join(natija, "mu.csv"))
+    yillar = yillar_tuple(yil)
+    mu_q = _oqi(mu_yol or os.path.join(natija, "mu.csv"))
     portal_q = _oqi(os.path.join(natija, "portal.csv"))
 
     mu: Dict[str, Dict[str, dict]] = {}
@@ -129,7 +142,7 @@ def nuqtalarni_yig(natija: str, yil: Optional[int] = None) -> tuple:
         if q["ekin"] not in EKINLAR:
             raise ValueError(f"mu.csv: noma'lum ekin: {q['ekin']!r}")
         mu.setdefault(q["id"], {})[q["ekin"]] = {
-            "mu": {k: _son(q[f"mu_{k}"]) for k in OMILLAR}, "t_mavsum": _son(q["t_mavsum"])}
+            "mu": {k: _son(q.get(f"mu_{k}") if k in ESKI_FAYLDA_YOQ_MUMKIN else q[f"mu_{k}"]) for k in OMILLAR}, "t_mavsum": _son(q["t_mavsum"])}
 
     kosinus: Dict[str, Dict[str, float]] = {}
     for q in portal_q:
@@ -148,7 +161,7 @@ def nuqtalarni_yig(natija: str, yil: Optional[int] = None) -> tuple:
     iqlim_bor = 0
     ec_bor = 0
     for k in kirish:
-        if yil is not None and k.get("yil", "").strip() != str(yil):
+        if yillar is not None and k.get("yil", "").strip() not in {str(v) for v in yillar}:
             chiqarilgan["yil_filtri"] += 1
             continue
         if k["holat"].strip() != "ok":
@@ -570,13 +583,14 @@ def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, t
 
 
 def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 1000, seed: int = 42,
-                 yil: Optional[int] = None, gamma_qolda: Optional[float] = None,
-                 tenglar: Sequence[float] = (TENG_FARQ,)) -> dict:
+                 yil=None, gamma_qolda: Optional[float] = None,
+                 tenglar: Sequence[float] = (TENG_FARQ,), mu_yol: Optional[str] = None) -> dict:
     if gamma_qolda is not None and not 0.0 <= gamma_qolda <= 1.0:
         raise ValueError(f"gamma [0, 1] oralig'ida bo'lishi kerak: {gamma_qolda}")
     if not tenglar or any(not x > 0 for x in tenglar):
         raise ValueError(f"teng qiymatlari musbat bo'lishi kerak: {list(tenglar)}")
-    nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija, yil)
+    nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija, yil, mu_yol)
+    yillar = yillar_tuple(yil)
     os.makedirs(chiqish, exist_ok=True)
 
     gamma, tor, tek = kalibrla(nuqtalar, eps, gamma_qolda)
@@ -626,7 +640,8 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
         "mu_ec_bor_soni": ec_bor,
         "seed": seed,
         "bootstrap": bootstrap,
-        "yil_filtri": yil,
+        "yil_filtri": None if yillar is None else (yillar[0] if len(yillar) == 1 else list(yillar)),
+        "mu_fayl": os.path.basename(mu_yol) if mu_yol else "mu.csv",
         "tenglar": list(tenglar),
     }
     with open(os.path.join(chiqish, "meta.json"), "w", encoding="utf-8") as f:
@@ -641,13 +656,15 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--eps", type=float, default=0.05)
     ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
-    ap.add_argument("--yil", type=int, default=None, help="faqat kirish.csv dagi yil shunga teng nuqtalar (ixtiyoriy)")
+    ap.add_argument("--yil", type=int, nargs="+", default=None,
+                    help="faqat kirish.csv dagi yil shulardan biriga teng nuqtalar (ixtiyoriy; masalan --yil 2015 2016 2017)")
+    ap.add_argument("--mu", default=None, help="mu.csv o'rniga shu fayl (ixtiyoriy; masalan eski versiya mu_v13.csv)")
     ap.add_argument("--teng", type=float, nargs="+", default=[TENG_FARQ],
                     help="nuqta_ichi uchun teng ball chegaralari (standart 0.5); tartiblashdagi TENG_FARQ o'zgarmaydi")
     ap.add_argument("--gamma", type=float, default=None,
                     help="ixtiyoriy: berilsa γ kalibrlanmaydi, shu qiymat ishlatiladi (meta.json: gamma_qolda=true)")
     a = ap.parse_args(argv)
-    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil, a.gamma, tuple(a.teng))
+    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil, a.gamma, tuple(a.teng), a.mu)
     print(f"gamma={meta['gamma']}, eps={meta['eps']}, nuqtalar={meta['nuqtalar_soni']}, "
           f"iqlim_bor={meta['iqlim_bor_soni']}")
     print(f"Natijalar: {a.chiqish}")

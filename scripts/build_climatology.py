@@ -66,6 +66,7 @@ GDD_BASE_C = 10.0
 GDD_MONTHS = (4, 5, 6, 7, 8, 9, 10)      # aprel - oktabr
 FROST_C = 0.0
 HOT_DAY_C = 35.0
+ISSIQ_CHEGARALAR = (29, 36, 37, 40)   # T14: oylik h29/h36/h37/h40 (Tmax > chegara, qat'iy) qatorlari
 
 ET0_METHOD = "hargreaves_samani_1985"
 FORMAT_VERSION = 1
@@ -252,6 +253,32 @@ def monthly_extras(dates: Sequence[date], tmax: np.ndarray, tmin: np.ndarray, la
         e_out.append(np.where(ok, et0_daily[sel].sum(axis=0), np.nan))
         h_out.append(np.where(ok, hot_daily[sel].sum(axis=0), np.nan))
     return np.stack(e_out, axis=0), np.stack(h_out, axis=0)
+
+
+def monthly_hot_extra(dates: Sequence[date], tmax: np.ndarray, tmin: np.ndarray, months: Sequence[int],
+                      chegaralar: Sequence[int] = ISSIQ_CHEGARALAR) -> Dict[int, np.ndarray]:
+    """
+    T14: {chegara: issiq_kunlar[M,Y,X]} - oyda Tmax > chegara (qat'iy) bo'lgan kunlar soni.
+    Hisob monthly_extras dagi "h" bilan bir xil usulda: oyda biror kunning Tmax/Tmin qiymati NaN bo'lsa
+    (yoki oy kunlarda yo'q bo'lsa) NaN (to'ldirilmaydi).
+    """
+    month_arr = np.array([d.month for d in dates])
+    shape = tmax.shape[1:]
+    tmax = tmax.astype(np.float64)
+    tmin = tmin.astype(np.float64)
+    out: Dict[int, List[np.ndarray]] = {c: [] for c in chegaralar}
+    for m in months:
+        sel = month_arr == m
+        if not sel.any():
+            for c in chegaralar:
+                out[c].append(np.full(shape, np.nan))
+            continue
+        ok = ~(np.isnan(tmax[sel]) | np.isnan(tmin[sel])).any(axis=0)
+        for c in chegaralar:
+            with np.errstate(invalid="ignore"):
+                kunlar = (tmax[sel] > c).sum(axis=0).astype(np.float64)
+            out[c].append(np.where(ok, kunlar, np.nan))
+    return {c: np.stack(v, axis=0) for c, v in out.items()}
 
 
 def mean_over_years_array(per_year: List[np.ndarray], min_years: int = MIN_NORMALS_YEARS) -> np.ndarray:
@@ -560,7 +587,8 @@ def _base_meta(kind: str) -> Dict[str, Any]:
 
 
 def _monthly_cell(mon_t: Optional[np.ndarray], mon_p: Optional[np.ndarray], yi: int, xi: int,
-                  mon_e: Optional[np.ndarray] = None, mon_h: Optional[np.ndarray] = None) -> Optional[Dict[str, Any]]:
+                  mon_e: Optional[np.ndarray] = None, mon_h: Optional[np.ndarray] = None,
+                  mon_hx: Optional[Dict[int, np.ndarray]] = None) -> Optional[Dict[str, Any]]:
     """
     Katakning oylik qatorlari {"t": harorat, "p": yog'in, "e": ET0 mm, "h": issiq kunlar} yoki hammasi bo'sh bo'lsa None.
     "e" va "h" faqat berilgan bo'lsa yoziladi (eski fayllarda yo'q).
@@ -576,6 +604,8 @@ def _monthly_cell(mon_t: Optional[np.ndarray], mon_p: Optional[np.ndarray], yi: 
         out["e"] = [_num(v, 1) for v in mon_e[:, yi, xi]]
     if mon_h is not None:
         out["h"] = [_num(v, 1) for v in mon_h[:, yi, xi]]
+    for c, arr in (mon_hx or {}).items():
+        out[f"h{c}"] = [_num(v, 1) for v in arr[:, yi, xi]]
     return out
 
 
@@ -583,7 +613,8 @@ def write_normals(path: str, means: Dict[str, np.ndarray], counts: Dict[str, np.
                   lat: np.ndarray, lon: np.ndarray, elevation: Optional[np.ndarray],
                   start_year: int, end_year: int,
                   mon_t: Optional[np.ndarray] = None, mon_p: Optional[np.ndarray] = None,
-                  mon_e: Optional[np.ndarray] = None, mon_h: Optional[np.ndarray] = None) -> int:
+                  mon_e: Optional[np.ndarray] = None, mon_h: Optional[np.ndarray] = None,
+                  mon_hx: Optional[Dict[int, np.ndarray]] = None) -> int:
     cells: Dict[str, Any] = {}
     for yi, la in enumerate(lat):
         for xi, lo in enumerate(lon):
@@ -599,7 +630,7 @@ def write_normals(path: str, means: Dict[str, np.ndarray], counts: Dict[str, np.
             }
             if elevation is not None and np.isfinite(elevation[yi, xi]):
                 cell["elev"] = round(float(elevation[yi, xi]), 0)
-            mon = _monthly_cell(mon_t, mon_p, yi, xi, mon_e, mon_h)
+            mon = _monthly_cell(mon_t, mon_p, yi, xi, mon_e, mon_h, mon_hx)
             if mon:
                 cell["mon"] = mon
             cells[cell_key(la, lo)] = cell
@@ -617,7 +648,8 @@ def write_normals(path: str, means: Dict[str, np.ndarray], counts: Dict[str, np.
 def write_recent(path: str, metrics: Dict[str, np.ndarray], dates: Sequence[date],
                  lat: np.ndarray, lon: np.ndarray,
                  mon_t: Optional[np.ndarray] = None, mon_p: Optional[np.ndarray] = None,
-                 mon_e: Optional[np.ndarray] = None, mon_h: Optional[np.ndarray] = None) -> int:
+                 mon_e: Optional[np.ndarray] = None, mon_h: Optional[np.ndarray] = None,
+                 mon_hx: Optional[Dict[int, np.ndarray]] = None) -> int:
     T = len(dates)
     cells: Dict[str, Any] = {}
     for yi, la in enumerate(lat):
@@ -638,7 +670,7 @@ def write_recent(path: str, metrics: Dict[str, np.ndarray], dates: Sequence[date
                 m["frost_free_ongoing"] = bool(metrics["frost_free_ongoing"][yi, xi])
                 m["last_spring_frost"] = dates[ls].isoformat() if ls >= 0 else None
                 m["first_autumn_frost"] = dates[fa].isoformat() if fa < T else None
-            mon = _monthly_cell(mon_t, mon_p, yi, xi, mon_e, mon_h)
+            mon = _monthly_cell(mon_t, mon_p, yi, xi, mon_e, mon_h, mon_hx)
             if all(v is None for k, v in m.items() if k in PERIOD_KEYS) and not mon:
                 continue
             cell = {"m": m}
@@ -700,6 +732,7 @@ def build_normals(client, workdir: str, out_dir: str, chunk: str = "year", worke
     mon_p_years: List[np.ndarray] = []
     mon_e_years: List[np.ndarray] = []
     mon_h_years: List[np.ndarray] = []
+    mon_hx_years: List[Dict[int, np.ndarray]] = []
     lat = lon = None
     for y in years:
         dates = expected_dates(y, months)
@@ -721,6 +754,7 @@ def build_normals(client, workdir: str, out_dir: str, chunk: str = "year", worke
         mon_p_years.append(mp)
         mon_e_years.append(me)
         mon_h_years.append(mh)
+        mon_hx_years.append(monthly_hot_extra(dates, tmax, tmin, months))
         logger.info("%d-yil hisoblandi", y)
 
     means, counts = mean_over_years(per_year)
@@ -728,8 +762,9 @@ def build_normals(client, workdir: str, out_dir: str, chunk: str = "year", worke
     mon_p = mean_over_years_array(mon_p_years)
     mon_e = mean_over_years_array(mon_e_years)
     mon_h = mean_over_years_array(mon_h_years)
+    mon_hx = {c: mean_over_years_array([d[c] for d in mon_hx_years]) for c in ISSIQ_CHEGARALAR}
     path = os.path.join(out_dir, "normals_1991_2020.json.gz")
-    n = write_normals(path, means, counts, lat, lon, elev, start_year, end_year, mon_t, mon_p, mon_e, mon_h)
+    n = write_normals(path, means, counts, lat, lon, elev, start_year, end_year, mon_t, mon_p, mon_e, mon_h, mon_hx)
     logger.info("Me'yor fayli yozildi: %s (%d katak)", path, n)
     return path
 
@@ -773,8 +808,9 @@ def build_recent(client, workdir: str, out_dir: str, year: int, through_month: i
         metrics["_ok_t"] = np.zeros(nan.shape, dtype=bool)
     mon_t, mon_p = monthly_series(dates, tmean, tp, year, all_months)
     mon_e, mon_h = monthly_extras(dates, tmax, tmin, lat, all_months)
+    mon_hx = monthly_hot_extra(dates, tmax, tmin, all_months)
     path = os.path.join(out_dir, f"recent_{year}.json.gz")
-    n = write_recent(path, metrics, dates, lat, lon, mon_t, mon_p, mon_e, mon_h)
+    n = write_recent(path, metrics, dates, lat, lon, mon_t, mon_p, mon_e, mon_h, mon_hx)
     logger.info("Joriy yil fayli yozildi: %s (%d katak, %s..%s)", path, n, dates[0], dates[-1])
     return path
 

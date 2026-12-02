@@ -510,3 +510,40 @@ def test_teng_sezgirlik_csv(tmp_path):
             assert float(r["nuqta_ichi"]) == pytest.approx(float(asos[r["model"]]))
     with pytest.raises(ValueError):
         kb.ishga_tushir(str(tmp_path), str(tmp_path / "z"), bootstrap=5, tenglar=(0,))
+
+
+def test_t14_10_ko_p_yil(tmp_path):
+    _sintetik(tmp_path)
+    ust = ["id", "lat", "lon", "yil", "label_1", "qism", "blok", "holat", "ph", "iqlim_holat"]
+    qator = list(csv.DictReader(open(tmp_path / "kirish.csv", encoding="utf-8")))
+    for i, q in enumerate(qator):
+        q["yil"] = 2015 + i % 4                      # 2015, 2016, 2017, 2018 navbatma
+    _yoz(tmp_path / "kirish.csv", ust, qator)
+    id_ = lambda yillar: {q["id"] for i, q in enumerate(qator) if 2015 + i % 4 in yillar}  # noqa: E731
+    n3, ch3, _, _ = kb.nuqtalarni_yig(str(tmp_path), [2015, 2016, 2017])
+    assert {n["id"] for n in n3} == id_({2015, 2016, 2017}) and ch3 == {"yil_filtri": 21}
+    n2, _, _, _ = kb.nuqtalarni_yig(str(tmp_path), (2015, 2016))
+    assert {n["id"] for n in n2} == id_({2015, 2016})
+    n1, _, _, _ = kb.nuqtalarni_yig(str(tmp_path), 2016)           # bitta int ham ishlaydi
+    assert {n["id"] for n in n1} == id_({2016})
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5, yil=[2015, 2016, 2017])
+    assert meta["yil_filtri"] == [2015, 2016, 2017]
+    assert kb.ishga_tushir(str(tmp_path), str(tmp_path / "d"), bootstrap=5, yil=[2016])["yil_filtri"] == 2016
+
+
+def test_t14_mu_fayl_va_issiqlik_ustuni(tmp_path):
+    _sintetik(tmp_path)                                    # mu.csv da mu_issiqlik ustuni yo'q (eski format)
+    nuqtalar, _, _, _ = kb.nuqtalarni_yig(str(tmp_path))
+    assert all(v["issiqlik"] is None for n in nuqtalar for v in n["mu"].values())
+    assert kb.OMILLAR == ep.OMILLAR and "issiqlik" in kb.OMILLAR
+    # --mu: boshqa fayl o'qiladi; mu_issiqlik ustuni bo'lsa omilga kiradi
+    mu = list(csv.DictReader(open(tmp_path / "mu.csv", encoding="utf-8")))
+    for q in mu:
+        q["mu_issiqlik"] = 0.5
+    yangi = tmp_path / "mu_yangi.csv"
+    _yoz(yangi, list(mu[0].keys()), mu)
+    n2, _, _, _ = kb.nuqtalarni_yig(str(tmp_path), None, str(yangi))
+    assert all(v["issiqlik"] == 0.5 for n in n2 for v in n["mu"].values())
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5, mu_yol=str(yangi))
+    assert meta["mu_fayl"] == "mu_yangi.csv"
+    assert kb.ishga_tushir(str(tmp_path), str(tmp_path / "d"), bootstrap=5)["mu_fayl"] == "mu.csv"

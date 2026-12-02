@@ -27,10 +27,15 @@ DIQQAT - agronom tasdiqlashi kerak bo'lgan qiymatlar (EcoCrop da yo'q, mening ta
     Ular quyidagi jadvalda ochiq turibdi; o'zingizning agronomik ma'lumotingiz bo'lsa almashtiring.
 """
 
+import calendar
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 from i18n_server import tr
+
+# Issiqlik stressi (T14): oylik "h{T}" qatorlari shu Tmax chegaralari uchun quriladi (scripts/build_climatology.py
+# dagi ISSIQ_CHEGARALAR bilan bir xil bo'lishi shart; testda tekshiriladi).
+ISSIQ_CHEGARALAR = (29, 36, 37, 40)
 
 YER_TURLARI = ("sugoriladigan", "lalmi")
 YER_TURI_NOMI = {"sugoriladigan": "sug'oriladigan yer", "lalmi": "lalmi yer"}
@@ -138,6 +143,9 @@ class IqlimProfil:
     sovuqsiz_ortacha: Optional[float] = None   # ma'lumot uchun: yillik o'rtacha sovuqsiz davr (kun)
     oy_e: List[Optional[float]] = field(default_factory=lambda: [None] * 12)  # oylik ET0, mm (faqat ko'rsatish)
     oy_h: List[Optional[float]] = field(default_factory=lambda: [None] * 12)  # oylik issiq kunlar >35 C (faqat ko'rsatish)
+    # T14: {T_krit: 12 oylik qator (yanvar..dekabr)} - oyda Tmax > T_krit bo'lgan kunlar; fayl eski bo'lsa qatorlar None
+    issiq_kunlar: Dict[int, List[Optional[float]]] = field(default_factory=dict)
+    yil: Optional[int] = None   # mavsum yili (kuzatuv rejimi): oktyabr-dekabr oylari yil-1 ga tegishli; me'yorda None
 
     def yetishmaydigan_oylar(self) -> List[int]:
         """Harorat yoki yog'ini yo'q kalendar oylari (1..12)."""
@@ -166,6 +174,11 @@ def _qator12(q: Any) -> List[Optional[float]]:
     if not isinstance(q, list) or len(q) != 12:
         return [None] * 12
     return [None if v is None else float(v) for v in q]
+
+
+def _issiq_qatorlar(mon: Dict[str, Any]) -> Dict[int, List[Optional[float]]]:
+    """mon["h29"], mon["h36"], ... -> {chegara: 12 oylik qator}; qator yo'q bo'lsa 12 ta None."""
+    return {k: _qator12(mon.get(f"h{k}")) for k in ISSIQ_CHEGARALAR}
 
 
 def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str, lang: str = "uz") -> IqlimProfil:
@@ -201,6 +214,7 @@ def profil_yasash(normals: Optional[Dict[str, Any]], yer_turi: str, lang: str = 
         sovuqsiz_kun=ffd, yer_turi=yer_turi, ogohlantirishlar=ogoh,
         sovuqsiz_manba=manba, sovuqsiz_ortacha=None if ffd_mean is None else float(ffd_mean),
         oy_e=_qator12(mon.get("e")), oy_h=_qator12(mon.get("h")),
+        issiq_kunlar=_issiq_qatorlar(mon),
     )
 
 
@@ -239,6 +253,7 @@ def profil_kuzatuv(agro: Optional[Dict[str, Any]], yer_turi: str, lang: str = "u
         sovuqsiz_kun=ffd_f, yer_turi=yer_turi, davr=davr, rejim=agro.get("rejim") or "kuzatuv", ogohlantirishlar=ogoh,
         sovuqsiz_manba=manba, sovuqsiz_ortacha=None,
         oy_e=_qator12(mon.get("e")), oy_h=_qator12(mon.get("h")),
+        issiq_kunlar=_issiq_qatorlar(mon), yil=agro.get("year") if isinstance(agro.get("year"), int) else None,
     )
     fc = agro.get("forecast_months") or []
     if fc:
@@ -262,6 +277,27 @@ def mavsum_yogini(profil: IqlimProfil, oylar: Sequence[int]) -> Optional[float]:
 
 
 OY_KUNLARI = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]  # oddiy yil
+
+
+def _oy_kunlari(profil: IqlimProfil, oy: int) -> int:
+    """Oydagi kunlar soni (kabisa yilini hisobga oladi). Yil noma'lum bo'lsa (me'yor) - oddiy yil."""
+    if profil.yil is None:
+        return OY_KUNLARI[oy - 1]
+    y = profil.yil - 1 if oy >= 10 else profil.yil     # mavsum yili: oktyabr-dekabr oldingi kalendar yilida
+    return calendar.monthrange(y, oy)[1]
+
+
+def issiqlik_ulushi(profil: IqlimProfil, oylar: Sequence[int], t_krit: int) -> Optional[float]:
+    """f = (muhim oylarda Tmax > t_krit bo'lgan kunlar) / (shu oylardagi kunlar). Oy yoki qator yo'q bo'lsa None."""
+    if profil is None or not oylar:
+        return None
+    qator = (profil.issiq_kunlar or {}).get(t_krit)
+    if qator is None:
+        return None
+    vals = [qator[m - 1] for m in oylar]
+    if any(v is None for v in vals):
+        return None
+    return sum(vals) / sum(_oy_kunlari(profil, m) for m in oylar)
 
 
 def korsatkichlar(profil: IqlimProfil, ekin: str, lang: str = "uz") -> Optional[Dict[str, Any]]:

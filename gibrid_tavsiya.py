@@ -62,16 +62,18 @@ def _yumaloq(x: Optional[float], n: int) -> Optional[float]:
 
 # omil -> kirish kaliti (q): omil "ma'lumot yo'q" bo'lishi uchun shu kirish None bo'lishi kerak
 _OMIL_KIRISH = {"ph": "ph", "gumus": "soc_g_kg", "tekstura": "milliy_sinf", "ec": "ec",
-                "harorat": "t_mavsum", "sovuqsiz": "sovuqsiz_kun"}
+                "harorat": "t_mavsum", "sovuqsiz": "sovuqsiz_kun", "issiqlik": "issiq_ulush"}
 
 
-def _yoq_ajrat(mu: Dict[str, Optional[float]], q: Dict[str, Any], sovuq_sezgir) -> tuple:
+def _yoq_ajrat(mu: Dict[str, Optional[float]], q: Dict[str, Any], sovuq_sezgir, issiqlik_bor: bool = True) -> tuple:
     """(yoq_omillar, parametr_yoq). mu bo'yicha tartibda.
 
     yoq_omillar: kirish qiymati None (tuproq/EC/iqlim ma'lumoti yo'q). sovuqsiz faqat sovuq_sezgir is True
     ekinlarda hisoblanadi.
     parametr_yoq: kirish bor, lekin mu None (ekin parametri yoki manba yo'q). sovuq_sezgir is False bo'lsa
     sovuqsiz omili ekinga tegishli emas va ro'yxatlarga kirmaydi.
+    issiqlik: ekinda `issiqlik` bloki null bo'lsa (issiqlik_bor False) har doim parametr_yoq; aks holda
+    issiq_ulush None (eski fayl yoki iqlim yo'q) bo'lsa yoq_omillar.
     """
     yoq: List[str] = []
     parametr_yoq: List[str] = []
@@ -79,6 +81,9 @@ def _yoq_ajrat(mu: Dict[str, Optional[float]], q: Dict[str, Any], sovuq_sezgir) 
         if mu.get(omil) is not None:
             continue
         if omil == "sovuqsiz" and sovuq_sezgir is False:
+            continue
+        if omil == "issiqlik" and not issiqlik_bor:
+            parametr_yoq.append(omil)
             continue
         if q.get(kalit) is None and (omil != "sovuqsiz" or sovuq_sezgir is True):
             yoq.append(omil)
@@ -120,21 +125,26 @@ def gibrid_tavsiya(layers, salinity, iqlim, yer_turi, lang="uz") -> Dict[str, An
     for ekin, takroriy in royxat:
         oylar = ekin_parametrlari.harorat_oylari(ekin, takroriy)
         t_mavsum = iqlim_model.mavsum_harorati(iqlim, oylar) if iqlim else None
+        isq_oylar = ekin_parametrlari.issiqlik_oylari(ekin, takroriy)
+        isq_f = None
+        if iqlim and isq_oylar:
+            isq_f = iqlim_model.issiqlik_ulushi(iqlim, isq_oylar, ekin_parametrlari.issiqlik_t_krit(ekin))
         q = {"ph": p.ph, "soc_g_kg": soc, "milliy_sinf": p.milliy_sinf, "ec": ec,
-             "t_mavsum": t_mavsum, "sovuqsiz_kun": iqlim.sovuqsiz_kun if iqlim else None}
+             "t_mavsum": t_mavsum, "sovuqsiz_kun": iqlim.sovuqsiz_kun if iqlim else None, "issiq_ulush": isq_f}
         mu = ekin_parametrlari.ekin_mu(ekin, q)
 
         bor = [k for k, v in mu.items() if v is not None]
         w = {k: 1.0 / len(bor) for k in bor}
         a = gibrid_model.agregat(mu, w, prm["gamma"], ekin_parametrlari.VETO, prm["eps"])
 
-        yoq, parametr_yoq = _yoq_ajrat(mu, q, ekinlar[ekin].get("sovuq_sezgir"))
+        yoq, parametr_yoq = _yoq_ajrat(mu, q, ekinlar[ekin].get("sovuq_sezgir"), isq_oylar is not None)
 
         yozuvlar.append({
             "ekin": ekin, "ekin_nom": _ekin_nomi(ekin, takroriy, lang), "takroriy": takroriy,
             "S": a["S"], "K": a["K"], "orin": None, "holat": None,
             "veto_sababi": a["veto_sababi"], "min_omil": a["min_omil"], "yoq_omillar": yoq, "parametr_yoq": parametr_yoq,
             "mu": {k: _yumaloq(v, 3) for k, v in mu.items()}, "t_mavsum": _yumaloq(t_mavsum, 2),
+            "f_issiqlik": _yumaloq(isq_f, 4),
             "D": gibrid_model.teng_ball_kaliti({"ph": p.ph, "harorat": t_mavsum}, _chegaralar(ekin)),
         })
 

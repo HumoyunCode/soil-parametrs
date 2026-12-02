@@ -24,6 +24,25 @@ EC ≥ 12        μ = k[2];  EC > 16: μ = k[2] va ogohlantirish "ec_jadvaldan_t
 
 **Eslatma:** v1.3 da μ_EC ≥ 0.34, shuning uchun EC amalda veto bo'lmaydi, faqat ballni pasaytiradi. Mintaqa ma'lumotiga ko'ra 16 dS/m gacha ekinlar 34–100% hosil beradi.
 
+**Issiqlik stressi (v1.4).** Mavsumiy o'rtacha harorat (EcoCrop) O'zbekistonda ekinlarni ajratmaydi, shuning uchun ekinning muhim rivojlanish davrida Tmax zararli chegaradan oshgan kunlar ulushi alohida omil sifatida olinadi:
+```
+f = (muhim oylarda Tmax > T_krit bo'lgan kunlar soni) / (shu oylardagi kunlar soni)
+μ_issiqlik = 1 − f
+```
+Qo'shimcha parametr yo'q, omil veto emas (μ < ε bo'lsa ε qo'llanadi). Kabisa yili hisobga olinadi (mavsum yili: oktyabr–dekabr oldingi kalendar yiliga tegishli; me'yorda oddiy yil). Oylik qatorlar `build_climatology.py` da `ISSIQ_CHEGARALAR = (29, 36, 37, 40)` bo'yicha qurilgan (Tmax chegaradan qat'iy katta). Biror oy yoki qator yo'q bo'lsa (eski fayl) omil hisobdan chiqadi.
+
+| Ekin | T_krit, °C | Muhim oylar | Manba | Oylar holati |
+|---|---|---|---|---|
+| g'o'za | 37 | 7, 8 | AB15 | farazi |
+| kuzgi bug'doy | 40 | 5, 6 | IS18 | farazi |
+| makkajo'xori (asosiy) | 36 | 7 | AX20 | farazi |
+| makkajo'xori (takroriy) | 36 | 8 | AX20 | farazi |
+| sholi | 40 | 8 | AX20 | farazi |
+| kartoshka | 29 | 5, 6 | OS10 | farazi |
+| beda | manbada chegara yo'q → `null`, omil chiqariladi (`parametr_yoq`) | — | — | — |
+
+**Oylar FARAZ** (manba bilan tasdiqlanmagan), keyin tekshiriladi. Manbalar: AB15 Abdullayev va boshq. (2015), Agrometeorologiya, 143-bet; AX20 Atabayeva, Xudayqulov (2020), O'simlikshunoslik, 98, 115-betlar; OS10 Ostonaqulov va boshq. (2010), Sabzavotchilik, 183-bet; IS18 Ishonqulova (2018), Donni saqlash va dastlabki ishlash texnologiyasi, 36-bet.
+
 ## 2. Omillar
 | Omil | Manba | Funksiya | Veto |
 |---|---|---|---|
@@ -32,6 +51,7 @@ EC ≥ 12        μ = k[2];  EC > 16: μ = k[2] va ogohlantirish "ec_jadvaldan_t
 | tekstura | SoilGrids → USDA sinf → milliy sinf | Talipov (1994) bonitet bali/100 (qum, qumloq: manba yo'q → chiqariladi) | yo'q |
 | EC | HWSD v2.0 | Duxovniy (2004) jadvali, bo'lakli chiziqli (v1.3; v1.2 gacha Maas–Hoffman) | ha (amalda yo'q, μ_EC ≥ 0.34) |
 | mavsum harorati | ERA5-Land, ekin oylari (`oylar`; takroriy ekinda `oylar_takroriy`) | trapetsiya (EcoCrop) | ha |
+| issiqlik stressi | ERA5-Land kunlik Tmax (oylik `h29/h36/h37/h40`), ekinning muhim oylari | 1 − f (quyida) | yo'q |
 | sovuqsiz davr | ERA5-Land | o'suvchi (faqat sovuqqa sezgir ekinlarda) | yo'q |
 | suv | ERA5-Land yog'in | trapetsiya, faqat lalmi yerda | yo'q |
 
@@ -52,7 +72,7 @@ S   = 100 · K · min(μ')^γ · WGM^(1−γ)
 **Ma'lumot yo'q bo'lsa.** Omil chiqariladi va natijada "omil yo'q: EC" kabi belgi beriladi.
 
 ## 4. Parametrlar
-`data/ekin_parametrlari.json` (v1.3, 2026-12-01), har bir qiymatda manba bor.
+`data/ekin_parametrlari.json` (v1.4, 2026-12-02), har bir qiymatda manba bor.
 - **Ekinlar (faqat dala ekinlari):** g'o'za, kuzgi bug'doy, makkajo'xori (+ takroriy makkajo'xori), sholi, kartoshka, beda. Olma modeldan chiqarildi (v1.1): u ko'p yillik daraxt, EC parametri yo'q, bir yillik o'rinbosar uchun validatsiya ma'lumoti yetarli emas.
 - **pH qoidasi:** c = max(c_EcoCrop, c_FAO33, yaxshi hosil olingan mahalliy pH), d = max(d_EcoCrop, c + 0.5). a va b EcoCrop'dan olinadi.
 - **Sholi:** pH faqat veto (a, d), suv bostirilgan tuproq pH i neytral tomonga siljiydi (Ponnamperuma 1972); mahalliy dalil K22, ST.

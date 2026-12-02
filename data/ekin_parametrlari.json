@@ -1,13 +1,13 @@
 {
-  "versiya": "v1.3",
-  "sana": "2026-12-01",
+  "versiya": "v1.4",
+  "sana": "2026-12-02",
   "agregatsiya": {
     "gamma": 0.5,
     "eps": 0.05,
     "vaznlar": "teng",
     "holat": "vaqtinchalik: T06 ERA5 bilan qayta ishga tushirilgach yangilanadi"
   },
-  "izoh": "Har bir qiymatda manba bor. null = manba yo'q, omil shu ekin uchun hisobdan chiqariladi. 'farazi' bilan belgilangan qiymatlar kalibrlashda tekshiriladi. v1.1: olma chiqarildi (faqat dala ekinlari). v1.2: sholida pH faqat veto (a, d chegaralari). v1.3: EC omili Duxovniy (2004) 9.26-jadvali bo'yicha.",
+  "izoh": "Har bir qiymatda manba bor. null = manba yo'q, omil shu ekin uchun hisobdan chiqariladi. 'farazi' bilan belgilangan qiymatlar kalibrlashda tekshiriladi. v1.1: olma chiqarildi (faqat dala ekinlari). v1.2: sholida pH faqat veto (a, d chegaralari). v1.3: EC omili Duxovniy (2004) 9.26-jadvali bo'yicha. v1.4: issiqlik stressi omili (muhim davrda Tmax > T_krit kunlar ulushi).",
   "manbalar": {
     "E": "FAO EcoCrop kartochkalari (1160, 2114, 2175, 1574, 1971, 1428, 1407)",
     "F33": "Doorenbos & Kassam (1979), FAO 33, 2-jadval va ekin boblari",
@@ -26,6 +26,10 @@
     "PV": "QXV matbuot xizmati (2025), kartoshka ekish muddatlari",
     "BR": "Ramazonov & Buriyev (2018), Tuproqshunoslik va dehqonchilik, 13-jadval",
     "I": "portal iqlim_model.py dagi taklif (agronom tasdiqlamagan)",
+    "AB15": "Abdullayev, Arg'inboyev, Abdullayev (2015), Agrometeorologiya, 143-bet",
+    "AX20": "Atabayeva, Xudayqulov (2020), O'simlikshunoslik, 98, 115-betlar",
+    "OS10": "Ostonaqulov, Zuyev, Qodirxo'jayev (2010), Sabzavotchilik, 183-bet",
+    "IS18": "Ishonqulova (2018), Donni saqlash va dastlabki ishlash texnologiyasi, 36-bet",
     "D04": "Duxovniy V.A. (tahr.) (2004), Дренаж в бассейне Аральского моря..., SIC ICWC, 9.26-jadval, 306-bet (без промывки ustunlari)",
     "PN": "Ponnamperuma F.N. (1972), The chemistry of submerged soils, Advances in Agronomy 24, IV.B bo'lim (pH), 51-bet",
     "K22": "Karimov va boshq. (2022), Change of the mechanical composition... grassland-alluvial soils with rice plantation, EJARE, 2-jadval (sholi dalasi pH 7.78-7.98)",
@@ -54,6 +58,7 @@
       "ph": {"a": 5.0, "b": 6.0, "c": 8.0, "d": 9.5, "manba": "E; c: F33 (7-8), R (pH 7.8, 3.5 t/ga)"},
       "harorat": {"a": 15, "b": 22, "c": 36, "d": 42, "oylar": [4, 5, 6, 7, 8, 9], "manba": "E; oylar: W, KF"},
       "ec": {"t": 7.7, "b": 5.2, "duxovniy": [0.96, 0.72, 0.45], "manba": "F56; duxovniy: D04"},
+      "issiqlik": {"t_krit": 37, "oylar": [7, 8], "manba": "AB15", "oylar_holati": "farazi"},
       "sovuq_sezgir": true, "gmin": 150, "sovuq_manba": "E (gmin); I (sovuq_sezgir)"
     },
     "kuzgi bug'doy": {
@@ -61,6 +66,7 @@
       "ph": {"a": 5.5, "b": 6.0, "c": 8.0, "d": 8.5, "manba": "E; c: F33 (6-8), R (pH 7.8, 6.2 t/ga)"},
       "harorat": {"a": 5, "b": 15, "c": 23, "d": 27, "oylar": [10, 11, 3, 4, 5, 6], "manba": "E; oylar: G (tinim dek-fev chiqarilgan), W, KF"},
       "ec": {"t": 6.0, "b": 7.1, "duxovniy": [0.9, 0.57, 0.34], "manba": "F56; duxovniy: D04"},
+      "issiqlik": {"t_krit": 40, "oylar": [5, 6], "manba": "IS18", "oylar_holati": "farazi"},
       "sovuq_sezgir": false, "gmin": 90, "sovuq_manba": "E; I",
       "qishlash": {"tmin_kunlik_chegara": -18, "manba": "F33, 2-jadval", "ishlatilishi": "faqat ogohlantirish, ballga kirmaydi (oylik o'rtacha uchun kalibrlanmagan)"}
     },
@@ -69,6 +75,7 @@
       "ph": {"a": 4.5, "b": 5.0, "c": 7.8, "d": 8.5, "manba": "E; c: R (pH 7.8 -> 7.7, 7.7 t/ga)"},
       "harorat": {"a": 10, "b": 18, "c": 33, "d": 47, "oylar": [4, 5, 6, 7, 8, 9], "oylar_takroriy": [7, 8, 9, 10], "manba": "E; oylar: W (asosiy aprel), Y (takroriy iyun-iyul, oktabr o'rtasida pishadi)"},
       "ec": {"t": 1.7, "b": 12.0, "duxovniy": [0.95, 0.67, 0.42], "manba": "F56; duxovniy: D04"},
+      "issiqlik": {"t_krit": 36, "oylar": [7], "takroriy_oylar": [8], "manba": "AX20", "oylar_holati": "farazi"},
       "sovuq_sezgir": true, "gmin": 65, "sovuq_manba": "E; I"
     },
     "sholi": {
@@ -76,6 +83,7 @@
       "ph": {"a": 4.5, "b": 5.5, "c": 7.4, "d": 9.0, "faqat_veto": true, "manba": "E; c: Z (pH 7.39, 4.5-6.5 t/ga); PN, K22, ST"},
       "harorat": {"a": 10, "b": 20, "c": 30, "d": 36, "oylar": [5, 6, 7, 8, 9], "manba": "E; oylar: SH (aprel oxiri - iyun boshi ekish, sentabrda pishadi)"},
       "ec": {"t": 3.0, "b": 12.0, "duxovniy": [1.0, 0.9, 0.8], "manba": "F56 (suv bostirilgan sharoitda tuproq suvi EC); duxovniy: D04"},
+      "issiqlik": {"t_krit": 40, "oylar": [8], "manba": "AX20", "oylar_holati": "farazi"},
       "sovuq_sezgir": null, "gmin": 80, "sovuq_manba": "E (gmin); sovuq_sezgir: manba yo'q"
     },
     "kartoshka": {
@@ -83,6 +91,7 @@
       "ph": {"a": 4.2, "b": 5.0, "c": 7.8, "d": 8.5, "manba": "E; c: R (pH 7.8, 35.6 t/ga), P (Qumariq pH 7.8)"},
       "harorat": {"a": 7, "b": 15, "c": 25, "d": 30, "oylar": [3, 4, 5, 6], "oylar_takroriy": [7, 8, 9, 10], "manba": "E; oylar: PV (asosiy aprel ikkinchi yarmi - iyul), vodiy ertagi fevral oxiri - mart"},
       "ec": {"t": 1.7, "b": 12.0, "duxovniy": [1.08, 0.84, 0.53], "manba": "F56; duxovniy: D04"},
+      "issiqlik": {"t_krit": 29, "oylar": [5, 6], "manba": "OS10", "oylar_holati": "farazi"},
       "sovuq_sezgir": true, "gmin": 90, "sovuq_manba": "E; I"
     },
     "beda": {
@@ -90,6 +99,7 @@
       "ph": {"a": 4.3, "b": 6.5, "c": 8.0, "d": 8.7, "manba": "E; c: A (karbonatli tuproq S1 7.4-8)"},
       "harorat": {"a": 5, "b": 21, "c": 27, "d": 45, "oylar": [3, 4, 5, 6, 7, 8, 9, 10], "manba": "E; oylar: BR (bahorda ekiladi, iyun-oktabr o'rimlari)"},
       "ec": {"t": 2.0, "b": 7.3, "duxovniy": [0.89, 0.68, 0.43], "manba": "F56; duxovniy: D04"},
+      "issiqlik": null,
       "sovuq_sezgir": null, "gmin": 100, "sovuq_manba": "E (gmin); sovuq_sezgir: manba yo'q"
     }
   }

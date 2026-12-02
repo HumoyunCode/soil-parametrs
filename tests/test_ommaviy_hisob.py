@@ -208,3 +208,23 @@ def test_12_eski_kesh_formati_ochiriladi(tmp_path):
     yangi = json.loads((chiqish / "kesh" / "F1.json").read_text(encoding="utf-8"))
     assert yangi["versiya"] == oh.KESH_VERSIYA and "layers" in yangi
     assert len(_oqi(chiqish, "mu.csv")) == N_EKIN
+
+
+def test_t14_issiqlik_ustunlari(tmp_path):
+    def iqlim(lat, lon, yil):
+        p = _iqlim_24(lat, lon, yil)
+        p.yil = yil
+        p.issiq_kunlar = {c: [None] * 12 for c in im.ISSIQ_CHEGARALAR}
+        p.issiq_kunlar[37][6], p.issiq_kunlar[37][7] = 4.0, 2.0       # iyul 4, avgust 2
+        return p
+    chiqish, _ = _ishla(tmp_path, [_nuqta()], iqlim=iqlim)
+    mu = {q["ekin"]: q for q in _oqi(chiqish, "mu.csv")}
+    g = mu["g'o'za"]
+    assert float(g["f_issiqlik"]) == pytest.approx(6 / 62, abs=1e-3) and float(g["mu_issiqlik"]) == pytest.approx(1 - 6 / 62, abs=1e-3)
+    assert mu["beda"]["mu_issiqlik"] == "" and mu["beda"]["f_issiqlik"] == ""         # parametr yo'q
+    assert mu["sholi"]["mu_issiqlik"] == ""                                            # h40 qatori yo'q -> kirish yo'q
+
+
+def test_t14_issiqlik_iqlim_yoq(tmp_path):
+    chiqish, _ = _ishla(tmp_path, [_nuqta()], iqlim=_iqlim_yoq)
+    assert all(q["mu_issiqlik"] == "" for q in _oqi(chiqish, "mu.csv"))
