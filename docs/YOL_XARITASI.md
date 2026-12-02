@@ -16,6 +16,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T09 | Tozalash: `scripts/maqola_hisob.py` va `tests/test_maqola_hisob.py` ni o'chirish, `README.md` ni yangilash | dasturchi | T05 | bajarildi: testlar 492 -> 462 (−27 test_maqola_hisob, −3 test_ekin_talablari); 6 ta maqola fayli `D:\PhD-ishi\yozilgan-maqolalar\kosinus-jamris\` ga ko'chirildi | 2026-11-25 |
 | T10 | Olmani chiqarish (`ekin_parametrlari.json` v1.1, 6 ta dala ekini) va nuqta ichidagi metrika (`nuqta_ichi`, γ shu bo'yicha tanlanadi) | dasturchi | T06, T08 | bajarildi: pytest 520 passed (+11 T10 testi, qolganlari JSON dagi ekinlar soniga moslandi), JS 84/84 va 22/22 | 2026-12-01 |
 | T11 | Bazaviy model `chastota` (`kalibrlash.py`): S = 100·p(ekin), p = kalib qismidagi uchrash ulushi; farqlar: gibrid−chastota, kosinus−chastota | dasturchi | T10 | bajarildi: pytest 524 passed (+4 T11 testi) | 2026-12-01 |
+| T12 | Sholida pH faqat veto (`ekin_parametrlari.json` v1.2, `faqat_veto`); v1.1 natijalari `t06_2016_v11` va `mu_v11.csv` da saqlandi | dasturchi | T11 | bajarildi: pytest 530 passed (+6 T12 testi, test_kalibrlash versiya tekshiruvi v1.2 ga moslandi), JS 84/84 | 2026-12-02 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```

@@ -82,7 +82,50 @@ def test_8_ph_gozo():
 
 
 def test_9_ph_sholi():
-    assert ep.ekin_mu("sholi", {"ph": 7.8})["ph"] == pytest.approx(0.75)
+    # v1.2: sholida pH faqat veto (v1.1 da 0.75 edi)
+    assert ep.ekin_mu("sholi", {"ph": 7.8})["ph"] == 1.0
+
+
+# --- T12: sholida pH faqat veto ---
+def test_t12_1_sholi_ishqoriy():
+    assert ep.ekin_mu("sholi", {"ph": 7.9})["ph"] == 1.0
+
+
+def test_t12_2_sholi_yuqori_chegara():
+    assert ep.ekin_mu("sholi", {"ph": 9.0})["ph"] == 0.0
+    q = dict.fromkeys(["ph", "soc_g_kg", "milliy_sinf", "ec", "t_mavsum", "sovuqsiz_kun"])
+    q["ph"] = 9.0
+    mu = ep.ekin_mu("sholi", q)
+    w = {"ph": 0.25, "gumus": 0.2, "tekstura": 0.2, "ec": 0.15, "harorat": 0.2}
+    mu["gumus"], mu["tekstura"], mu["ec"], mu["harorat"] = 1.0, 1.0, 1.0, 1.0
+    natija = gibrid_model.agregat(mu, w, 0.5, ep.VETO)
+    assert natija["K"] == 0 and natija["veto_sababi"] == "ph"
+
+
+def test_t12_3_sholi_quyi_chegara():
+    assert ep.ekin_mu("sholi", {"ph": 4.5})["ph"] == 0.0
+
+
+def test_t12_4_boshqa_ekin_eskicha():
+    d = ep.yukla()["ekinlar"]["g'o'za"]["ph"]
+    kutilgan = gibrid_model.trapetsiya(7.9, d["a"], d["b"], d["c"], d["d"])
+    assert "faqat_veto" not in d
+    assert ep.ekin_mu("g'o'za", {"ph": 7.9})["ph"] == kutilgan
+
+
+def test_t12_5_belgi_yoq_eski_trapetsiya(tmp_path):
+    d = _haqiqiy()
+    d["ekinlar"]["sholi"]["ph"].pop("faqat_veto")
+    ep.yukla(_yoz(tmp_path, d))  # xatosiz yuklanadi
+    ph = d["ekinlar"]["sholi"]["ph"]
+    assert ep._mu_ph(7.8, ph) == pytest.approx(0.75)
+
+
+def test_t12_6_notogri_belgi(tmp_path):
+    d = _haqiqiy()
+    d["ekinlar"]["sholi"]["ph"]["faqat_veto"] = "ha"
+    with pytest.raises(ValueError):
+        ep.yukla(_yoz(tmp_path, d))
 
 
 def test_10_olma_yoq():

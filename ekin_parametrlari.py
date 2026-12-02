@@ -33,6 +33,8 @@ def _tekshir(data):
             manba = e[kalit].get("manba")
             if not isinstance(manba, str) or not manba.strip():
                 raise _xato(ekin, f"{kalit}.manba", "manba bo'sh")
+        if "faqat_veto" in e["ph"] and not isinstance(e["ph"]["faqat_veto"], bool):
+            raise _xato(ekin, "ph.faqat_veto", f"bool bo'lishi kerak: {e['ph']['faqat_veto']!r}")
         for kalit in ("ph", "harorat"):
             qiym = [e[kalit].get(h) for h in "abcd"]
             bor = [v for v in qiym if v is not None]
@@ -99,6 +101,16 @@ def harorat_oylari(ekin, takroriy=False):
     return list(h["oylar"])
 
 
+def _mu_ph(x, ph):
+    """pH a'zoligi. `faqat_veto` true bo'lsa: pH <= a yoki pH >= d -> 0, aks holda 1 (b, c ishlatilmaydi)."""
+    if ph.get("faqat_veto") is True:
+        a, d = ph.get("a"), ph.get("d")
+        if x is None or a is None or d is None:
+            return None
+        return 0.0 if (x <= a or x >= d) else 1.0
+    return gibrid_model.trapetsiya(x, ph.get("a"), ph.get("b"), ph.get("c"), ph.get("d"))
+
+
 def ekin_mu(ekin, q, takroriy=False):
     """Ekin uchun omillarning mu qiymatlari. Noma'lum ekin -> KeyError.
 
@@ -115,7 +127,7 @@ def ekin_mu(ekin, q, takroriy=False):
         sovuqsiz = gibrid_model.osuvchi(q.get("sovuqsiz_kun"), 0.5 * gmin, gmin)
 
     return {
-        "ph": gibrid_model.trapetsiya(q.get("ph"), ph.get("a"), ph.get("b"), ph.get("c"), ph.get("d")),
+        "ph": _mu_ph(q.get("ph"), ph),
         "gumus": mu_gumus(gumus_foiz(q.get("soc_g_kg"))),
         "tekstura": mu_tekstura(q.get("milliy_sinf")),
         "ec": gibrid_model.maas_hoffman(q.get("ec"), ec.get("t"), ec.get("b")),

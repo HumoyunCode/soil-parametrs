@@ -46,9 +46,10 @@ S   = 100 · K · min(μ')^γ · WGM^(1−γ)
 **Ma'lumot yo'q bo'lsa.** Omil chiqariladi va natijada "omil yo'q: EC" kabi belgi beriladi.
 
 ## 4. Parametrlar
-`data/ekin_parametrlari.json` (v1.1, 2026-11-30), har bir qiymatda manba bor.
+`data/ekin_parametrlari.json` (v1.2, 2026-12-01), har bir qiymatda manba bor.
 - **Ekinlar (faqat dala ekinlari):** g'o'za, kuzgi bug'doy, makkajo'xori (+ takroriy makkajo'xori), sholi, kartoshka, beda. Olma modeldan chiqarildi (v1.1): u ko'p yillik daraxt, EC parametri yo'q, bir yillik o'rinbosar uchun validatsiya ma'lumoti yetarli emas.
 - **pH qoidasi:** c = max(c_EcoCrop, c_FAO33, yaxshi hosil olingan mahalliy pH), d = max(d_EcoCrop, c + 0.5). a va b EcoCrop'dan olinadi.
+- **Sholi:** pH faqat veto (a, d), suv bostirilgan tuproq pH i neytral tomonga siljiydi (Ponnamperuma 1972); mahalliy dalil K22, ST.
 - **Gumus va tekstura:** Talipov va boshq. (1994). Shkala ekinga xos emas.
 - **Kuzgi bug'doy:** harorat oktabr–noyabr va mart–iyun oylari bo'yicha olinadi (GAEZ, tinimdan oldin va keyin). Qishlash (kunlik Tmin < −18 °C) faqat ogohlantirish beradi.
 
