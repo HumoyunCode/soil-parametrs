@@ -12,11 +12,17 @@ Trapetsiya (a ≤ b ≤ c ≤ d):
 ```
 O'suvchi funksiya (masalan, gumus uchun): x ≤ a da μ = 0, x ≥ b da μ = 1, oraliqda chiziqli.
 
-EC uchun Maas–Hoffman formulasi ishlatiladi (FAO 56, 23-jadval):
+EC uchun (v1.3) mintaqaviy jadval ishlatiladi: Duxovniy V.A. (tahr.) (2004), 9.26-jadval, 306-bet (manba D04, faqat "без промывки" ustunlari). Sinflar o'rtasi 3, 6, 12 dS/m, har bir ekin uchun k = [k2_4, k4_8, k8_16], k ≤ 1.0 bilan cheklanadi:
 ```
-μ_EC = 1,                         EC ≤ t
-μ_EC = max(0, 1 − b·(EC−t)/100),  EC > t
+EC ≤ 2         μ = 1
+2 < EC < 3     1 dan k[0] gacha chiziqli
+3 ≤ EC < 6     k[0] dan k[1] gacha chiziqli
+6 ≤ EC < 12    k[1] dan k[2] gacha chiziqli
+EC ≥ 12        μ = k[2];  EC > 16: μ = k[2] va ogohlantirish "ec_jadvaldan_tashqari"
 ```
+`umumiy.ec_usul = "fao"` bo'lsa eski Maas–Hoffman (FAO 56, 23-jadval) ishlaydi: μ = 1 (EC ≤ t), μ = max(0, 1 − b·(EC−t)/100) (EC > t). FAO qiymatlari (`t`, `b`) v1.2 bilan solishtirish uchun JSON'da saqlanadi.
+
+**Eslatma:** v1.3 da μ_EC ≥ 0.34, shuning uchun EC amalda veto bo'lmaydi, faqat ballni pasaytiradi. Mintaqa ma'lumotiga ko'ra 16 dS/m gacha ekinlar 34–100% hosil beradi.
 
 ## 2. Omillar
 | Omil | Manba | Funksiya | Veto |
@@ -24,7 +30,7 @@ EC uchun Maas–Hoffman formulasi ishlatiladi (FAO 56, 23-jadval):
 | pH | SoilGrids, 0–30 sm | trapetsiya | ha |
 | gumus | SoilGrids SOC, 0–30 sm → gumus % = SOC·1.724/10 | Talipov (1994) koeffitsiyent jadvali, 0.4–1.0 | yo'q |
 | tekstura | SoilGrids → USDA sinf → milliy sinf | Talipov (1994) bonitet bali/100 (qum, qumloq: manba yo'q → chiqariladi) | yo'q |
-| EC | HWSD v2.0 | Maas–Hoffman | ha |
+| EC | HWSD v2.0 | Duxovniy (2004) jadvali, bo'lakli chiziqli (v1.3; v1.2 gacha Maas–Hoffman) | ha (amalda yo'q, μ_EC ≥ 0.34) |
 | mavsum harorati | ERA5-Land, ekin oylari (`oylar`; takroriy ekinda `oylar_takroriy`) | trapetsiya (EcoCrop) | ha |
 | sovuqsiz davr | ERA5-Land | o'suvchi (faqat sovuqqa sezgir ekinlarda) | yo'q |
 | suv | ERA5-Land yog'in | trapetsiya, faqat lalmi yerda | yo'q |
@@ -46,7 +52,7 @@ S   = 100 · K · min(μ')^γ · WGM^(1−γ)
 **Ma'lumot yo'q bo'lsa.** Omil chiqariladi va natijada "omil yo'q: EC" kabi belgi beriladi.
 
 ## 4. Parametrlar
-`data/ekin_parametrlari.json` (v1.2, 2026-12-01), har bir qiymatda manba bor.
+`data/ekin_parametrlari.json` (v1.3, 2026-12-01), har bir qiymatda manba bor.
 - **Ekinlar (faqat dala ekinlari):** g'o'za, kuzgi bug'doy, makkajo'xori (+ takroriy makkajo'xori), sholi, kartoshka, beda. Olma modeldan chiqarildi (v1.1): u ko'p yillik daraxt, EC parametri yo'q, bir yillik o'rinbosar uchun validatsiya ma'lumoti yetarli emas.
 - **pH qoidasi:** c = max(c_EcoCrop, c_FAO33, yaxshi hosil olingan mahalliy pH), d = max(d_EcoCrop, c + 0.5). a va b EcoCrop'dan olinadi.
 - **Sholi:** pH faqat veto (a, d), suv bostirilgan tuproq pH i neytral tomonga siljiydi (Ponnamperuma 1972); mahalliy dalil K22, ST.

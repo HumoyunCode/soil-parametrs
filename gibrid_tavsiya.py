@@ -149,6 +149,8 @@ def gibrid_tavsiya(layers, salinity, iqlim, yer_turi, lang="uz") -> Dict[str, An
     ogoh = list(p.ogohlantirishlar)
     if p.milliy_sinf in (1, 2, 3):
         ogoh.append(tr("gib_no_texture", lang))
+    if ekin_parametrlari.yukla()["umumiy"].get("ec_usul") == "duxovniy" and ekin_parametrlari.ec_jadvaldan_tashqari(ec):
+        ogoh.append(tr("gib_ec_out_of_table", lang))
     if iqlim:
         ogoh += list(iqlim.ogohlantirishlar)
 

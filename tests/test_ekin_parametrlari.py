@@ -175,3 +175,82 @@ def test_15_integratsiya():
     r = gibrid_model.agregat(mu, w, gamma=0.3, veto=ep.VETO)
     assert r["S"] == pytest.approx(100)
     assert r["yoq_omillar"] == ["sovuqsiz"]
+
+
+# --- T13: EC Duxovniy (2004) jadvali ---
+def _ec(ekin, x):
+    return ep.ekin_mu(ekin, {"ec": x})["ec"]
+
+
+def test_t13_1_shorlanmagan():
+    assert _ec("g'o'za", 1.5) == 1.0
+
+
+@pytest.mark.parametrize("x,k", [(3, 0.96), (6, 0.72), (12, 0.45)])
+def test_t13_2_sinf_ortasi(x, k):
+    assert _ec("g'o'za", x) == pytest.approx(k)
+
+
+def test_t13_3_interpolatsiya():
+    assert _ec("kuzgi bug'doy", 4.5) == pytest.approx(0.735)
+
+
+def test_t13_4_2_va_3_orasida():
+    assert _ec("beda", 2.5) == pytest.approx(0.945)
+
+
+def test_t13_5_yuqori():
+    assert _ec("sholi", 14) == pytest.approx(0.80)
+
+
+def test_t13_6_jadvaldan_tashqari():
+    assert _ec("makkajo'xori", 20) == pytest.approx(0.42)
+    assert ep.ec_jadvaldan_tashqari(20) is True
+    assert ep.ec_jadvaldan_tashqari(16) is False and ep.ec_jadvaldan_tashqari(None) is False
+
+
+def test_t13_7_kartoshka_cheklovi():
+    assert _ec("kartoshka", 3) == 1.0
+    assert _ec("kartoshka", 2.5) == 1.0
+
+
+def test_t13_7b_ec_yoq():
+    assert _ec("g'o'za", None) is None
+
+
+def test_t13_8_eski_usul():
+    ec = ep.yukla()["ekinlar"]["g'o'za"]["ec"]
+    kutilgan = gibrid_model.maas_hoffman(10.0, ec["t"], ec["b"])
+    assert ep._mu_ec(10.0, ec, "fao") == kutilgan
+    assert ep._mu_ec(10.0, ec, None) == kutilgan
+
+
+def test_t13_8b_fao_json_yuklanadi(tmp_path):
+    d = _haqiqiy()
+    d["umumiy"]["ec_usul"] = "fao"
+    for e in d["ekinlar"].values():
+        e["ec"].pop("duxovniy")
+    ep.yukla(_yoz(tmp_path, d))
+
+
+def test_t13_9_veto_yoq():
+    q = {"ph": 7.0, "soc_g_kg": 8.0, "milliy_sinf": 5, "ec": 15.0, "t_mavsum": 24.0, "sovuqsiz_kun": 200.0}
+    mu = ep.ekin_mu("g'o'za", q)
+    w = {k: 1.0 / len(mu) for k in mu}
+    r = gibrid_model.agregat(mu, w, 0.5, ep.VETO)
+    assert r["K"] == 1 and r["S"] > 0
+
+
+@pytest.mark.parametrize("dx", [[0.9, 0.5], "abc", [0.9, 0.5, 0], [0.9, 0.5, -1], [0.9, True, 0.3]])
+def test_t13_10_notogri_duxovniy(tmp_path, dx):
+    d = _haqiqiy()
+    d["ekinlar"]["sholi"]["ec"]["duxovniy"] = dx
+    with pytest.raises(ValueError):
+        ep.yukla(_yoz(tmp_path, d))
+
+
+def test_t13_10b_notogri_usul(tmp_path):
+    d = _haqiqiy()
+    d["umumiy"]["ec_usul"] = "boshqa"
+    with pytest.raises(ValueError):
+        ep.yukla(_yoz(tmp_path, d))

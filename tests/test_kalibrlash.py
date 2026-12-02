@@ -385,7 +385,7 @@ def test_t10_9_gamma_tanlash():
 def test_t10_10_olma_yoq():
     ekinlar = ep.yukla()["ekinlar"]
     assert len(ekinlar) == 6 and "olma" not in ekinlar
-    assert "olma" not in kb.EKINLAR and ep.yukla()["versiya"] == "v1.2"
+    assert "olma" not in kb.EKINLAR
 
 
 def test_t10_11_orchard(tmp_path):

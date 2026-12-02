@@ -16,6 +16,9 @@ STANDART_YOL = "data/ekin_parametrlari.json"
 
 VETO = {"ph", "ec", "harorat"}
 
+EC_USULLAR = ("duxovniy", "fao")
+EC_JADVAL_CHEGARASI = 16.0  # dS/m: Duxovniy (2004) 9.26-jadvali 8-16 sinfgacha
+
 
 def _xato(ekin, maydon, sabab):
     return ValueError(f"{ekin}: {maydon}: {sabab}")
@@ -25,6 +28,9 @@ def _tekshir(data):
     ekinlar = data.get("ekinlar")
     if not isinstance(ekinlar, dict) or not ekinlar:
         raise ValueError("'ekinlar' bo'limi yo'q yoki bo'sh")
+    usul = (data.get("umumiy") or {}).get("ec_usul")
+    if usul is not None and usul not in EC_USULLAR:
+        raise ValueError(f"umumiy.ec_usul faqat {EC_USULLAR} dan biri bo'lishi kerak: {usul!r}")
     for ekin, e in ekinlar.items():
         for kalit in ("ph", "harorat", "ec", "gmin"):
             if kalit not in e:
@@ -33,6 +39,13 @@ def _tekshir(data):
             manba = e[kalit].get("manba")
             if not isinstance(manba, str) or not manba.strip():
                 raise _xato(ekin, f"{kalit}.manba", "manba bo'sh")
+        dx = e["ec"].get("duxovniy")
+        if usul == "duxovniy" and dx is None:
+            raise _xato(ekin, "ec.duxovniy", "ec_usul 'duxovniy', lekin ro'yxat yo'q")
+        if dx is not None and (
+                not isinstance(dx, list) or len(dx) != 3
+                or any(isinstance(v, bool) or not isinstance(v, (int, float)) or v <= 0 for v in dx)):
+            raise _xato(ekin, "ec.duxovniy", f"3 ta musbat son bo'lishi kerak: {dx!r}")
         if "faqat_veto" in e["ph"] and not isinstance(e["ph"]["faqat_veto"], bool):
             raise _xato(ekin, "ph.faqat_veto", f"bool bo'lishi kerak: {e['ph']['faqat_veto']!r}")
         for kalit in ("ph", "harorat"):
@@ -111,6 +124,31 @@ def _mu_ph(x, ph):
     return gibrid_model.trapetsiya(x, ph.get("a"), ph.get("b"), ph.get("c"), ph.get("d"))
 
 
+def _mu_ec(x, ec, usul, nuqtalar=(2, 3, 6, 12)):
+    """EC a'zoligi. usul "duxovniy": mintaqaviy jadval (D04, sho'r yuvilmagan), bo'lakli chiziqli;
+    aks holda Maas-Hoffman (FAO 56). Har bir koeffitsiyent min(k, 1.0) bilan cheklanadi."""
+    if usul != "duxovniy":
+        return gibrid_model.maas_hoffman(x, ec.get("t"), ec.get("b"))
+    if x is None:
+        return None
+    k = [min(v, 1.0) for v in ec["duxovniy"]]
+    y = [1.0] + k            # nuqtalar: EC 2, 3, 6, 12 dagi qiymatlar
+    if x <= nuqtalar[0]:
+        return 1.0
+    if x >= nuqtalar[-1]:
+        return k[-1]
+    for i in range(len(nuqtalar) - 1):
+        x0, x1 = nuqtalar[i], nuqtalar[i + 1]
+        if x < x1:
+            return y[i] + (y[i + 1] - y[i]) * (x - x0) / (x1 - x0)
+    return k[-1]
+
+
+def ec_jadvaldan_tashqari(ec):
+    """EC > 16 dS/m bo'lsa True (D04 jadvalidan tashqari; qiymat oxirgi sinf bilan cheklanadi)."""
+    return ec is not None and ec > EC_JADVAL_CHEGARASI
+
+
 def ekin_mu(ekin, q, takroriy=False):
     """Ekin uchun omillarning mu qiymatlari. Noma'lum ekin -> KeyError.
 
@@ -130,7 +168,7 @@ def ekin_mu(ekin, q, takroriy=False):
         "ph": _mu_ph(q.get("ph"), ph),
         "gumus": mu_gumus(gumus_foiz(q.get("soc_g_kg"))),
         "tekstura": mu_tekstura(q.get("milliy_sinf")),
-        "ec": gibrid_model.maas_hoffman(q.get("ec"), ec.get("t"), ec.get("b")),
+        "ec": _mu_ec(q.get("ec"), ec, yukla()["umumiy"].get("ec_usul")),
         "harorat": gibrid_model.trapetsiya(q.get("t_mavsum"), h.get("a"), h.get("b"), h.get("c"), h.get("d")),
         "sovuqsiz": sovuqsiz,
     }

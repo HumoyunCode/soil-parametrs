@@ -94,6 +94,21 @@ def test_4_veto_ph():
     assert r["holat"] == "yaroqsiz" and r["veto_sababi"] == "ph" and r["S"] == 0.0
 
 
+def test_t12_sholi_ph_7_9_yaroqsiz_emas():
+    g = gt.gibrid_tavsiya(_layers(phh2o=7.9), SAL, _iqlim(), "sugoriladigan")
+    r = _ekinlar(g)[("sholi", False)]
+    assert r["mu"]["ph"] == 1.0
+    assert r["holat"] != "yaroqsiz" and r["veto_sababi"] is None
+
+
+def test_t13_ec_jadvaldan_tashqari_ogohlantirishi():
+    sal = dict(SAL, ec_0_30=20.0)
+    g = gt.gibrid_tavsiya(LAYERS, sal, _iqlim(), "sugoriladigan")
+    assert any("ec_jadvaldan_tashqari" in o for o in g["ogohlantirishlar"])
+    g2 = gt.gibrid_tavsiya(LAYERS, SAL, _iqlim(), "sugoriladigan")
+    assert not any("ec_jadvaldan_tashqari" in o for o in g2["ogohlantirishlar"])
+
+
 def test_5_iqlim_yoq():
     g = gt.gibrid_tavsiya(LAYERS, SAL, None, "sugoriladigan")
     assert g["mavjud"] is True

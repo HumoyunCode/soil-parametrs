@@ -35,6 +35,7 @@ T = {
         "gib_takroriy": "{nom} (takroriy)",
         "gib_no_rainfed": "Gibrid modelda lalmi yer uchun suv omili hali yo'q: faqat sug'oriladigan yer hisoblanadi.",
         "gib_no_texture": "tekstura uchun manbada ball yo'q",
+        "gib_ec_out_of_table": "EC 16 dS/m dan yuqori: mintaqaviy jadval (Duxovniy, 2004) dan tashqari, oxirgi sinf qiymati ishlatildi (ec_jadvaldan_tashqari)",
         # --- tekstura sinflari
         "tex_1": "qum",
         "tex_2": "yengil qumloq",
@@ -141,6 +142,7 @@ T = {
         "gib_takroriy": "{nom} (second crop)",
         "gib_no_rainfed": "The hybrid model has no water factor for rainfed land yet: only irrigated land is calculated.",
         "gib_no_texture": "no source score for this texture class",
+        "gib_ec_out_of_table": "EC above 16 dS/m: outside the regional table (Dukhovny, 2004); the last class value was used (ec_jadvaldan_tashqari)",
         "tex_1": "sand",
         "tex_2": "loamy sand",
         "tex_3": "sandy loam",
