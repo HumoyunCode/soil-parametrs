@@ -77,6 +77,7 @@ TEST_USTUNLAR = ["model", "toplam", "n", "yaroqli_ulush", "yaroqli_q2.5", "yaroq
                  "auc_q97.5", "ortiqcha_yaroqli", "top1", "top3", "top3_teng", "teng_soni"]
 NUQTA_ICHI_EKIN_USTUNLAR = ["toplam", "model", "ekin", "n", "nuqta_ichi"]
 AUC_USTUNLAR = ["model", "ekin", "n_ijobiy", "n_salbiy", "auc"]
+TENG_USTUNLAR = ["teng", "model", "toplam", "nuqta_ichi", "q2.5", "q97.5"]
 FARQ_USTUNLAR = ["juft", "toplam", "metrika", "farq", "q2.5", "q97.5"]
 # Umumiy to'plam: portal baholay oladigan ekinlar (kartoshka kuzatilmagan, faqat "kuzatilmagan" ball sifatida qatnashadi)
 UMUMIY_EKINLAR = ("g'o'za", "kuzgi bug'doy", "makkajo'xori", "kartoshka")
@@ -304,10 +305,10 @@ def _yaroqli_ulush(S: np.ndarray, obs: np.ndarray) -> float:
     return float((s_obs[v] >= YAROQLI_CHEGARA).mean()) if v.any() else float("nan")
 
 
-def nuqta_ichi_c(S: np.ndarray, obs: np.ndarray) -> np.ndarray:
+def nuqta_ichi_c(S: np.ndarray, obs: np.ndarray, teng: float = TENG_FARQ) -> np.ndarray:
     """Har nuqta uchun c_i (T10). S[n,E], obs[n] = kuzatilgan ekin indeksi.
 
-    c_i = (#{j: S_o - S_j >= TENG_FARQ} + 0.5 * #{j: |S_o - S_j| < TENG_FARQ}) / |J|,
+    c_i = (#{j: S_o - S_j >= teng} + 0.5 * #{j: |S_o - S_j| < teng}) / |J|, teng standart TENG_FARQ (faqat metrika uchun),
     J = shu nuqtadagi boshqa ekinlar (S yo'q emas). S_o yo'q yoki J bo'sh bo'lsa nuqta chiqariladi (NaN).
     """
     c = np.full(len(obs), np.nan)
@@ -320,13 +321,13 @@ def nuqta_ichi_c(S: np.ndarray, obs: np.ndarray) -> np.ndarray:
         if len(boshqa) == 0:
             continue
         farq = s_o - boshqa
-        c[i] = (np.sum(farq >= TENG_FARQ) + 0.5 * np.sum(np.abs(farq) < TENG_FARQ)) / len(boshqa)
+        c[i] = (np.sum(farq >= teng) + 0.5 * np.sum(np.abs(farq) < teng)) / len(boshqa)
     return c
 
 
-def _nuqta_ichi(S: np.ndarray, obs: np.ndarray, gozasiz: bool = False) -> float:
+def _nuqta_ichi(S: np.ndarray, obs: np.ndarray, gozasiz: bool = False, teng: float = TENG_FARQ) -> float:
     """c_i larning o'rtachasi; gozasiz=True bo'lsa kuzatilgan ekini g'o'za bo'lgan nuqtalarsiz."""
-    c = nuqta_ichi_c(S, obs)
+    c = nuqta_ichi_c(S, obs, teng)
     if gozasiz:
         c = c[obs != EKINLAR.index(GOZA)]
     c = c[~np.isnan(c)]
@@ -450,11 +451,8 @@ def kalibrla(nuqtalar: Sequence[dict], eps: float, gamma_qolda: Optional[float] 
 # Bootstrap (blok bo'yicha)
 # ---------------------------------------------------------------------------
 
-def bootstrap_hisobla(df: pd.DataFrame, modellar: Sequence[str], soni: int, seed: int) -> Dict[str, dict]:
-    """Bloklar qaytarib tanlanadi; hamma modellar uchun bir xil namunalar.
-
-    -> {model: {"yaroqli": array(soni), "auc": array(soni), "nuqta_ichi": array(soni)}}  (aniqlanmagan qiymat NaN)
-    """
+def _namunalar(df: pd.DataFrame, soni: int, seed: int) -> tuple:
+    """Blok bootstrap namunalari: (idlar, [satr indekslari])."""
     idlar = sorted(df["id"].unique())
     blok = df.drop_duplicates("id").set_index("id")["blok"].reindex(idlar).to_numpy()
     bloklar = sorted(set(blok))
@@ -462,6 +460,37 @@ def bootstrap_hisobla(df: pd.DataFrame, modellar: Sequence[str], soni: int, seed
     rng = np.random.default_rng(seed)
     namunalar = [np.concatenate([qatorlar_blok[i] for i in rng.integers(0, len(bloklar), len(bloklar))])
                  for _ in range(soni)]
+    return idlar, namunalar
+
+
+def teng_sezgirlik(toplamlar: Dict[str, pd.DataFrame], tenglar: Sequence[float], soni: int, seed: int) -> List[dict]:
+    """T-sezgirlik: teng ball chegarasi (faqat nuqta_ichi metrikasi uchun) bo'yicha nuqta_ichi.
+
+    toplamlar = {"toliq": df, "umumiy": df}. Tartiblashdagi TENG_FARQ o'zgarmaydi.
+    Bootstrap namunalari asosiy hisobdagi bilan bir xil (seed)."""
+    qatorlar = []
+    for toplam, df in toplamlar.items():
+        if soni > 0:
+            idlar, namunalar = _namunalar(df, soni, seed)
+        else:
+            idlar, namunalar = sorted(df["id"].unique()), []
+        for model in MODELLAR:
+            S, _, obs, _ = _massivlar(df, model, idlar)
+            for teng in tenglar:
+                q = {"teng": teng, "model": model, "toplam": toplam, "nuqta_ichi": _nuqta_ichi(S, obs, teng=teng),
+                     "q2.5": None, "q97.5": None}
+                if namunalar:
+                    q["q2.5"], q["q97.5"] = _oraliq(np.array([_nuqta_ichi(S[ix], obs[ix], teng=teng) for ix in namunalar]))
+                qatorlar.append(q)
+    return qatorlar
+
+
+def bootstrap_hisobla(df: pd.DataFrame, modellar: Sequence[str], soni: int, seed: int) -> Dict[str, dict]:
+    """Bloklar qaytarib tanlanadi; hamma modellar uchun bir xil namunalar.
+
+    -> {model: {"yaroqli": array(soni), "auc": array(soni), "nuqta_ichi": array(soni)}}  (aniqlanmagan qiymat NaN)
+    """
+    idlar, namunalar = _namunalar(df, soni, seed)
 
     chiq = {}
     for model in modellar:
@@ -541,9 +570,12 @@ def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, t
 
 
 def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 1000, seed: int = 42,
-                 yil: Optional[int] = None, gamma_qolda: Optional[float] = None) -> dict:
+                 yil: Optional[int] = None, gamma_qolda: Optional[float] = None,
+                 tenglar: Sequence[float] = (TENG_FARQ,)) -> dict:
     if gamma_qolda is not None and not 0.0 <= gamma_qolda <= 1.0:
         raise ValueError(f"gamma [0, 1] oralig'ida bo'lishi kerak: {gamma_qolda}")
+    if not tenglar or any(not x > 0 for x in tenglar):
+        raise ValueError(f"teng qiymatlari musbat bo'lishi kerak: {list(tenglar)}")
     nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija, yil)
     os.makedirs(chiqish, exist_ok=True)
 
@@ -576,6 +608,8 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
     yoz(os.path.join(chiqish, "auc_ekinlar.csv"), AUC_USTUNLAR, auc_qator)
     yoz(os.path.join(chiqish, "nuqta_ichi_ekinlar.csv"), NUQTA_ICHI_EKIN_USTUNLAR, ichi_test + ichi_umumiy)
     yoz(os.path.join(chiqish, "farqlar.csv"), FARQ_USTUNLAR, farq_qator)
+    yoz(os.path.join(chiqish, "teng_sezgirlik.csv"), TENG_USTUNLAR,
+        teng_sezgirlik({"toliq": test, "umumiy": umumiy}, tenglar, bootstrap, seed))
 
     meta = {
         "sana": date.today().isoformat(),
@@ -593,6 +627,7 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
         "seed": seed,
         "bootstrap": bootstrap,
         "yil_filtri": yil,
+        "tenglar": list(tenglar),
     }
     with open(os.path.join(chiqish, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
@@ -607,10 +642,12 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--yil", type=int, default=None, help="faqat kirish.csv dagi yil shunga teng nuqtalar (ixtiyoriy)")
+    ap.add_argument("--teng", type=float, nargs="+", default=[TENG_FARQ],
+                    help="nuqta_ichi uchun teng ball chegaralari (standart 0.5); tartiblashdagi TENG_FARQ o'zgarmaydi")
     ap.add_argument("--gamma", type=float, default=None,
                     help="ixtiyoriy: berilsa γ kalibrlanmaydi, shu qiymat ishlatiladi (meta.json: gamma_qolda=true)")
     a = ap.parse_args(argv)
-    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil, a.gamma)
+    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil, a.gamma, tuple(a.teng))
     print(f"gamma={meta['gamma']}, eps={meta['eps']}, nuqtalar={meta['nuqtalar_soni']}, "
           f"iqlim_bor={meta['iqlim_bor_soni']}")
     print(f"Natijalar: {a.chiqish}")

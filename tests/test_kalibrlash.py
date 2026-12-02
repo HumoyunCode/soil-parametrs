@@ -485,3 +485,28 @@ def test_gamma_qolda(tmp_path):
     assert kb.ishga_tushir(str(tmp_path), str(tmp_path / "e"), bootstrap=5)["gamma_qolda"] is False
     with pytest.raises(ValueError):
         kb.ishga_tushir(str(tmp_path), str(tmp_path / "r"), bootstrap=5, gamma_qolda=1.5)
+
+
+def test_teng_chegarasi_c():
+    S = np.array([[80.0, 78.0]])
+    obs = np.array([0])
+    assert kb.nuqta_ichi_c(S, obs)[0] == 1.0                  # standart 0.5
+    assert kb.nuqta_ichi_c(S, obs, 0.5)[0] == 1.0
+    assert kb.nuqta_ichi_c(S, obs, 5)[0] == 0.5
+    assert kb.TENG_FARQ == 0.5                                 # tartiblash chegarasi o'zgarmagan
+
+
+def test_teng_sezgirlik_csv(tmp_path):
+    _sintetik(tmp_path)
+    kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5, tenglar=(0.5, 5.0))
+    tez = list(csv.DictReader(open(tmp_path / "c" / "teng_sezgirlik.csv", encoding="utf-8")))
+    assert list(tez[0].keys()) == ["teng", "model", "toplam", "nuqta_ichi", "q2.5", "q97.5"]
+    assert {r["teng"] for r in tez} == {"0.5", "5.0"}
+    assert len(tez) == 2 * 2 * len(kb.MODELLAR)
+    # teng = 0.5 asosiy hisob bilan mos
+    asos = {r["model"]: r["nuqta_ichi"] for r in csv.DictReader(open(tmp_path / "c" / "modellar_test.csv", encoding="utf-8"))}
+    for r in tez:
+        if r["teng"] == "0.5" and r["toplam"] == "toliq":
+            assert float(r["nuqta_ichi"]) == pytest.approx(float(asos[r["model"]]))
+    with pytest.raises(ValueError):
+        kb.ishga_tushir(str(tmp_path), str(tmp_path / "z"), bootstrap=5, tenglar=(0,))
