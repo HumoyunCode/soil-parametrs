@@ -1,0 +1,247 @@
+id,lon,lat,ekin,ekinlar,label_1,label_2,yil,sana,maydon_ga,blok,qism,fid
+X001,60.556355,41.588238,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,2.97,504_461,test,5123
+X002,60.212935,41.601798,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,2.44,502_461,test,4881
+X003,60.841474,41.448707,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.8,507_459,test,5135
+X004,60.73008,41.538427,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,4.99,506_460,kalib,4694
+X005,60.303532,41.720397,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.59,502_462,kalib,4904
+X006,60.412143,41.527261,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.89,503_460,test,4727
+X007,60.551376,41.5172,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,8.43,504_460,test,4850
+X008,60.678753,41.552236,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.05,505_461,kalib,5048
+X009,60.685169,41.52586,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,13.36,505_460,test,5096
+X010,60.840653,41.509701,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.87,507_460,kalib,4804
+X011,60.2237,41.600129,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,3.91,502_461,test,4880
+X012,60.547845,41.677978,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.62,504_462,test,4953
+X013,60.561234,41.525911,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.77,504_460,test,5097
+X014,60.425785,41.52648,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.58,503_460,test,4729
+X015,60.710533,41.514203,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.52,506_460,kalib,4833
+X016,60.695084,41.527004,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,4.77,506_460,kalib,5119
+X017,60.421624,41.529074,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,8.18,503_460,test,4730
+X018,60.567697,41.642456,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.5,504_462,test,4744
+X019,60.327199,41.699436,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.2,502_462,kalib,4900
+X020,60.269553,41.576823,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,1.53,502_461,test,4822
+X021,60.892162,41.426471,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,18.88,507_459,test,4778
+X022,60.618226,41.611899,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.33,505_461,kalib,5059
+X023,60.481282,41.7631,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.2,504_463,test,4642
+X024,60.476059,41.629988,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,3.58,504_461,test,4923
+X025,60.383589,41.667857,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.76,503_462,kalib,4656
+X026,60.591562,41.503355,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,4.88,505_460,test,4842
+X027,60.370388,41.527007,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.77,503_460,test,4723
+X028,60.297044,41.715501,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,14.58,502_462,kalib,4905
+X029,60.364024,41.808121,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.67,503_463,kalib,4890
+X030,60.970345,41.361142,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,12.29,508_458,kalib,4680
+X031,60.419204,41.575576,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.36,503_461,kalib,4858
+X032,61.009577,41.338459,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,3.53,508_458,kalib,4755
+X033,60.681614,41.493563,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.65,505_460,test,4788
+X034,60.705069,41.525028,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.39,506_460,kalib,4848
+X035,60.928895,41.393855,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,3.65,507_459,test,4776
+X036,60.943798,41.371334,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.33,508_459,test,4676
+X037,60.796226,41.448077,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,11.06,506_459,kalib,4685
+X038,60.251716,41.567436,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.48,502_461,test,5037
+X039,60.954458,41.332692,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.02,508_458,kalib,5066
+X040,60.66372,41.681727,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,14.05,505_462,test,4934
+X041,60.572532,41.406948,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.4,505_459,kalib,4764
+X042,60.815581,41.522865,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,10.89,507_460,kalib,4795
+X043,60.381069,41.525743,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.1,503_460,test,4724
+X044,60.210959,41.61948,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.55,502_461,test,5092
+X045,60.856268,41.503137,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.91,507_460,kalib,4805
+X046,60.522904,41.609923,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.34,504_461,test,4915
+X047,60.575265,41.475077,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.78,505_460,test,5047
+X048,60.801577,41.519523,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.63,506_460,kalib,4799
+X049,60.535056,41.693074,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,11.28,504_462,test,5049
+X050,60.319878,41.728229,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.78,502_462,kalib,4899
+X051,60.235641,41.591022,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,1.89,502_461,test,5117
+X052,60.736775,41.519315,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.85,506_460,kalib,4877
+X053,61.020277,41.359687,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.19,508_458,kalib,4672
+X054,60.564057,41.540321,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.03,504_460,test,4844
+X055,60.834841,41.451365,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,12.61,507_459,test,4688
+X056,60.852856,41.347532,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.25,507_458,test,4637
+X057,60.568524,41.54136,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.83,504_460,test,4843
+X058,60.6592,41.486243,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,29.93,505_460,test,4789
+X059,60.597505,41.381992,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,3.7,505_459,kalib,4998
+X060,60.651571,41.681277,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,8.6,505_462,test,5130
+X061,60.552709,41.674073,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,10.04,504_462,test,4954
+X062,60.876945,41.433314,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,13.63,507_459,test,4780
+X063,60.497263,41.735542,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,11.13,504_463,test,4639
+X064,60.885746,41.428027,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,10.08,507_459,test,4779
+X065,60.804065,41.441648,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,3.15,506_459,kalib,5077
+X066,60.406934,41.815377,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,8.66,503_463,kalib,4709
+X067,60.571415,41.416085,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,3.0,505_459,kalib,4982
+X068,60.585492,41.611765,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.9,505_461,kalib,4741
+X069,60.843237,41.345874,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,6.04,507_458,test,4762
+X070,60.354143,41.786316,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,11.06,503_463,kalib,4894
+X071,60.757926,41.538349,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.15,506_460,kalib,4812
+X072,60.754866,41.544577,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,2.81,506_460,kalib,4810
+X073,60.564786,41.302542,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,2.91,504_458,kalib,4957
+X074,60.42317,41.550053,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.0,503_460,test,4865
+X075,60.739656,41.523174,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,5.74,506_460,kalib,4815
+X076,60.461151,41.772142,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,7.24,504_463,test,4646
+X077,60.487115,41.759422,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.6,504_463,test,4641
+X078,60.333501,41.752538,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,9.16,503_463,kalib,4898
+X079,60.595401,41.50497,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,1.73,505_460,test,4886
+X080,60.681106,41.526165,g'o'za,g'o'za,cotton,summer,2015,2015-08-05,4.13,505_460,test,4836
+X081,60.586966,41.398404,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.19,505_459,kalib,5427
+X082,60.780783,41.452978,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,8.35,506_459,kalib,5417
+X083,60.404514,41.527941,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.14,503_460,test,5408
+X084,60.690524,41.552384,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.2,505_461,kalib,5404
+X085,60.730184,41.507661,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.41,506_460,kalib,4882
+X086,60.294961,41.717418,kuzgi bug'doy,kuzgi bug'doy,wheat,winter,2015,2015-08-05,6.14,502_462,kalib,5139
+X087,60.781399,41.456763,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.53,506_459,kalib,5402
+X088,60.84381,41.512216,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.37,507_460,kalib,5081
+X089,60.563411,41.347886,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.74,504_458,kalib,5416
+X090,60.61702,41.605896,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.11,505_461,kalib,5424
+X091,60.714397,41.511696,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,10.22,506_460,kalib,5177
+X092,60.661635,41.514766,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,1.38,505_460,test,5201
+X093,60.538282,41.346947,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,2.58,504_458,kalib,5377
+X094,60.570819,41.420336,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.45,505_459,kalib,5429
+X095,60.409102,41.651282,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,2.67,503_462,kalib,5378
+X096,60.573314,41.579398,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,6.26,505_461,kalib,5413
+X097,60.621698,41.651727,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.03,505_462,test,5436
+X098,60.645234,41.686226,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,6.83,505_462,test,5379
+X099,60.582316,41.574296,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.82,505_461,kalib,5412
+X100,60.817731,41.527058,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,8.24,507_460,kalib,5085
+X101,60.535735,41.350747,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,6.26,504_458,kalib,5380
+X102,60.792683,41.508503,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,8.7,506_460,kalib,5562
+X103,60.365523,41.679728,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.14,503_462,kalib,5023
+X104,60.292775,41.71786,kuzgi bug'doy,kuzgi bug'doy,wheat,winter,2015,2015-08-05,6.21,502_462,kalib,5484
+X105,60.790293,41.450772,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.84,506_459,kalib,5403
+X106,60.388655,41.527569,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.73,503_460,test,5407
+X107,60.381191,41.526849,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.66,503_460,test,5392
+X108,60.441373,41.552794,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.51,503_461,kalib,5421
+X109,60.810724,41.374122,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,8.29,507_459,test,5040
+X110,60.943293,41.329536,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,8.36,508_458,kalib,5401
+X111,60.554266,41.667202,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.14,504_462,test,5361
+X112,60.521212,41.313143,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.17,504_458,kalib,5363
+X113,60.571126,41.423467,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.35,505_459,kalib,5374
+X114,60.758634,41.544551,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,6.42,506_460,kalib,5418
+X115,60.573151,41.421954,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.09,505_459,kalib,5375
+X116,60.814912,41.391837,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.38,507_459,test,5388
+X117,60.567503,41.350314,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,2.06,504_458,kalib,5415
+X118,60.25031,41.564562,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,9.67,502_461,test,5366
+X119,60.622081,41.618072,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,9.17,505_461,kalib,5414
+X120,60.689061,41.552809,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,6.42,505_461,kalib,5369
+X121,60.29578,41.719804,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.21,502_462,kalib,5390
+X122,60.438374,41.523233,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.31,503_460,test,5370
+X123,60.552839,41.341301,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.85,504_458,kalib,5433
+X124,60.428316,41.522322,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.63,503_460,test,5406
+X125,60.573487,41.414877,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.41,505_459,kalib,5372
+X126,60.421254,41.525022,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.57,503_460,test,5410
+X127,60.571699,41.432925,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.97,505_459,kalib,5431
+X128,60.879164,41.342201,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.83,507_458,test,5400
+X129,60.342097,41.775781,kuzgi bug'doy,kuzgi bug'doy,wheat,winter,2015,2015-08-05,7.18,503_463,kalib,5396
+X130,60.347761,41.6897,kuzgi bug'doy,kuzgi bug'doy,wheat,winter,2015,2015-08-05,2.93,503_462,kalib,5385
+X131,60.324247,41.701858,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,10.0,502_462,kalib,5423
+X132,60.729276,41.521805,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.14,506_460,kalib,4876
+X133,60.591347,41.36739,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,2.8,505_458,test,5376
+X134,60.32825,41.741429,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.63,502_463,kalib,5398
+X135,60.635688,41.692683,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.13,505_462,test,4942
+X136,60.576865,41.435579,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,2.5,505_459,kalib,5357
+X137,60.503881,41.538208,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.37,504_460,test,5187
+X138,60.340343,41.692221,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,4.93,503_462,kalib,5387
+X139,60.47269,41.508537,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.89,504_460,test,5411
+X140,60.574368,41.407261,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.12,505_459,kalib,5373
+X141,60.410797,41.527672,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.65,503_460,test,5055
+X142,60.45661,41.513923,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.31,504_460,test,5381
+X143,60.78514,41.453776,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,7.65,506_459,kalib,5389
+X144,60.524687,41.542112,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.9,504_460,test,5420
+X145,60.290141,41.712784,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,3.76,502_462,kalib,5391
+X146,60.736764,41.513872,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,5.71,506_460,kalib,5536
+X147,60.417122,41.525966,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,15.12,503_460,test,5409
+X148,60.472124,41.632236,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,1.23,504_461,test,5195
+X149,60.618109,41.59567,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,1.94,505_461,kalib,5012
+X150,60.622568,41.625037,kuzgi bug'doy,kuzgi bug'doy,wheat-other,double,2015,2015-08-05,0.54,505_461,kalib,5425
+X151,60.760765,41.463841,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,5.65,506_460,kalib,5014
+X152,60.605364,41.512853,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,7.6,505_460,test,5184
+X153,60.556642,41.522546,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,4.78,504_460,test,5192
+X154,60.42924,41.563712,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,8.34,503_461,kalib,5016
+X155,60.427362,41.565475,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,6.58,503_461,kalib,5017
+X156,60.618719,41.591967,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,4.77,505_461,kalib,5022
+X157,60.648086,41.525612,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,6.86,505_460,test,5178
+X158,60.335863,41.757561,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,5.64,503_463,kalib,5165
+X159,60.216909,41.599862,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,3.59,502_461,test,5174
+X160,60.619137,41.589701,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,5.76,505_461,kalib,5008
+X161,60.500317,41.618963,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,4.15,504_461,test,5194
+X162,60.604459,41.510865,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.97,505_460,test,5183
+X163,60.206723,41.613135,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,3.13,501_461,kalib,5176
+X164,60.285782,41.703645,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,6.0,502_462,kalib,5170
+X165,60.677565,41.494535,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,8.16,505_460,test,5173
+X166,60.369388,41.670492,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,5.07,503_462,kalib,4974
+X167,60.620526,41.588567,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,5.71,505_461,kalib,5009
+X168,60.56625,41.644706,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,4.76,504_462,test,5013
+X169,60.617807,41.599991,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,2.09,505_461,kalib,5171
+X170,60.648452,41.527829,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,2.05,505_460,test,5180
+X171,60.611557,41.516129,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,7.49,505_460,test,5185
+X172,60.618138,41.597265,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,2.86,505_461,kalib,5011
+X173,60.649792,41.675862,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,12.35,505_462,test,5197
+X174,60.533082,41.307899,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,2.9,504_458,kalib,5168
+X175,60.355007,41.5658,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.86,503_461,kalib,5019
+X176,60.559706,41.523664,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,10.06,504_460,test,5186
+X177,60.652301,41.669974,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,19.77,505_462,test,5196
+X178,60.538392,41.351493,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.71,504_458,kalib,5172
+X179,60.217658,41.6189,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,3.2,502_461,test,5175
+X180,60.291381,41.574567,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.44,502_461,test,5188
+X181,60.587123,41.49718,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,9.55,505_460,test,5181
+X182,60.296624,41.569686,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.69,502_461,test,5189
+X183,60.675495,41.552016,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,2.43,505_461,kalib,5007
+X184,60.364359,41.678802,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.58,503_462,kalib,5006
+X185,60.43165,41.561795,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,5.05,503_461,kalib,5015
+X186,60.42658,41.56683,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,6.91,503_461,kalib,5018
+X187,60.856892,41.504582,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.5,507_460,kalib,5020
+X188,60.525492,41.311573,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,1.35,504_458,kalib,5167
+X189,60.653953,41.675702,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,2.56,505_462,test,5021
+X190,60.679337,41.492027,makkajo'xori,makkajo'xori,maize,summer,2015,2015-08-05,2.93,505_460,test,5199
+X191,60.468566,41.636841,sholi,sholi,rice,summer,2015,2015-08-05,3.8,504_461,test,5339
+X192,60.821919,41.521774,sholi,sholi,rice,summer,2015,2015-08-05,7.58,507_460,kalib,5317
+X193,60.329131,41.743247,sholi,sholi,rice,summer,2015,2015-08-05,4.44,502_463,kalib,5332
+X194,60.658608,41.676341,sholi,sholi,rice,summer,2015,2015-08-05,2.49,505_462,test,5294
+X195,60.735283,41.52332,sholi,sholi,rice,summer,2015,2015-08-05,1.56,506_460,kalib,5530
+X196,60.315359,41.566772,sholi,sholi,rice,summer,2015,2015-08-05,4.03,502_461,test,5271
+X197,60.83942,41.44515,sholi,sholi,rice,summer,2015,2015-08-05,12.09,507_459,test,5234
+X198,60.815691,41.368141,sholi,sholi,rice,summer,2015,2015-08-05,12.85,507_458,test,5207
+X199,60.834796,41.514129,sholi,sholi,rice,summer,2015,2015-08-05,5.35,507_460,kalib,5318
+X200,60.682073,41.504278,sholi,sholi,rice,summer,2015,2015-08-05,13.01,505_460,test,5254
+X201,60.564862,41.647072,sholi,sholi,rice,summer,2015,2015-08-05,12.71,504_462,test,5223
+X202,60.66551,41.490916,sholi,sholi,rice,summer,2015,2015-08-05,10.02,505_460,test,5304
+X203,60.336644,41.567021,sholi,sholi,rice,summer,2015,2015-08-05,1.69,503_461,kalib,5328
+X204,60.554248,41.540239,sholi,sholi,rice,summer,2015,2015-08-05,1.9,504_460,test,5307
+X205,60.683216,41.523052,sholi,sholi,rice,summer,2015,2015-08-05,4.57,505_460,test,5257
+X206,60.208728,41.610614,sholi,sholi,rice,summer,2015,2015-08-05,2.32,501_461,kalib,5251
+X207,60.897554,41.42523,sholi,sholi,rice,summer,2015,2015-08-05,3.46,507_459,test,5299
+X208,60.757315,41.537215,sholi,sholi,rice,summer,2015,2015-08-05,4.12,506_460,kalib,5528
+X209,60.669827,41.488965,sholi,sholi,rice,summer,2015,2015-08-05,9.21,505_460,test,5305
+X210,60.329697,41.564927,sholi,sholi,rice,summer,2015,2015-08-05,2.4,502_461,test,5272
+X211,60.367387,41.56228,sholi,sholi,rice,summer,2015,2015-08-05,1.06,503_461,kalib,5274
+X212,60.572121,41.478817,sholi,sholi,rice,summer,2015,2015-08-05,3.65,505_460,test,5000
+X213,60.520161,41.31004,sholi,sholi,rice,summer,2015,2015-08-05,9.16,504_458,kalib,5453
+X214,60.730627,41.541376,sholi,sholi,rice,summer,2015,2015-08-05,2.23,506_460,kalib,5216
+X215,60.402918,41.658093,sholi,sholi,rice,summer,2015,2015-08-05,4.96,503_462,kalib,5335
+X216,60.267533,41.577623,sholi,sholi,rice,summer,2015,2015-08-05,1.11,502_461,test,5246
+X217,60.527066,41.610722,sholi,sholi,rice,summer,2015,2015-08-05,7.3,504_461,test,5291
+X218,60.492404,41.740003,sholi,sholi,rice,summer,2015,2015-08-05,10.86,504_463,test,5439
+X219,60.730382,41.518568,sholi,sholi,rice,summer,2015,2015-08-05,0.69,506_460,kalib,5300
+X220,60.661219,41.685644,sholi,sholi,rice,summer,2015,2015-08-05,2.15,505_462,test,5347
+X221,60.760945,41.538825,sholi,sholi,rice,summer,2015,2015-08-05,0.69,506_460,kalib,5559
+X222,60.307331,41.722413,sholi,sholi,rice,summer,2015,2015-08-05,7.05,502_462,kalib,5333
+X223,60.442911,41.550292,sholi,sholi,rice,summer,2015,2015-08-05,13.83,503_461,kalib,5265
+X224,60.738778,41.517091,sholi,sholi,rice,summer,2015,2015-08-05,5.35,506_460,kalib,5535
+X225,60.259742,41.580145,sholi,sholi,rice,summer,2015,2015-08-05,1.58,502_461,test,5245
+X226,60.27556,41.577502,sholi,sholi,rice,summer,2015,2015-08-05,1.46,502_461,test,5273
+X227,60.497515,41.621365,sholi,sholi,rice,summer,2015,2015-08-05,5.56,504_461,test,5292
+X228,60.685641,41.522587,sholi,sholi,rice,summer,2015,2015-08-05,9.19,505_460,test,5258
+X229,60.535451,41.308416,sholi,sholi,rice,summer,2015,2015-08-05,3.8,504_458,kalib,5354
+X230,60.211437,41.615392,sholi,sholi,rice,summer,2015,2015-08-05,1.92,502_461,test,5250
+X231,60.93257,41.332695,bog',bog',orchard,permanent,2015,2015-08-05,3.99,508_458,kalib,5202
+X232,60.454716,41.783968,beda,beda,alfalfa,permanent,2015,2015-08-05,3.03,504_463,test,5284
+X233,60.671805,41.550527,beda,beda,alfalfa,permanent,2015,2015-08-05,7.04,505_461,kalib,5477
+X234,60.878131,41.34316,beda,beda,alfalfa,permanent,2015,2015-08-05,8.53,507_458,test,5164
+X235,60.32809,41.739651,beda,beda,alfalfa,permanent,2015,2015-08-05,7.43,502_463,kalib,5578
+X236,60.55183,41.539379,beda,beda,alfalfa,permanent,2015,2015-08-05,3.5,504_460,test,5308
+X237,60.273903,41.578295,beda,beda,alfalfa,permanent,2015,2015-08-05,1.48,502_461,test,5330
+X238,60.825287,41.525654,beda,beda,alfalfa,permanent,2015,2015-08-05,1.82,507_460,kalib,4629
+X239,60.336949,41.763508,beda,beda,alfalfa,permanent,2015,2015-08-05,5.09,503_463,kalib,5285
+X240,60.542198,41.599619,beda,beda,alfalfa,permanent,2015,2015-08-05,5.71,504_461,test,4632
+X241,60.417777,41.568258,beda,beda,alfalfa,permanent,2015,2015-08-05,6.84,503_461,kalib,5200
+X242,60.827345,41.357379,beda,beda,alfalfa,permanent,2015,2015-08-05,13.4,507_458,test,5068
+X243,60.647801,41.526877,beda,beda,alfalfa,permanent,2015,2015-08-05,6.0,505_460,test,5179
+X244,60.561032,41.658995,beda,beda,alfalfa,permanent,2015,2015-08-05,1.64,504_462,test,5399
+X245,60.547319,41.308333,beda,beda,alfalfa,permanent,2015,2015-08-05,20.96,504_458,kalib,5505
+X246,60.795475,41.445567,beda,beda,alfalfa,permanent,2015,2015-08-05,7.87,506_459,kalib,4628

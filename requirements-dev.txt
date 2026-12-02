@@ -1,3 +1,5 @@
-# Faqat maqola hisobi uchun (scripts/maqola_hisob.py). Render deploy ga kirmaydi.
+# Faqat maqola hisobi (scripts/maqola_hisob.py) va validatsiya/tanlash.py uchun. Render deploy ga kirmaydi.
 matplotlib>=3.8
 pandas>=2.0
+pyshp>=2.3
+shapely>=2.0
