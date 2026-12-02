@@ -24,7 +24,9 @@ EC ≥ 12        μ = k[2];  EC > 16: μ = k[2] va ogohlantirish "ec_jadvaldan_t
 
 **Eslatma:** v1.3 da μ_EC ≥ 0.34, shuning uchun EC amalda veto bo'lmaydi, faqat ballni pasaytiradi. Mintaqa ma'lumotiga ko'ra 16 dS/m gacha ekinlar 34–100% hosil beradi.
 
-**Issiqlik stressi (v1.4).** Mavsumiy o'rtacha harorat (EcoCrop) O'zbekistonda ekinlarni ajratmaydi, shuning uchun ekinning muhim rivojlanish davrida Tmax zararli chegaradan oshgan kunlar ulushi alohida omil sifatida olinadi:
+**Issiqlik stressi (v1.4).** **Holat (v1.3.1): tajriba sifatida saqlanadi, asosiy modelda o'chirilgan** (`umumiy.issiqlik_yoqilgan = false`; kalit yo'q bo'lsa ham false). Sabab: ERA5-Land sug'oriladigan yerlarda Tmax ni oshiradi; hosil-harorat bog'liqligi manbasi yo'q. O'chirilganda omil hisoblanmaydi: μ_issiqlik None, `yoq_omillar` ham, `parametr_yoq` ham to'ldirilmaydi, ball v1.3 bilan bir xil. Yoqish uchun `issiqlik_yoqilgan` ni `true` qilish kifoya. Quyidagi tavsif omil yoqilgandagi hisobni bildiradi.
+
+ Mavsumiy o'rtacha harorat (EcoCrop) O'zbekistonda ekinlarni ajratmaydi, shuning uchun ekinning muhim rivojlanish davrida Tmax zararli chegaradan oshgan kunlar ulushi alohida omil sifatida olinadi:
 ```
 f = (muhim oylarda Tmax > T_krit bo'lgan kunlar soni) / (shu oylardagi kunlar soni)
 μ_issiqlik = 1 − f
@@ -72,7 +74,7 @@ S   = 100 · K · min(μ')^γ · WGM^(1−γ)
 **Ma'lumot yo'q bo'lsa.** Omil chiqariladi va natijada "omil yo'q: EC" kabi belgi beriladi.
 
 ## 4. Parametrlar
-`data/ekin_parametrlari.json` (v1.4, 2026-12-02), har bir qiymatda manba bor.
+`data/ekin_parametrlari.json` (v1.3.1, 2026-12-02), har bir qiymatda manba bor.
 - **Ekinlar (faqat dala ekinlari):** g'o'za, kuzgi bug'doy, makkajo'xori (+ takroriy makkajo'xori), sholi, kartoshka, beda. Olma modeldan chiqarildi (v1.1): u ko'p yillik daraxt, EC parametri yo'q, bir yillik o'rinbosar uchun validatsiya ma'lumoti yetarli emas.
 - **pH qoidasi:** c = max(c_EcoCrop, c_FAO33, yaxshi hosil olingan mahalliy pH), d = max(d_EcoCrop, c + 0.5). a va b EcoCrop'dan olinadi.
 - **Sholi:** pH faqat veto (a, d), suv bostirilgan tuproq pH i neytral tomonga siljiydi (Ponnamperuma 1972); mahalliy dalil K22, ST.

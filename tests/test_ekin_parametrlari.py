@@ -163,7 +163,8 @@ def test_hammasi_none():
         ["ph", "gumus", "tekstura", "ec", "harorat", "sovuqsiz", "issiqlik"])
 
 
-def test_15_integratsiya():
+def test_15_integratsiya(monkeypatch):
+    monkeypatch.setattr(ep, "issiqlik_yoqilgan", lambda: True)
     q = {"ph": 7.8, "soc_g_kg": 8.0, "milliy_sinf": 5, "ec": 1.0,
          "t_mavsum": 24, "sovuqsiz_kun": None, "issiq_ulush": 0.0}
     mu = ep.ekin_mu("g'o'za", q)

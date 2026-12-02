@@ -121,7 +121,7 @@ def nuqta_hisobla(nuqta: dict, tuproq_olish: Callable = tuproq_standart,
         t_mavsum = iqlim_model.mavsum_harorati(profil, oylar) if profil else None
         isq_oylar = ekin_parametrlari.issiqlik_oylari(ekin, takroriy)
         isq_f = None
-        if profil is not None and isq_oylar:
+        if profil is not None and isq_oylar and ekin_parametrlari.issiqlik_yoqilgan():
             isq_f = iqlim_model.issiqlik_ulushi(profil, isq_oylar, ekin_parametrlari.issiqlik_t_krit(ekin))
         q = {"ph": p.ph, "soc_g_kg": soc, "milliy_sinf": p.milliy_sinf, "ec": ec, "t_mavsum": t_mavsum,
              "sovuqsiz_kun": profil.sovuqsiz_kun if profil else None, "issiq_ulush": isq_f}

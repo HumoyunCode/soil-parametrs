@@ -12,6 +12,12 @@ import iqlim_model as im
 from tests.test_gibrid_tavsiya import LAYERS, SAL, _ekinlar
 
 
+@pytest.fixture(autouse=True)
+def _yoqilgan(monkeypatch):
+    """Bu faylda omil yoqilgan deb olinadi (standart: JSON da false, qarang test_issiqlik_sozlama.py)."""
+    monkeypatch.setattr(ep, "issiqlik_yoqilgan", lambda: True)
+
+
 def _profil(h=None, yil=2016, **o):
     """h = {t_krit: {oy: kun}}; ko'rsatilmagan oylar None."""
     sk = {c: [None] * 12 for c in im.ISSIQ_CHEGARALAR}
@@ -127,7 +133,7 @@ def test_json_parametrlari():
     assert e["makkajo'xori"]["issiqlik"]["takroriy_oylar"] == [8] and "OX26" in e["makkajo'xori"]["issiqlik"]["manba"]
     assert e["beda"]["issiqlik"] is None
     d = ep.yukla()
-    assert d["versiya"] == "v1.4"
+    assert d["versiya"] == "v1.3.1"
     assert {"AB15", "AX20", "OS10", "IS18", "MA23", "XA26", "SA23", "AL23", "OX26", "TU21", "AB23", "YU22"} <= set(d["manbalar"])
     assert not any(b and b["oylar_holati"] == "farazi" for b in (x["issiqlik"] for x in e.values()))
 

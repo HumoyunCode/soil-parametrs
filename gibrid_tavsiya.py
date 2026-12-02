@@ -80,6 +80,8 @@ def _yoq_ajrat(mu: Dict[str, Optional[float]], q: Dict[str, Any], sovuq_sezgir, 
     for omil, kalit in _OMIL_KIRISH.items():
         if mu.get(omil) is not None:
             continue
+        if omil == "issiqlik" and not ekin_parametrlari.issiqlik_yoqilgan():
+            continue                      # omil sozlama bilan o'chirilgan: na yo'q, na parametr yo'q
         if omil == "sovuqsiz" and sovuq_sezgir is False:
             continue
         if omil == "issiqlik" and not issiqlik_bor:
@@ -127,7 +129,7 @@ def gibrid_tavsiya(layers, salinity, iqlim, yer_turi, lang="uz") -> Dict[str, An
         t_mavsum = iqlim_model.mavsum_harorati(iqlim, oylar) if iqlim else None
         isq_oylar = ekin_parametrlari.issiqlik_oylari(ekin, takroriy)
         isq_f = None
-        if iqlim and isq_oylar:
+        if iqlim and isq_oylar and ekin_parametrlari.issiqlik_yoqilgan():
             isq_f = iqlim_model.issiqlik_ulushi(iqlim, isq_oylar, ekin_parametrlari.issiqlik_t_krit(ekin))
         q = {"ph": p.ph, "soc_g_kg": soc, "milliy_sinf": p.milliy_sinf, "ec": ec,
              "t_mavsum": t_mavsum, "sovuqsiz_kun": iqlim.sovuqsiz_kun if iqlim else None, "issiq_ulush": isq_f}

@@ -210,7 +210,8 @@ def test_12_eski_kesh_formati_ochiriladi(tmp_path):
     assert len(_oqi(chiqish, "mu.csv")) == N_EKIN
 
 
-def test_t14_issiqlik_ustunlari(tmp_path):
+def test_t14_issiqlik_ustunlari(tmp_path, monkeypatch):
+    monkeypatch.setattr(ep, "issiqlik_yoqilgan", lambda: True)
     def iqlim(lat, lon, yil):
         p = _iqlim_24(lat, lon, yil)
         p.yil = yil

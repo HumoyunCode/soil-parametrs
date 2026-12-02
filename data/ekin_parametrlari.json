@@ -1,5 +1,5 @@
 {
-  "versiya": "v1.4",
+  "versiya": "v1.3.1",
   "sana": "2026-12-02",
   "agregatsiya": {
     "gamma": 0.5,
@@ -7,7 +7,7 @@
     "vaznlar": "teng",
     "holat": "vaqtinchalik: T06 ERA5 bilan qayta ishga tushirilgach yangilanadi"
   },
-  "izoh": "Har bir qiymatda manba bor. null = manba yo'q, omil shu ekin uchun hisobdan chiqariladi. 'farazi' bilan belgilangan qiymatlar kalibrlashda tekshiriladi. v1.1: olma chiqarildi (faqat dala ekinlari). v1.2: sholida pH faqat veto (a, d chegaralari). v1.3: EC omili Duxovniy (2004) 9.26-jadvali bo'yicha. v1.4: issiqlik stressi omili (muhim davrda Tmax > T_krit kunlar ulushi); issiqlik oylari manba bo'yicha (oylar_holati: manba).",
+  "izoh": "Har bir qiymatda manba bor. null = manba yo'q, omil shu ekin uchun hisobdan chiqariladi. 'farazi' bilan belgilangan qiymatlar kalibrlashda tekshiriladi. v1.1: olma chiqarildi (faqat dala ekinlari). v1.2: sholida pH faqat veto (a, d chegaralari). v1.3: EC omili Duxovniy (2004) 9.26-jadvali bo'yicha. v1.4: issiqlik stressi omili (muhim davrda Tmax > T_krit kunlar ulushi); issiqlik oylari manba bo'yicha (oylar_holati: manba). v1.3.1: issiqlik stressi tajriba sifatida saqlanadi, asosiy modelda o'chirilgan (ERA5-Land sug'oriladigan yerlarda Tmax ni oshiradi; hosil-harorat bog'liqligi manbasi yo'q).",
   "manbalar": {
     "E": "FAO EcoCrop kartochkalari (1160, 2114, 2175, 1574, 1971, 1428, 1407)",
     "F33": "Doorenbos & Kassam (1979), FAO 33, 2-jadval va ekin boblari",
@@ -45,6 +45,7 @@
   },
   "ph_qoidasi": "c = max(c_EcoCrop, c_FAO33, mahalliy pH yaxshi hosil bilan); d = max(d_EcoCrop, c + 0.5). a, b EcoCrop dan.",
   "umumiy": {
+    "issiqlik_yoqilgan": false,
     "ec_usul": "duxovniy",
     "ec_sinflar": {"nuqtalar_ds_m": [2, 3, 6, 12], "manba": "D04", "izoh": "0-2 sho'rlanmagan; 2-4, 4-8, 8-16 sinflar o'rtasi 3, 6, 12"},
     "gumus": {

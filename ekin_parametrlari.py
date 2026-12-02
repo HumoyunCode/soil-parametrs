@@ -31,6 +31,9 @@ def _tekshir(data):
     ekinlar = data.get("ekinlar")
     if not isinstance(ekinlar, dict) or not ekinlar:
         raise ValueError("'ekinlar' bo'limi yo'q yoki bo'sh")
+    yoq = (data.get("umumiy") or {}).get("issiqlik_yoqilgan")
+    if yoq is not None and not isinstance(yoq, bool):
+        raise ValueError(f"umumiy.issiqlik_yoqilgan faqat bool bo'lishi kerak: {yoq!r}")
     usul = (data.get("umumiy") or {}).get("ec_usul")
     if usul is not None and usul not in EC_USULLAR:
         raise ValueError(f"umumiy.ec_usul faqat {EC_USULLAR} dan biri bo'lishi kerak: {usul!r}")
@@ -176,6 +179,11 @@ def ec_jadvaldan_tashqari(ec):
     return ec is not None and ec > EC_JADVAL_CHEGARASI
 
 
+def issiqlik_yoqilgan():
+    """Issiqlik stressi omili asosiy modelda yoqilganmi (umumiy.issiqlik_yoqilgan; kalit yo'q bo'lsa False)."""
+    return (yukla().get("umumiy") or {}).get("issiqlik_yoqilgan", False) is True
+
+
 def issiqlik_blok(ekin):
     """Ekinning `issiqlik` bloki (dict) yoki None (parametr yo'q)."""
     return yukla()["ekinlar"][ekin].get("issiqlik")
@@ -202,6 +210,7 @@ def ekin_mu(ekin, q, takroriy=False):
     q = {"ph", "soc_g_kg", "milliy_sinf", "ec", "t_mavsum", "sovuqsiz_kun", "issiq_ulush"} (None bo'lishi mumkin).
     issiq_ulush = f, muhim oylarda Tmax > T_krit bo'lgan kunlar ulushi; mu_issiqlik = 1 - f (veto emas).
     Ekinda `issiqlik` bloki null bo'lsa mu_issiqlik None (parametr yo'q).
+    umumiy.issiqlik_yoqilgan false (standart) bo'lsa omil hisoblanmaydi: mu_issiqlik None.
     `takroriy` bu funksiyada hisobga olinmaydi: mavsum harorati (t_mavsum) chaqiruvchi
     tomonidan `harorat_oylari(ekin, takroriy)` oylari bo'yicha hisoblanadi.
     """
@@ -220,5 +229,5 @@ def ekin_mu(ekin, q, takroriy=False):
         "ec": _mu_ec(q.get("ec"), ec, yukla()["umumiy"].get("ec_usul")),
         "harorat": gibrid_model.trapetsiya(q.get("t_mavsum"), h.get("a"), h.get("b"), h.get("c"), h.get("d")),
         "sovuqsiz": sovuqsiz,
-        "issiqlik": _mu_issiqlik(q.get("issiq_ulush"), e.get("issiqlik")),
+        "issiqlik": _mu_issiqlik(q.get("issiq_ulush"), e.get("issiqlik")) if issiqlik_yoqilgan() else None,
     }

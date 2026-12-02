@@ -192,7 +192,7 @@ def test_yoq_sholi_parametr_yoq():
 def test_yoq_gozo_iqlim_yoq():
     """(b) g'o'za, iqlim yo'q: harorat va sovuqsiz kirishi yo'q -> yoq_omillar; parametr_yoq bo'sh."""
     r = _ekinlar(gt.gibrid_tavsiya(LAYERS, SAL, None, "sugoriladigan"))[("g'o'za", False)]
-    assert r["yoq_omillar"] == ["harorat", "sovuqsiz", "issiqlik"]
+    assert r["yoq_omillar"] == ["harorat", "sovuqsiz"]            # issiqlik standartda o'chirilgan (v1.3.1)
     assert r["parametr_yoq"] == []
 
 
