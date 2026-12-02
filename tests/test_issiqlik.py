@@ -79,11 +79,12 @@ def test_5_beda_parametr_yoq():
 
 
 def test_6_takroriy():
-    pr = _profil({36: {7: 0, 8: 31}})
-    assert ep.issiqlik_oylari("makkajo'xori") == [7]
+    pr = _profil({36: {6: 0, 7: 0, 8: 31}})
+    assert ep.issiqlik_oylari("makkajo'xori") == [6, 7]
     assert ep.issiqlik_oylari("makkajo'xori", takroriy=True) == [8]
     assert im.issiqlik_ulushi(pr, ep.issiqlik_oylari("makkajo'xori", True), 36) == 1.0
     assert im.issiqlik_ulushi(pr, ep.issiqlik_oylari("makkajo'xori"), 36) == 0.0
+    assert im.issiqlik_ulushi(_profil({36: {6: 3, 7: 3}}), ep.issiqlik_oylari("makkajo'xori"), 36) == pytest.approx(6 / 61)
     g = gt.gibrid_tavsiya(LAYERS, SAL, pr, "sugoriladigan")
     e = _ekinlar(g)
     assert e[("makkajo'xori", True)]["f_issiqlik"] == 1.0 and e[("makkajo'xori", False)]["f_issiqlik"] == 0.0
@@ -116,15 +117,19 @@ def test_9b_notogri_oylar(tmp_path, oylar):
 
 def test_json_parametrlari():
     e = ep.yukla()["ekinlar"]
-    kut = {"g'o'za": (37, [7, 8], "AB15"), "kuzgi bug'doy": (40, [5, 6], "IS18"), "makkajo'xori": (36, [7], "AX20"),
-           "sholi": (40, [8], "AX20"), "kartoshka": (29, [5, 6], "OS10")}
-    for ekin, (tk, oylar, manba) in kut.items():
+    kut = {"g'o'za": (37, [7, 8], "AB15", "MA23"), "kuzgi bug'doy": (40, [5], "IS18", "XA26"),
+           "makkajo'xori": (36, [6, 7], "AX20", "SA23, AL23"), "sholi": (40, [8], "AX20", "TU21"),
+           "kartoshka": (29, [5], "OS10", "AB23, YU22")}
+    for ekin, (tk, oylar, m_t, m_o) in kut.items():
         b = e[ekin]["issiqlik"]
-        assert (b["t_krit"], b["oylar"], b["manba"], b["oylar_holati"]) == (tk, oylar, manba, "farazi")
-    assert e["makkajo'xori"]["issiqlik"]["takroriy_oylar"] == [8]
+        assert (b["t_krit"], b["oylar"], b["oylar_holati"]) == (tk, oylar, "manba")
+        assert m_t in b["manba"] and m_o in b["manba"]
+    assert e["makkajo'xori"]["issiqlik"]["takroriy_oylar"] == [8] and "OX26" in e["makkajo'xori"]["issiqlik"]["manba"]
     assert e["beda"]["issiqlik"] is None
     d = ep.yukla()
-    assert d["versiya"] == "v1.4" and {"AB15", "AX20", "OS10", "IS18"} <= set(d["manbalar"])
+    assert d["versiya"] == "v1.4"
+    assert {"AB15", "AX20", "OS10", "IS18", "MA23", "XA26", "SA23", "AL23", "OX26", "TU21", "AB23", "YU22"} <= set(d["manbalar"])
+    assert not any(b and b["oylar_holati"] == "farazi" for b in (x["issiqlik"] for x in e.values()))
 
 
 def test_mu_issiqlik_kirish_yoq_va_blok_yoq():

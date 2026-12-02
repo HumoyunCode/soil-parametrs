@@ -31,17 +31,17 @@ f = (muhim oylarda Tmax > T_krit bo'lgan kunlar soni) / (shu oylardagi kunlar so
 ```
 Qo'shimcha parametr yo'q, omil veto emas (μ < ε bo'lsa ε qo'llanadi). Kabisa yili hisobga olinadi (mavsum yili: oktyabr–dekabr oldingi kalendar yiliga tegishli; me'yorda oddiy yil). Oylik qatorlar `build_climatology.py` da `ISSIQ_CHEGARALAR = (29, 36, 37, 40)` bo'yicha qurilgan (Tmax chegaradan qat'iy katta). Biror oy yoki qator yo'q bo'lsa (eski fayl) omil hisobdan chiqadi.
 
-| Ekin | T_krit, °C | Muhim oylar | Manba | Oylar holati |
+| Ekin | T_krit, °C | Muhim oylar | Manba (T_krit; oylar) | Oylar holati |
 |---|---|---|---|---|
-| g'o'za | 37 | 7, 8 | AB15 | farazi |
-| kuzgi bug'doy | 40 | 5, 6 | IS18 | farazi |
-| makkajo'xori (asosiy) | 36 | 7 | AX20 | farazi |
-| makkajo'xori (takroriy) | 36 | 8 | AX20 | farazi |
-| sholi | 40 | 8 | AX20 | farazi |
-| kartoshka | 29 | 5, 6 | OS10 | farazi |
+| g'o'za | 37 | 7, 8 | AB15; MA23 | manba |
+| kuzgi bug'doy | 40 | 5 | IS18; XA26 | manba |
+| makkajo'xori (asosiy) | 36 | 6, 7 | AX20; SA23, AL23 | manba |
+| makkajo'xori (takroriy) | 36 | 8 | AX20; OX26 | manba |
+| sholi | 40 | 8 | AX20; TU21 | manba |
+| kartoshka | 29 | 5 | OS10; AB23, YU22 | manba |
 | beda | manbada chegara yo'q → `null`, omil chiqariladi (`parametr_yoq`) | — | — | — |
 
-**Oylar FARAZ** (manba bilan tasdiqlanmagan), keyin tekshiriladi. Manbalar: AB15 Abdullayev va boshq. (2015), Agrometeorologiya, 143-bet; AX20 Atabayeva, Xudayqulov (2020), O'simlikshunoslik, 98, 115-betlar; OS10 Ostonaqulov va boshq. (2010), Sabzavotchilik, 183-bet; IS18 Ishonqulova (2018), Donni saqlash va dastlabki ishlash texnologiyasi, 36-bet.
+Manbalar: AB15 Abdullayev, Arg'inboyev, Abdullayev (2015), Agrometeorologiya, 143-bet; AX20 Atabayeva, Xudayqulov (2020), O'simlikshunoslik, 98, 115-betlar; OS10 Ostonaqulov va boshq. (2010), Sabzavotchilik, 183-bet; IS18 Ishonqulova (2018), Donni saqlash va dastlabki ishlash texnologiyasi, 36-bet; MA23 Mamatkulov va boshq. (2023), Biofizika va agrometeorologiya fanidan amaliy va laboratoriya mashg'ulotlari, 113-bet; XA26 Xayonboyev va boshq. (2026), Yumshoq bug'doy ko'rgazmali nav sinash ko'chatzori, 1-jadval, 29-bet; SA23 Sanayev, Usmonov (2023), makkajo'xori nav va duragaylari, 10-11-betlar; AL23 Aleksandrov (1923), Regulirovaniye stoka reki Syr-Daryi, 89-bet; OX26 Oxunov (2026), Takroriy makkajo'xori va kungaboqarning fenologik rivojlanishi, 1-jadval; TU21 Tursunov va boshq. (2021), rice sowing by the seedling method, 3-jadval, 5523-bet; AB23 Abduraximov, Maxmudova (2023), Kartoshka o'sishi, rivojlanishi va hosildorligiga haroratning ta'siri, 138-139-betlar; YU22 Yusupova va boshq. (2022), Oziq-ovqat uchun sifatli kartoshka yetishtirish texnologiyasi, 1-jadval, 16-bet.
 
 ## 2. Omillar
 | Omil | Manba | Funksiya | Veto |
