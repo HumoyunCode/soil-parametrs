@@ -229,3 +229,16 @@ def test_t14_issiqlik_ustunlari(tmp_path, monkeypatch):
 def test_t14_issiqlik_iqlim_yoq(tmp_path):
     chiqish, _ = _ishla(tmp_path, [_nuqta()], iqlim=_iqlim_yoq)
     assert all(q["mu_issiqlik"] == "" for q in _oqi(chiqish, "mu.csv"))
+
+
+def test_t15_7_issiqlik_o_chiq_ustunlar_bosh(tmp_path):
+    """T15 (7): sozlama false (standart), iqlim va issiq kunlar bor -> mu_issiqlik, f_issiqlik bo'sh."""
+    assert ep.issiqlik_yoqilgan() is False
+    def iqlim(lat, lon, yil):
+        p = _iqlim_24(lat, lon, yil)
+        p.yil = yil
+        p.issiq_kunlar = {c: [30.0] * 12 for c in im.ISSIQ_CHEGARALAR}
+        return p
+    chiqish, _ = _ishla(tmp_path, [_nuqta()], iqlim=iqlim)
+    qatorlar = _oqi(chiqish, "mu.csv")
+    assert qatorlar and all(q["mu_issiqlik"] == "" and q["f_issiqlik"] == "" for q in qatorlar)

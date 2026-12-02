@@ -35,7 +35,7 @@ def test_kalit_yoq_standart_false(monkeypatch):
     assert ep.ekin_mu("g'o'za", {"issiq_ulush": 0.5})["issiqlik"] is None
 
 
-@pytest.mark.parametrize("qiym", ["ha", 1, 0, "false", []])
+@pytest.mark.parametrize("qiym", ["ha", 1, 0, "false", [], None])  # T15 (6): null ham xato
 def test_notogri_belgi(tmp_path, qiym):
     d = copy.deepcopy(ep.yukla())
     d["umumiy"]["issiqlik_yoqilgan"] = qiym

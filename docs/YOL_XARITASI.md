@@ -19,6 +19,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T12 | Sholida pH faqat veto (`ekin_parametrlari.json` v1.2, `faqat_veto`); v1.1 natijalari `t06_2016_v11` va `mu_v11.csv` da saqlandi | dasturchi | T11 | bajarildi: pytest 530 passed (+6 T12 testi, test_kalibrlash versiya tekshiruvi v1.2 ga moslandi), JS 84/84 | 2026-12-02 |
 | T13 | EC omili Duxovniy (2004) 9.26-jadvali bo'yicha (`ekin_parametrlari.json` v1.3, `ec_usul`); `ec_jadvaldan_tashqari` ogohlantirishi (EC > 16); v1.2 natijalari `mu_v12.csv`, `t06_2016_v12` | dasturchi | T12 | bajarildi: pytest 551 passed (+21 T13 testi, +1 T12 portal testi), JS 84/84 | 2026-12-02 |
 | T14 | Issiqlik stressi omili (`ekin_parametrlari.json` v1.4): `build_climatology.py` da `h29/h36/h37/h40`, `iqlim_model.issiqlik_ulushi`, `mu_issiqlik`/`f_issiqlik`; `kalibrlash.py`: `--yil` ko'p qiymat, `--mu` | dasturchi | T13 | bajarildi: pytest 581 passed (+31 T14 testi, 4 eski test issiqlik omiliga moslandi), JS 84/84 va 22/22 | 2026-12-02 |
+| T15 | `kalibrlash.py`: issiqlik omili faqat `issiqlik_yoqilgan` yoki `--issiqlik` bilan (`faol_omillar`), ogohlantirishlar (eski mu fayli, versiya), meta `issiqlik_hisobda`; `_tekshir`: `issiqlik_yoqilgan: null` xato; v1.3.1 qayta hisob `t06_v131_3yil`, eski v1.4 natijasi `*_v14.*` | dasturchi | T14 | bajarildi: pytest 598 passed (+7 T15 testi), JS 84/84 va 22/22; v1.3.1 = v1.3 (farq 0) | 2026-12-02 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```

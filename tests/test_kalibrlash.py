@@ -542,8 +542,8 @@ def test_t14_mu_fayl_va_issiqlik_ustuni(tmp_path):
         q["mu_issiqlik"] = 0.5
     yangi = tmp_path / "mu_yangi.csv"
     _yoz(yangi, list(mu[0].keys()), mu)
-    n2, _, _, _ = kb.nuqtalarni_yig(str(tmp_path), None, str(yangi))
+    n2, _, _, _ = kb.nuqtalarni_yig(str(tmp_path), None, str(yangi), issiqlik=True)   # T15: --issiqlik kerak
     assert all(v["issiqlik"] == 0.5 for n in n2 for v in n["mu"].values())
-    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5, mu_yol=str(yangi))
+    meta = kb.ishga_tushir(str(tmp_path), str(tmp_path / "c"), bootstrap=5, mu_yol=str(yangi), issiqlik=True)
     assert meta["mu_fayl"] == "mu_yangi.csv"
     assert kb.ishga_tushir(str(tmp_path), str(tmp_path / "d"), bootstrap=5)["mu_fayl"] == "mu.csv"

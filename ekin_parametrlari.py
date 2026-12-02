@@ -31,8 +31,9 @@ def _tekshir(data):
     ekinlar = data.get("ekinlar")
     if not isinstance(ekinlar, dict) or not ekinlar:
         raise ValueError("'ekinlar' bo'limi yo'q yoki bo'sh")
-    yoq = (data.get("umumiy") or {}).get("issiqlik_yoqilgan")
-    if yoq is not None and not isinstance(yoq, bool):
+    umumiy = data.get("umumiy") or {}
+    if "issiqlik_yoqilgan" in umumiy and not isinstance(umumiy["issiqlik_yoqilgan"], bool):
+        yoq = umumiy["issiqlik_yoqilgan"]
         raise ValueError(f"umumiy.issiqlik_yoqilgan faqat bool bo'lishi kerak: {yoq!r}")
     usul = (data.get("umumiy") or {}).get("ec_usul")
     if usul is not None and usul not in EC_USULLAR:

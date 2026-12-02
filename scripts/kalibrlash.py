@@ -34,6 +34,18 @@ from scripts import ommaviy_hisob  # noqa: E402  (csv_yoz, git_commit)
 EKINLAR = tuple(ekin_parametrlari.yukla()["ekinlar"])
 OMILLAR = ekin_parametrlari.OMILLAR   # T14: omillar ro'yxati yagona joyda
 ESKI_FAYLDA_YOQ_MUMKIN = ("issiqlik",)  # eski mu.csv (v1.3) da bu ustun yo'q: omil hisobdan chiqadi
+SOZLAMA_OMILLARI = ("issiqlik",)         # umumiy.issiqlik_yoqilgan yoki --issiqlik bilan boshqariladigan omillar
+
+
+def issiqlik_hisobda(issiqlik: bool = False) -> bool:
+    """Issiqlik omili hisobga olinadimi: JSON sozlamasi yoqilgan yoki --issiqlik (faqat tajriba) berilgan."""
+    return bool(issiqlik) or ekin_parametrlari.issiqlik_yoqilgan()
+
+
+def faol_omillar(issiqlik: bool = False) -> tuple:
+    """Hisobga olinadigan omillar (yagona joy): issiqlik faqat issiqlik_hisobda() True bo'lsa."""
+    yoq = issiqlik_hisobda(issiqlik)
+    return tuple(k for k in OMILLAR if yoq or k not in SOZLAMA_OMILLARI)
 MODELLAR = ("kosinus", "libix", "wgm", "saw", "storie", "gibrid", "chastota")
 HISOBLANADIGAN = ("libix", "wgm", "saw", "storie", "gibrid")  # mu dan hisoblanadigan modellar
 # "chastota" (T11): tuproq va iqlimni ishlatmaydigan bazaviy model, S = 100 * p(ekin), p = kalib qismidagi uchrash ulushi
@@ -123,13 +135,15 @@ def yillar_tuple(yil) -> Optional[tuple]:
     return y or None
 
 
-def nuqtalarni_yig(natija: str, yil=None, mu_yol: Optional[str] = None) -> tuple:
+def nuqtalarni_yig(natija: str, yil=None, mu_yol: Optional[str] = None, issiqlik: bool = False) -> tuple:
     """kirish.csv, mu.csv, portal.csv -> (nuqtalar, chiqarilgan, iqlim_bor_soni, mu_ec_bor_soni).
 
     nuqta = {id, qism, blok, kuzatilgan, ph, mu{ekin:{omil:v}}, t_mavsum{ekin:v}, kosinus{ekin:S}}.
     yil (int yoki bir nechta yil) berilsa, kirish.csv dagi yil shulardan biriga teng bo'lmagan nuqtalar chiqariladi ("yil_filtri").
     mu_yol berilsa mu.csv o'rniga shu fayl o'qiladi (masalan, eski versiya mu_v13.csv).
+    Faol bo'lmagan omil (faol_omillar) o'qilmaydi: mu da None bo'ladi, teng_vaznlar ga kirmaydi.
     """
+    faol = faol_omillar(issiqlik)
     kirish = _oqi(os.path.join(natija, "kirish.csv"))
     yillar = yillar_tuple(yil)
     mu_q = _oqi(mu_yol or os.path.join(natija, "mu.csv"))
@@ -142,7 +156,9 @@ def nuqtalarni_yig(natija: str, yil=None, mu_yol: Optional[str] = None) -> tuple
         if q["ekin"] not in EKINLAR:
             raise ValueError(f"mu.csv: noma'lum ekin: {q['ekin']!r}")
         mu.setdefault(q["id"], {})[q["ekin"]] = {
-            "mu": {k: _son(q.get(f"mu_{k}") if k in ESKI_FAYLDA_YOQ_MUMKIN else q[f"mu_{k}"]) for k in OMILLAR}, "t_mavsum": _son(q["t_mavsum"])}
+            "mu": {k: (None if k not in faol else
+                       _son(q.get(f"mu_{k}") if k in ESKI_FAYLDA_YOQ_MUMKIN else q[f"mu_{k}"])) for k in OMILLAR},
+            "t_mavsum": _son(q["t_mavsum"])}
 
     kosinus: Dict[str, Dict[str, float]] = {}
     for q in portal_q:
@@ -582,14 +598,37 @@ def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, t
     return chiq
 
 
+def ogohlantirishlar(natija: str, mu_yol: Optional[str], issiqlik: bool = False) -> List[str]:
+    """T15: xato emas, ogohlantirish (meta.json va konsolga chiqadi)."""
+    xabarlar = []
+    if not issiqlik_hisobda(issiqlik):
+        mu_q = _oqi(mu_yol or os.path.join(natija, "mu.csv"))
+        if any(_son(q.get("mu_issiqlik")) is not None for q in mu_q):
+            xabarlar.append("mu faylida issiqlik qiymatlari bor, hisobga olinmadi")
+    if mu_yol is None:
+        meta_yol = os.path.join(natija, "meta.json")
+        if os.path.exists(meta_yol):
+            with open(meta_yol, encoding="utf-8") as f:
+                v_fayl = json.load(f).get("parametrlar_versiya")
+            v_joriy = ekin_parametrlari.yukla().get("versiya")
+            if v_fayl != v_joriy:
+                xabarlar.append(f"natija papkasidagi meta.json parametrlar_versiya={v_fayl!r}, "
+                                f"joriy JSON versiyasi={v_joriy!r}: ommaviy_hisobni qayta yurgizing")
+    return xabarlar
+
+
 def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 1000, seed: int = 42,
                  yil=None, gamma_qolda: Optional[float] = None,
-                 tenglar: Sequence[float] = (TENG_FARQ,), mu_yol: Optional[str] = None) -> dict:
+                 tenglar: Sequence[float] = (TENG_FARQ,), mu_yol: Optional[str] = None,
+                 issiqlik: bool = False) -> dict:
     if gamma_qolda is not None and not 0.0 <= gamma_qolda <= 1.0:
         raise ValueError(f"gamma [0, 1] oralig'ida bo'lishi kerak: {gamma_qolda}")
     if not tenglar or any(not x > 0 for x in tenglar):
         raise ValueError(f"teng qiymatlari musbat bo'lishi kerak: {list(tenglar)}")
-    nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija, yil, mu_yol)
+    ogoh = ogohlantirishlar(natija, mu_yol, issiqlik)
+    for x in ogoh:
+        print(f"OGOHLANTIRISH: {x}", file=sys.stderr)
+    nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija, yil, mu_yol, issiqlik)
     yillar = yillar_tuple(yil)
     os.makedirs(chiqish, exist_ok=True)
 
@@ -643,6 +682,8 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
         "yil_filtri": None if yillar is None else (yillar[0] if len(yillar) == 1 else list(yillar)),
         "mu_fayl": os.path.basename(mu_yol) if mu_yol else "mu.csv",
         "tenglar": list(tenglar),
+        "issiqlik_hisobda": issiqlik_hisobda(issiqlik),
+        "ogohlantirishlar": ogoh,
     }
     with open(os.path.join(chiqish, "meta.json"), "w", encoding="utf-8") as f:
         json.dump(meta, f, ensure_ascii=False, indent=2)
@@ -663,8 +704,11 @@ def main(argv: Optional[List[str]] = None) -> int:
                     help="nuqta_ichi uchun teng ball chegaralari (standart 0.5); tartiblashdagi TENG_FARQ o'zgarmaydi")
     ap.add_argument("--gamma", type=float, default=None,
                     help="ixtiyoriy: berilsa γ kalibrlanmaydi, shu qiymat ishlatiladi (meta.json: gamma_qolda=true)")
+    ap.add_argument("--issiqlik", action="store_true",
+                    help="faqat tajriba: issiqlik omilini JSON sozlamasidan qat'i nazar hisobga olish (masalan --mu mu_v14_farazi.csv)")
     a = ap.parse_args(argv)
-    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil, a.gamma, tuple(a.teng), a.mu)
+    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil, a.gamma, tuple(a.teng), a.mu,
+                        a.issiqlik)
     print(f"gamma={meta['gamma']}, eps={meta['eps']}, nuqtalar={meta['nuqtalar_soni']}, "
           f"iqlim_bor={meta['iqlim_bor_soni']}")
     print(f"Natijalar: {a.chiqish}")
