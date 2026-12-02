@@ -431,15 +431,17 @@ def _kalib_qator(df: pd.DataFrame) -> dict:
     return {k: m[k] for k in ("yaroqli_ulush", "nuqta_ichi", "auc_makro", "ortiqcha_yaroqli", "top1", "top3")}
 
 
-def kalibrla(nuqtalar: Sequence[dict], eps: float) -> tuple:
-    """Faqat qism = kalib nuqtalari ishlatiladi. -> (tanlangan gamma, gamma_tori qatorlari, eps_tekshiruv qatorlari)"""
+def kalibrla(nuqtalar: Sequence[dict], eps: float, gamma_qolda: Optional[float] = None) -> tuple:
+    """Faqat qism = kalib nuqtalari ishlatiladi. -> (tanlangan gamma, gamma_tori qatorlari, eps_tekshiruv qatorlari)
+
+    gamma_qolda berilsa, γ tanlanmaydi (tor faqat ma'lumot uchun hisoblanadi), shu qiymat ishlatiladi."""
     kalib = [n for n in nuqtalar if n["qism"] == "kalib"]
     if not kalib:
         raise ValueError("kalib qismida nuqta yo'q")
     tor = []
     for g in GAMMA_TORI:
         tor.append({"gamma": g, **_kalib_qator(ballar_df(kalib, g, eps, ("gibrid",)))})
-    gamma = gamma_tanla(tor)
+    gamma = gamma_tanla(tor) if gamma_qolda is None else float(gamma_qolda)
     tek = [{"eps": e, **_kalib_qator(ballar_df(kalib, gamma, e, ("gibrid",)))} for e in EPS_TEKSHIRUV]
     return gamma, tor, tek
 
@@ -539,11 +541,13 @@ def farq_qatorlari(qatorlar: List[dict], boot: Optional[dict], a: str, b: str, t
 
 
 def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 1000, seed: int = 42,
-                 yil: Optional[int] = None) -> dict:
+                 yil: Optional[int] = None, gamma_qolda: Optional[float] = None) -> dict:
+    if gamma_qolda is not None and not 0.0 <= gamma_qolda <= 1.0:
+        raise ValueError(f"gamma [0, 1] oralig'ida bo'lishi kerak: {gamma_qolda}")
     nuqtalar, chiqarilgan, iqlim_bor, ec_bor = nuqtalarni_yig(natija, yil)
     os.makedirs(chiqish, exist_ok=True)
 
-    gamma, tor, tek = kalibrla(nuqtalar, eps)
+    gamma, tor, tek = kalibrla(nuqtalar, eps, gamma_qolda)
     df = ballar_df(nuqtalar, gamma, eps)
     test = df[df["qism"] == "test"]
     if test.empty:
@@ -577,6 +581,7 @@ def ishga_tushir(natija: str, chiqish: str, eps: float = 0.05, bootstrap: int = 
         "sana": date.today().isoformat(),
         "git_commit": ommaviy_hisob.git_commit(),
         "gamma": gamma,
+        "gamma_qolda": gamma_qolda is not None,
         "eps": eps,
         "nuqtalar_soni": {"kalib": sum(n["qism"] == "kalib" for n in nuqtalar),
                           "test": sum(n["qism"] == "test" for n in nuqtalar)},
@@ -602,8 +607,10 @@ def main(argv: Optional[List[str]] = None) -> int:
     ap.add_argument("--bootstrap", type=int, default=1000)
     ap.add_argument("--seed", type=int, default=42)
     ap.add_argument("--yil", type=int, default=None, help="faqat kirish.csv dagi yil shunga teng nuqtalar (ixtiyoriy)")
+    ap.add_argument("--gamma", type=float, default=None,
+                    help="ixtiyoriy: berilsa γ kalibrlanmaydi, shu qiymat ishlatiladi (meta.json: gamma_qolda=true)")
     a = ap.parse_args(argv)
-    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil)
+    meta = ishga_tushir(a.natija, a.chiqish, a.eps, a.bootstrap, a.seed, a.yil, a.gamma)
     print(f"gamma={meta['gamma']}, eps={meta['eps']}, nuqtalar={meta['nuqtalar_soni']}, "
           f"iqlim_bor={meta['iqlim_bor_soni']}")
     print(f"Natijalar: {a.chiqish}")

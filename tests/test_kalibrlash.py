@@ -473,3 +473,15 @@ def test_t11_4_farq(tmp_path):
     ul = json.load(open(tmp_path / "c" / "meta.json", encoding="utf-8"))["chastota_ulushlar"]
     assert set(ul) == set(EKINLAR) and sum(ul.values()) == pytest.approx(1.0)
     assert ul == meta["chastota_ulushlar"] and "chastota" in tq and "chastota" in uq
+
+
+def test_gamma_qolda(tmp_path):
+    _sintetik(tmp_path)
+    m = kb.ishga_tushir(str(tmp_path), str(tmp_path / "q"), bootstrap=5, gamma_qolda=0.0)
+    assert m["gamma"] == 0.0 and m["gamma_qolda"] is True
+    assert json.load(open(tmp_path / "q" / "meta.json", encoding="utf-8"))["gamma_qolda"] is True
+    m1 = kb.ishga_tushir(str(tmp_path), str(tmp_path / "w"), bootstrap=5, gamma_qolda=0.75)
+    assert m1["gamma"] == 0.75
+    assert kb.ishga_tushir(str(tmp_path), str(tmp_path / "e"), bootstrap=5)["gamma_qolda"] is False
+    with pytest.raises(ValueError):
+        kb.ishga_tushir(str(tmp_path), str(tmp_path / "r"), bootstrap=5, gamma_qolda=1.5)
