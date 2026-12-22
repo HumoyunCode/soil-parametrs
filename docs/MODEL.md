@@ -1,4 +1,4 @@
-# Gibrid model spetsifikatsiyasi (v2, 2026-12-22)
+# Gibrid model spetsifikatsiyasi (v2.1, 2026-12-22)
 
 **Holat:** v2 spetsifikatsiya; kodga T26 da o'tkaziladi. Hozirgi kod (`gibrid_model.py`, `data/ekin_parametrlari.json` v1.3.1) hali v1 bo'yicha ishlaydi: `docs/MODEL_v1.md`.
 
@@ -21,23 +21,38 @@ Sabab: v1 da kalibrlash 4 guruhdan 3 tasida γ = 0 ni tanladi, natijada EC = 16 
 
 **Teng ballar.** Farq 0.5 dan kichik bo'lsa WGM kattasi yuqori turadi. (v1 dagi D ko'rsatkichi faqat trapetsiya uchun edi.)
 
-Natijada ball bilan birga **cheklovchi omil** ham ko'rsatiladi.
+**Natija uch qismdan iborat:**
+1. **Ball va cheklovchi omil:** sho'rlanish, natriy, pH, harorat (qiyin o'zgaradigan sharoit).
+2. **Yaxshilash mumkin:** organik uglerod (dehqon o'zgartira oladigan omil), ballga kirmaydi.
+3. **Ogohlantirish:** tekstura, suv, sho'r yuvish, ballga kirmaydi.
 
 ## 3. Omillar
 | Omil | Kirish | μ manbasi | Veto |
 |---|---|---|---|
 | pH | SoilGrids 0–30 sm | Sys (1993) sinf chegaralari, ekinga xos | yo'q |
-| OC, % | SoilGrids SOC g/kg / 10 | Sys (1993), ekinga xos | yo'q |
 | ECe, dS/m | HWSD v2.0 | Maas–Hoffman, FAO | ha |
 | ESP, % | HWSD v2.0 | Sys (1993), ekinga xos | yo'q |
 | mavsum harorati, °C | ERA5-Land | EcoCrop trapetsiyasi | ha |
 | sovuqsiz davr, kun | ERA5-Land | v1 dagidek, `gmin` bor ekinlarda | yo'q |
 
 Balldan chiqarilganlar:
-- **Tekstura:** ekinga xos sinf faqat bug'doy va makkajo'xorida bor. Talipov (1994) shkalasi ekinga xos emas. Tekstura ma'lumot sifatida ko'rsatiladi.
-- **Talipov gumus koeffitsiyenti:** o'rniga ekinga xos OC.
+- **Organik uglerod (OC):** o'g'it va almashlab ekish bilan yaxshilanadi, sho'rlanish yoki harorat kabi to'siq emas. Minimum usulida esa u yolg'iz o'zi ballni belgilab qo'yardi. "Yaxshilash mumkin" qismiga o'tdi (3.1).
+- **Tekstura:** ekinga xos ball faqat bug'doy va makkajo'xorida bor, Talipov (1994) shkalasi ekinga xos emas. Ogohlantirish bo'ldi (3.1).
+- **Talipov gumus koeffitsiyenti:** ekinga xos emas.
 - **Issiqlik stressi (v1.4):** v1.3.1 da ham o'chirilgan edi.
 - **Lalmi suv omili:** v2 faqat sug'oriladigan yer uchun.
+
+### 3.1. Tavsiya va ogohlantirishlar (ballni o'zgartirmaydi)
+| Shart | Ekin | Matn | Manba |
+|---|---|---|---|
+| OC < 90 ball nuqtasi (5-bo'lim) | OC chegarasi bor ekinlar | "Yaxshilash mumkin: organik modda kam" | Sys (1993) |
+| tekstura og'ir (milliy sinf 6–7) | kartoshka, sabzi, piyoz, pomidor | "Tuproq og'ir, bu ekinga yengil yoki o'rta qumoq ma'qul" | OS10: 104; kartoshka yana AX18: 270 |
+| tekstura yengil (milliy sinf 1–3) | sholi | "Sholiga og'irroq tarkibli tuproq yaxshi" (talabchan emas, faqat eslatma) | AX18: 155 |
+| har doim | sholi | "Faqat suv yetarli bo'lsa" (bostirib sug'oriladi) | AX18: 155 |
+| ECe > 8 dS/m | hamma ekin | "Kuchli sho'rlangan: ekishdan oldin sho'r yuvish masalasini ko'ring" | chegara: D04, 8–16 dS/m sinfi |
+| ECe > 2 dS/m | v1 dagi 6 ekin | Duxovniy (2004) qiymati FAO qiymati yonida ko'rsatiladi | D04, 9.26-jadval |
+
+Boshqa ekinlar uchun teksturaga oid aniq talab kitoblardan olinmagan, ogohlantirish berilmaydi. Duxovniy va FAO kuchli sho'rda keskin farq qiladi: ECe = 12 da g'o'za 45 % va 78 %. FAO qiymati unib chiqish davridagi sezgirlikni to'liq aks ettirmaydi, shuning uchun g'o'za balli yuqori bo'lishi mumkin.
 
 ## 4. A'zolik funksiyalari
 Sys chegaralari GAEZ v4 ballariga o'tkaziladi, nuqtalar orasi chiziqli (μ = ball/100):
@@ -46,12 +61,11 @@ Sys chegaralari GAEZ v4 ballariga o'tkaziladi, nuqtalar orasi chiziqli (μ = bal
 |---|---|---|---|---|---|
 | pH, yuqori tomon | 7.0 * | S1\|S2 | S2\|S3 | S3\|N | S3\|N + 0.1 |
 | pH, past tomon | (S2\|S1 + S1\|S2)/2, ko'pi bilan yuqori 100 nuqtasi | S2\|S1 | S3\|S2 | N\|S3 | N\|S3 − 0.1 |
-| OC | 1.5 · S2\|S1 | S2\|S1 | S3\|S2 | 0 % | — |
 | ESP | 0.5 · S1\|S2 | S1\|S2 | S2\|S3 | S3\|N | 100 % |
 
 \* S1|S2 ≤ 7.0 bo'lsa (kartoshka, sabzi) 100 nuqtasi (S2|S1 + S1|S2)/2.
 
-**Bu o'tkazish qayerdan.** GAEZ v4 da (6-6, 6-7-jadvallar) faqat makkajo'xori va sholi bor. 90/70/50 nuqtalari shu ikki ekinda OC, ESP va pH yuqori tomonida Sys chegaralariga mos (istisno: sholi S3|N Sys da 8.8, GAEZ da 9.0). Boshqa 12 ekinga ko'chirish **farazdir**. Yana faraz: 100 va 10 nuqtalari (sholida OC uchun 1.33, makkajo'xorida ESP uchun 0.53) va pH past tomoni (makkajo'xorida GAEZ yumshoqroq). Farazlar sezgirlik tahlilida tekshiriladi.
+**Bu o'tkazish qayerdan.** GAEZ v4 da (6-6, 6-7-jadvallar) faqat makkajo'xori va sholi bor. 90/70/50 nuqtalari shu ikki ekinda ESP va pH yuqori tomonida Sys chegaralariga mos (istisno: sholi S3|N Sys da 8.8, GAEZ da 9.0). Boshqa 12 ekinga ko'chirish **farazdir**. Yana faraz: 100 va 10 nuqtalari (makkajo'xorida ESP uchun 0.53) va pH past tomoni (makkajo'xorida GAEZ yumshoqroq). Farazlar sezgirlik tahlilida tekshiriladi.
 
 **ECe (Maas–Hoffman):** `μ = 1 (ECe ≤ t)`; `μ = max(0, 1 − b·(ECe − t)/100)`. μ = 0 bo'lsa veto. Duxovniy (2004) jadvali faqat taqqoslash uchun qoladi. Kitoblardagi tuz foizi ECe ga o'girilmaydi.
 
@@ -60,7 +74,7 @@ Sys chegaralari GAEZ v4 ballariga o'tkaziladi, nuqtalar orasi chiziqli (μ = bal
 **Soya va mosh pH si:** Sys da qator yo'q. v1 qoidasi qo'llanadi: trapetsiya, a va b EcoCrop dan, c = mahalliy maqbul pH yuqorisi 7.5 (AX18: 24; mosh uchun loviya turkumi qiymati), d = max(d_EcoCrop, c + 0.5). Veto emas.
 
 ## 5. Ekin parametrlari (14 ekin)
-"—" = manba yo'q, omil chiqariladi. pH ustuni: past 50/70/90 · yuqori 90/70/50. OC: 90/70. ESP: 90/70/50.
+"—" = manba yo'q, omil chiqariladi. pH ustuni: past 50/70/90 · yuqori 90/70/50. OC (faqat tavsiya uchun): 90/70. ESP: 90/70/50.
 
 | Ekin | pH | OC, % | ECe t; b | ESP, % | Harorat a/b/c/d | Oylar |
 |---|---|---|---|---|---|---|
@@ -76,19 +90,21 @@ Sys chegaralari GAEZ v4 ballariga o'tkaziladi, nuqtalar orasi chiziqli (μ = bal
 | sabzi | 5.2/5.7/6.0 · 7.0/7.6/8.2 | 1.2/0.8 | 1.0; 14 | 20/35/50 | 3/15/24/30 | bahorgi 3–6 |
 | piyoz | 5.5/5.8/6.0 · 7.8/8.0/8.2 | 1.2/0.8 | 1.2; 16 | 20/35/50 | 4/12/25/30 | bahorgi 3–10 |
 | pomidor | 5.0/5.5/6.0 · 7.5/8.0/8.2 | 1.2/0.8 | 2.5; 9.9 | 15/25/35 | 7/20/27/35 | bahorgi 4–10 |
-| arpa (kuzgi) | 5.5/5.8/6.2 · 8.0/8.2/8.5 | 0.8/0.4 | 8.0; 5 | 25/35/45 | 2/15/20/40 | — |
+| arpa (kuzgi) | 5.5/5.8/6.2 · 8.0/8.2/8.5 | 0.8/0.4 | 8.0; 5 | 25/35/45 | 2/15/20/40 | 10, 11, 3–6 (ekspert qarori) |
 | oq jo'xori | 5.2/5.3/5.5 · 8.2/8.3/8.5 | 0.4/0.3 | 6.8; 16 | 20/28/35 | 8/22/35/40 | — |
 
 **Manbalar.** pH, OC, ESP: Sys va boshq. (1993), ALUES raqamli nusxasi (asl kitob beti tekshirilmagan). ECe: mavjud 6 ekin FAO 56, yangi 8 ekin FAO 61. Harorat: EcoCrop. Oylar: `data/ekin_parametrlari.json`, `data/mahalliy_talablar.json`. Har qiymat manbasi: `validatsiya/t19_sinov/talablar.json`, `data/yangi_ekinlar_t24.json`.
 
-**OC qatori:** karbonatsiz tuproq qatori (OC7), chunki GAEZ makkajo'xori qiymatlari shunga mos; bo'lmasa umumiy OC. O'zbekiston tuproqlari ko'pincha karbonatli, shuning uchun karbonatli qator (g'o'za, bug'doy, makkajo'xori: 0.4/0.3) sezgirlikda albatta tekshiriladi.
+**OC qatori:** karbonatsiz tuproq qatori (OC7), chunki GAEZ makkajo'xori qiymatlari shunga mos; bo'lmasa umumiy OC. O'zbekiston tuproqlari ko'pincha karbonatli, shuning uchun karbonatli qator (g'o'za, bug'doy, makkajo'xori: 0.4/0.3) bilan "organik modda kam" belgisi kamroq chiqadi.
 
-**Oylar qoidasi (yangi ekinlar).** Oxirgi ekish oyidan oxirgi yig'im oyigacha. Yig'im oyi manbada bo'lmasa: oxirgi ekish oyining 1-kuni + o'suv davri oralig'ining o'rtasi (soya 80–170, mosh 75–120 kun). Pomidorda ertagi ko'chat, sabzida markaziy mintaqa olingan. Arpaning 55–120 kunlik davri kuzgi ekishga (qishki tinim bilan) to'g'ri kelmaydi, oq jo'xorida davr yo'q, kungaboqarda ekish oyi yo'q: bu uch ekinda harorat omili hisoblanmaydi.
+**Oylar qoidasi (yangi ekinlar).** Oxirgi ekish oyidan oxirgi yig'im oyigacha. Yig'im oyi manbada bo'lmasa: oxirgi ekish oyining 1-kuni + o'suv davri oralig'ining o'rtasi (soya 80–170, mosh 75–120 kun). Pomidorda ertagi ko'chat, sabzida markaziy mintaqa olingan. Oq jo'xorida o'suv davri, kungaboqarda ekish oyi yo'q: bu ikki ekinda harorat omili hisoblanmaydi.
+
+**Kuzgi arpa oylari ekspert qarori** (Humoyun, 2026-12-22), kitobdan olinmagan: kuzgi bug'doy oylari qo'llanadi, chunki ikkalasi ham kuzda ekiladi (arpa sentyabr oxiri–oktyabr boshi, AX18: 111). Agronom tasdiqlashi kerak (T28).
 
 ## 6. Ma'lumot to'liq bo'lmaganda
 - Omil qiymati yoki parametri yo'q bo'lsa omil chiqariladi, natijada nomi yoziladi. Standart qiymat qo'yilmaydi.
-- Asosiy omillar: pH, OC, ECe, harorat. Bittasi yo'q bo'lsa ekin **"ma'lumot to'liq emas"** belgisini oladi. Minimum kam omildan olingani uchun bunday ball yuqori chiqishi mumkin.
-- Hozir belgi oladiganlar: kungaboqar, arpa, oq jo'xori (harorat), mosh (OC).
+- Asosiy omillar: pH, ECe, harorat. Bittasi yo'q bo'lsa ekin **"ma'lumot to'liq emas"** belgisini oladi. Minimum kam omildan olingani uchun bunday ball yuqori chiqishi mumkin.
+- Hozir belgi oladiganlar: kungaboqar va oq jo'xori (harorat).
 - Sovuqsiz davr parametri 8 yangi ekinda hali yo'q.
 
 ## 7. Validatsiya
@@ -100,16 +116,17 @@ Kalibrlash yo'q. Parametrlar natijaga qarab o'zgartirilmaydi.
 
 Ko'rsatkichlar ikki marta beriladi: hamma ekin bilan va "to'liq emas" ekinlarsiz.
 
-**Sezgirlik:** γ = 0, 0.5, 1; 100 va 10 nuqtalari; chegaralar ±10%; karbonatli OC; ECe Sys va Duxovniy bilan; sabzi mintaqasi.
+**Sezgirlik:** γ = 0, 0.5, 1; 100 va 10 nuqtalari; chegaralar ±10%; OC ballga kiritilgan holat; ECe Sys va Duxovniy bilan; sabzi mintaqasi.
 
 ## 8. Cheklovlar
-- pH, OC, ESP balli va ECe nisbiy hosili bir xil shkala emas, ular 0–1 ga keltirib solishtiriladi.
+- pH, ESP balli va ECe nisbiy hosili bir xil shkala emas, ular 0–1 ga keltirib solishtiriladi.
 - HWSD EC va ESP dala darajasida emas, joyidagi sho'rlanish farq qilishi mumkin.
-- Suv bilan ta'minlanganlik, bozor, almashlab ekish va davlat buyurtmasi hisobga olinmaydi.
+- O'rtacha mavsum harorati gullash yoki tugunak hosil bo'lish davridagi issiqni ko'rsatmaydi.
+- Sizot suvi chuqurligi, suv bilan ta'minlanganlik, bozor, almashlab ekish va davlat buyurtmasi hisobga olinmaydi.
 - Mahalliy kitobdagi pH maqbul oraliqni bildiradi, yaroqsizlik chegarasini emas: undan veto qilinmaydi.
 
 ## 9. Ochiq joylar
-1. Kungaboqar ekish oyi; arpa va oq jo'xori yig'im oyi.
-2. Mosh uchun OC va ESP, g'o'za uchun ESP chegaralari.
+1. Kungaboqar ekish oyi; oq jo'xori yig'im oyi; kuzgi arpa yig'im oyi (hozir ekspert qarori).
+2. Mosh va g'o'za uchun ESP, mosh uchun OC chegaralari.
 3. 8 yangi ekin uchun sovuqqa sezgirlik va `gmin`.
 4. Sys (1993) asl kitobi betlari.
