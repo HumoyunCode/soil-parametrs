@@ -29,8 +29,24 @@ Sys qiymatlari ALUES raqamli nusxasidan dastur bilan o'qildi, asl kitob beti tek
 
 Kirish: pH 7.78, OC 1.06 %, ESP 6.1 (Farg'ona); pH 7.55, OC 0.95 %, ESP 13.5 (Xorazm va EC = 8, 12). Bu hisob, dala validatsiyasi emas. Soyada Sys pH yo'q, moshda faqat ECe bor: ularning ballari to'liq emas.
 
+## Mahalliy darsliklardan (2026-12-22)
+Manba: OS10 (Sabzavotchilik, 2010) va OS16 (Amaliy mashg'ulotlar, 2016). To'liq: `data/sabzavotlar_mahalliy.json` (12 ekin guruhi, bet raqamlari bilan).
+
+| Ekin | Ekish → yig'im | Qulay harorat, °C | Sho'rga chidamlilik (OS10: 44) |
+|---|---|---|---|
+| sabzi (markaziy mintaqa) | 1–15 mart → iyun; 10 iyun–10 iyul → okt–noy; 10 noy–10 dek → — | 20–25 | chidamsiz |
+| piyoz | fev oxiri–mart boshi → sen–okt; avg–sen → iyul–avg; noy oxiri–dek boshi → sen–okt | 20–30 (piyozbosh) | o'rtacha |
+| pomidor (ko'chat) | 10–20 apr yoki 20 apr–10 may → iyun–okt; iyun oxiri–iyul boshi → — | 25 atrofida | o'rtacha |
+
+Kitob ichidagi va manbalar orasidagi farqlar (hal qilinmagan, ikkalasi ham yozib qo'yildi):
+- Piyoz: OS10 44-bet "o'rtacha chidamli", 397-bet "sho'rlangan tuproq yaroqsiz"; FAO 61 t = 1.2 (sezgir). Bahorgi piyoz yig'imi 399-betda sentyabr–oktyabr, 429-betdagi kalendarda ertagi piyoz iyunda. Jadvalga 399-bet olindi.
+- Karam: 44-bet "chidamli", 356-bet "sho'rlangan yer yaroqsiz".
+- Kitobdagi tuz miqdori foizda, ECe emas; o'girilmadi. Shuning uchun ECe manbasi FAO 61 bo'lib qoladi.
+- Kartoshka: qulay pH 5–6, lekin "neytral va kuchsiz ishqoriy tuproqlarda ham yaxshi o'sib, yuqori hosil beradi" (OS10: 185). Bu JAMRIS 4-e'tirozi (kartoshka hamma nuqtada rad) uchun mahalliy dalil.
+
 ## Ochiq joylar
-1. Ekish va yig'im oylari: ishonchli mahalliy manba topilmadi, `null`. Mavsum harorati shu oylarsiz hisoblanmaydi.
+1. Ekish va yig'im oylari: sabzi, piyoz, pomidor topildi (pastda). Kungaboqar, soya, mosh, arpa, oq jo'xori hali `null`: O'simlikshunoslik darsligi kerak.
 2. Mosh: ALUES da yo'q. OC va ESP soni uchun manba kerak.
 3. Soya: Sys da pH qatori yo'q, faqat EcoCrop (optimum 5.5–6.5). O'zbekiston tuprog'ida (pH 7.5–8) mahalliy dalil kerak.
 4. Arpa kuzgi yoki bahorgi: oylar shunga bog'liq.
+5. Sabzi, piyoz va pomidorda qaysi muddat asosiy hisoblanishini Humoyun tanlaydi.

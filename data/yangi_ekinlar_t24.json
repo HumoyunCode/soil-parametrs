@@ -5,7 +5,9 @@
   "SYS": "Sys va boshq. (1993), Land Evaluation Part III; raqamli nusxa: ALUES R paketi v0.2.1 (CRAN), asl bet tekshirilmagan",
   "F61": "Tanji & Kielen (2002), FAO 61, A1.1-jadval, https://www.fao.org/4/y4263e/y4263e0e.htm",
   "F29": "Ayers & Westcot (1985), FAO 29, 15-jadval (ESP), https://www.fao.org/4/t0234e/T0234E05.htm",
-  "E": "FAO EcoCrop, https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=<ecocrop_id>"
+  "E": "FAO EcoCrop, https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=<ecocrop_id>",
+  "OS10": "Ostonaqulov, Zuyev, Qodirxo'jayev (2010), Sabzavotchilik; data/sabzavotlar_mahalliy.json",
+  "OS16": "Ostonaqulov va boshq. (2016), Sabzavotchilikdan amaliy mashg'ulotlar; data/sabzavotlar_mahalliy.json"
  },
  "ekinlar": {
   "kungaboqar": {
@@ -227,8 +229,116 @@
     "manba": "SYS: CARROTSTemp TgAv"
    },
    "oylar": {
-    "qiymat": null,
-    "manba": null
+    "qiymat": [
+     {
+      "nom": "bahorgi",
+      "mintaqa": "janubiy",
+      "ekish": [
+       2
+      ],
+      "sana": "15-30.02",
+      "yigim": [
+       6
+      ],
+      "manba": "OS10: 382, 429; OS16: 153"
+     },
+     {
+      "nom": "bahorgi",
+      "mintaqa": "markaziy",
+      "ekish": [
+       3
+      ],
+      "sana": "1-15.03",
+      "yigim": [
+       6
+      ],
+      "manba": "OS10: 382, 429; OS16: 153"
+     },
+     {
+      "nom": "bahorgi",
+      "mintaqa": "shimoliy",
+      "ekish": [
+       3
+      ],
+      "sana": "15-30.03",
+      "yigim": [
+       6
+      ],
+      "manba": "OS10: 382, 429; OS16: 153"
+     },
+     {
+      "nom": "yozgi",
+      "mintaqa": "janubiy",
+      "ekish": [
+       8
+      ],
+      "sana": "1-15.08",
+      "yigim": [
+       10,
+       11
+      ],
+      "manba": "OS10: 382, 384; OS16: 153, 154"
+     },
+     {
+      "nom": "yozgi",
+      "mintaqa": "markaziy",
+      "ekish": [
+       6,
+       7
+      ],
+      "sana": "10.06-10.07",
+      "yigim": [
+       10,
+       11
+      ],
+      "manba": "OS10: 382, 384; OS16: 153, 154"
+     },
+     {
+      "nom": "yozgi",
+      "mintaqa": "shimoliy",
+      "ekish": [
+       6
+      ],
+      "sana": "10-20.06",
+      "yigim": [
+       10,
+       11
+      ],
+      "manba": "OS10: 382, 384; OS16: 153, 154"
+     },
+     {
+      "nom": "kuzgi",
+      "mintaqa": "janubiy",
+      "ekish": [
+       12
+      ],
+      "sana": "15-30.12",
+      "yigim": null,
+      "manba": "OS10: 382; OS16: 153"
+     },
+     {
+      "nom": "kuzgi",
+      "mintaqa": "markaziy",
+      "ekish": [
+       11,
+       12
+      ],
+      "sana": "10.11-10.12",
+      "yigim": null,
+      "manba": "OS10: 382; OS16: 153"
+     },
+     {
+      "nom": "kuzgi",
+      "mintaqa": "shimoliy",
+      "ekish": [
+       11
+      ],
+      "sana": "1-30.11",
+      "yigim": null,
+      "manba": "OS10: 382; OS16: 153"
+     }
+    ],
+    "manba": "OS10; OS16 (betlar har muddatda)"
    }
   },
   "piyoz": {
@@ -294,8 +404,51 @@
     "manba": "SYS: ONIONTemp TgAv"
    },
    "oylar": {
-    "qiymat": null,
-    "manba": null
+    "qiymat": [
+     {
+      "nom": "bahorgi",
+      "mintaqa": null,
+      "ekish": [
+       2,
+       3
+      ],
+      "sana": "fevral oxiri - mart boshi",
+      "yigim": [
+       9,
+       10
+      ],
+      "manba": "OS10: 397, 399; OS16: 162, 163"
+     },
+     {
+      "nom": "yoz-kuzgi",
+      "mintaqa": null,
+      "ekish": [
+       8,
+       9
+      ],
+      "sana": "avgust-sentyabr",
+      "yigim": [
+       7,
+       8
+      ],
+      "manba": "OS10: 397, 399; OS16: 162, 163"
+     },
+     {
+      "nom": "qish oldi",
+      "mintaqa": null,
+      "ekish": [
+       11,
+       12
+      ],
+      "sana": "noyabr oxiri - dekabr boshi",
+      "yigim": [
+       9,
+       10
+      ],
+      "manba": "OS10: 397, 399; OS16: 162, 163"
+     }
+    ],
+    "manba": "OS10; OS16 (betlar har muddatda)"
    }
   },
   "pomidor": {
@@ -361,8 +514,53 @@
     "manba": "SYS: TOMATOTemp TgAv"
    },
    "oylar": {
-    "qiymat": null,
-    "manba": null
+    "qiymat": [
+     {
+      "nom": "ertagi ko'chat",
+      "mintaqa": null,
+      "ekish": [
+       4
+      ],
+      "sana": "10-20 aprel",
+      "yigim": [
+       6,
+       7,
+       8,
+       9,
+       10
+      ],
+      "manba": "OS10: 332, 333; OS16: 147, 148"
+     },
+     {
+      "nom": "kechki ko'chat",
+      "mintaqa": null,
+      "ekish": [
+       4,
+       5
+      ],
+      "sana": "20 aprel - 10 may",
+      "yigim": [
+       6,
+       7,
+       8,
+       9,
+       10
+      ],
+      "manba": "OS10: 332, 333; OS16: 147, 148"
+     },
+     {
+      "nom": "takroriy ko'chat",
+      "mintaqa": null,
+      "ekish": [
+       6,
+       7
+      ],
+      "sana": "iyun oxiri - iyul boshi",
+      "yigim": null,
+      "manba": "OS10: 337"
+     }
+    ],
+    "manba": "OS10; OS16 (betlar har muddatda)"
    }
   },
   "arpa": {

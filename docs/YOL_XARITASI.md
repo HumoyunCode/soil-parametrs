@@ -28,7 +28,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T21 | Laboratoriya ma'lumotlarini qo'lda va Excel shablon orqali kiritish (usul farqlari: pH suv/KCl, EC 1:5/ECe, Tyurin gumusi, Kachinskiy teksturasi; o'tkazish formulalari manbali) | — | T19 | rejada | 2026-12-21 |
 | T22 | Xaritada dala chegarasini chizish: maydon bo'yicha tuproq/EC hisobi, ekin bo'yicha mos maydon ulushi | — | T19 | rejada | 2026-12-21 |
 | T23 | Tuproq datchiklari bo'limi (datchik modeli va formati Humoyundan) | — | T21 | rejada | 2026-12-21 |
-| T24 | 8 yangi ekin (kungaboqar, soya, mosh, sabzi, piyoz, pomidor, arpa, oq jo'xori) uchun manbali jadval: `scripts/t24_yangi_ekinlar.py`, `data/yangi_ekinlar_t24.json`, hisobot `docs/T24_yangi_ekinlar.md` | Claude Code | T19 | jadval tayyor, Humoyun ko'rib chiqadi; ekish oylariga manba yo'q (`null`); +10 test | 2026-12-22 |
+| T24 | 8 yangi ekin (kungaboqar, soya, mosh, sabzi, piyoz, pomidor, arpa, oq jo'xori) uchun manbali jadval: `scripts/t24_yangi_ekinlar.py`, `data/yangi_ekinlar_t24.json`, hisobot `docs/T24_yangi_ekinlar.md` | Claude Code | T19 | jadval tayyor, Humoyun ko'rib chiqadi; oylar: sabzi, piyoz, pomidor bor (`data/sabzavotlar_mahalliy.json`), 5 dala ekiniga manba yo'q (`null`); 12 test | 2026-12-22 |
 | T25 | `MODEL.md` v2: γ = 1 (oldindan belgilangan), ekinga xos μ, GAEZ ballari 90/70/50, ECe FAO Maas–Hoffman, 14 ekin | — | T24 tasdig'i | rejada | 2026-12-22 |
 | T26 | v2 kodi va testlari; γ = 0, 0.5, kosinus, Khiddir, Storie taqqoslash uchun qoladi | — | T25 | rejada | 2026-12-22 |
 | T27 | Validatsiya: hali ko'rilmagan Remelgado nuqtalari va GAEZ v5 (14 ekin) | — | T26 | rejada | 2026-12-22 |

@@ -18,11 +18,14 @@ import tarfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHIQISH = os.path.join(ROOT, "data", "yangi_ekinlar_t24.json")
+MAHALLIY = os.path.join(ROOT, "data", "sabzavotlar_mahalliy.json")
 MANBALAR = {
     "SYS": "Sys va boshq. (1993), Land Evaluation Part III; raqamli nusxa: ALUES R paketi v0.2.1 (CRAN), asl bet tekshirilmagan",
     "F61": "Tanji & Kielen (2002), FAO 61, A1.1-jadval, https://www.fao.org/4/y4263e/y4263e0e.htm",
     "F29": "Ayers & Westcot (1985), FAO 29, 15-jadval (ESP), https://www.fao.org/4/t0234e/T0234E05.htm",
     "E": "FAO EcoCrop, https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=<ecocrop_id>",
+    "OS10": "Ostonaqulov, Zuyev, Qodirxo'jayev (2010), Sabzavotchilik; data/sabzavotlar_mahalliy.json",
+    "OS16": "Ostonaqulov va boshq. (2016), Sabzavotchilikdan amaliy mashg'ulotlar; data/sabzavotlar_mahalliy.json",
 }
 # ekin: (ALUES nomi, GAEZ v5 kodi, EcoCrop id, EcoCrop pH, EcoCrop harorat [a, b, c, d], FAO 61 (t, b), FAO 29 ESP sinfi)
 EKINLAR = {
@@ -98,6 +101,15 @@ def alues_jadval(tar, nom, tur):
     return {k: [_yax(d[u][i]) for u in ust] for i, k in enumerate(d["code"])}
 
 
+def oylar(ekin):
+    """Mahalliy darslikdagi barcha ekish/yig'im muddatlari; kitobda yo'q ekin: None (taxmin yozilmaydi)."""
+    with open(MAHALLIY, encoding="utf-8") as f:
+        r = json.load(f)["ekinlar"].get(ekin)
+    if not r or not r["muddatlar"]:
+        return {"qiymat": None, "manba": None}
+    return {"qiymat": r["muddatlar"], "manba": "OS10; OS16 (betlar har muddatda)"}
+
+
 def yozuv(tar, ekin):
     alues, gaez, eid, eph, et, (t, b), esp_sinf = EKINLAR[ekin]
     s = alues_jadval(tar, alues, "Soil") if alues else {}
@@ -124,7 +136,7 @@ def yozuv(tar, ekin):
         "harorat_ecocrop": dict(zip("abcd", et), manba=f"E: {eid}"),
         "harorat_sys_mavsum": None if tg is None else {"n_s3": tg[0], "s3_s2": tg[1], "s2_s1": tg[2], "s1_s2": tg[3],
                                                        "s2_s3": tg[4], "s3_n": tg[5], "manba": f"SYS: {alues}Temp TgAv"},
-        "oylar": {"qiymat": None, "manba": None},
+        "oylar": oylar(ekin),
     }
 
 

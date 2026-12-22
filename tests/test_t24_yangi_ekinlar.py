@@ -23,7 +23,8 @@ def test_har_qiymatda_manba():
         for k, v in r.items():
             if isinstance(v, dict) and k != "oylar":
                 assert v["manba"].split(":")[0] in D["manbalar"], (ekin, k)
-        assert r["oylar"] == {"qiymat": None, "manba": None}       # manba topilmagan: taxmin yozilmaydi
+        assert (r["oylar"]["qiymat"] is None) == (r["oylar"]["manba"] is None), ekin
+        assert (r["oylar"]["qiymat"] is not None) == (ekin in ("sabzi", "piyoz", "pomidor")), ekin   # qolganiga manba yo'q
 
 
 @pytest.mark.parametrize("ekin", sorted(F29_NOL))
@@ -51,3 +52,34 @@ def test_manbada_yoq_qiymat_none():
     for k in ("ph_sys", "oc_foiz", "ece_sys", "esp_sys", "harorat_sys_mavsum"):
         assert E["mosh"][k] is None                                 # ALUES da mosh yo'q
     assert E["arpa"]["harorat_sys_mavsum"] is None
+
+
+with open(t24.MAHALLIY, encoding="utf-8") as f:
+    M = json.load(f)
+BET = {"OS10": 444, "OS16": 220}
+
+
+def _manba_tekshir(m):
+    for q in m.split("; "):
+        kod, betlar = q.split(": ")
+        assert all(1 <= int(b) <= BET[kod] for b in betlar.split(", ")), m
+
+
+def test_mahalliy_manba_va_oylar():
+    assert set(M["manbalar"]) == set(BET)
+    for g in ("chidamsiz", "o'rtacha", "chidamli"):
+        a, b = M["sho'r_guruhlari"][g]["tuz_foiz"]
+        assert 0 < a < b <= 1
+    for ekin, r in M["ekinlar"].items():
+        for d in r["muddatlar"]:
+            _manba_tekshir(d["manba"])
+            assert d["ekish"] and all(1 <= o <= 12 for o in d["ekish"] + (d["yigim"] or [])), (ekin, d)
+        for k in ("harorat_qulay", "ph"):
+            if r[k]:
+                _manba_tekshir(r[k]["manba"])
+                assert r[k]["dan"] <= r[k]["gacha"], (ekin, k)
+
+
+def test_t24_oylar_mahalliy_fayl_bilan_bir_xil():
+    for ekin in E:
+        assert E[ekin]["oylar"] == t24.oylar(ekin), ekin

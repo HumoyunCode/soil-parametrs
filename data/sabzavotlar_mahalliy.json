@@ -1,0 +1,123 @@
+{
+ "holat": "T24 qo'shimchasi: Humoyun ko'rib chiqmaguncha modelga kirmaydi",
+ "sana": "2026-12-22",
+ "izoh": "Oylar 1-12. Kitobda yo'q qiymat null. Tuz foizi (tuproq massasiga nisbatan) ECe ga o'girilmagan. 'sana' maydonlari kitobdagi yozuv.",
+ "manbalar": {
+  "OS10": "Ostonaqulov T.E., Zuyev V.I., Qodirxo'jayev O.Q. (2010), Sabzavotchilik, Toshkent, 444 bet (bosma bet raqami)",
+  "OS16": "Ostonaqulov T.E., Qodirxo'jayev O., Xamdamova E.I., Sanayev S.T., Xonqulov X.X. (2016), Sabzavotchilikdan amaliy mashg'ulotlar, Samarqand, 220 bet"
+ },
+ "sho'r_guruhlari": {
+  "manba": "OS10: 44",
+  "chidamsiz": {"tuz_foiz": [0.1, 0.4], "ma'no": "shu miqdorda nobud bo'ladi", "ekinlar": ["bodring", "sabzi", "makkajo'xori", "rediska"]},
+  "o'rtacha": {"tuz_foiz": [0.4, 0.6], "ma'no": "chidaydi", "ekinlar": ["piyoz", "pomidor", "turp"]},
+  "chidamli": {"tuz_foiz": [0.6, 1.0], "ma'no": "chidaydi va hosil beradi", "ekinlar": ["lavlagi", "boyimjon", "karam", "qovun", "tarvuz", "qovoq"]}
+ },
+ "ekinlar": {
+  "sabzi": {
+   "muddatlar": [
+    {"nom": "bahorgi", "mintaqa": "janubiy", "ekish": [2], "sana": "15-30.02", "yigim": [6], "manba": "OS10: 382, 429; OS16: 153"},
+    {"nom": "bahorgi", "mintaqa": "markaziy", "ekish": [3], "sana": "1-15.03", "yigim": [6], "manba": "OS10: 382, 429; OS16: 153"},
+    {"nom": "bahorgi", "mintaqa": "shimoliy", "ekish": [3], "sana": "15-30.03", "yigim": [6], "manba": "OS10: 382, 429; OS16: 153"},
+    {"nom": "yozgi", "mintaqa": "janubiy", "ekish": [8], "sana": "1-15.08", "yigim": [10, 11], "manba": "OS10: 382, 384; OS16: 153, 154"},
+    {"nom": "yozgi", "mintaqa": "markaziy", "ekish": [6, 7], "sana": "10.06-10.07", "yigim": [10, 11], "manba": "OS10: 382, 384; OS16: 153, 154"},
+    {"nom": "yozgi", "mintaqa": "shimoliy", "ekish": [6], "sana": "10-20.06", "yigim": [10, 11], "manba": "OS10: 382, 384; OS16: 153, 154"},
+    {"nom": "kuzgi", "mintaqa": "janubiy", "ekish": [12], "sana": "15-30.12", "yigim": null, "manba": "OS10: 382; OS16: 153"},
+    {"nom": "kuzgi", "mintaqa": "markaziy", "ekish": [11, 12], "sana": "10.11-10.12", "yigim": null, "manba": "OS10: 382; OS16: 153"},
+    {"nom": "kuzgi", "mintaqa": "shimoliy", "ekish": [11], "sana": "1-30.11", "yigim": null, "manba": "OS10: 382; OS16: 153"}
+   ],
+   "harorat_qulay": {"dan": 20, "gacha": 25, "nima": "o'sish", "manba": "OS10: 379"},
+   "ph": null
+  },
+  "piyoz": {
+   "muddatlar": [
+    {"nom": "bahorgi", "mintaqa": null, "ekish": [2, 3], "sana": "fevral oxiri - mart boshi", "yigim": [9, 10], "manba": "OS10: 397, 399; OS16: 162, 163"},
+    {"nom": "yoz-kuzgi", "mintaqa": null, "ekish": [8, 9], "sana": "avgust-sentyabr", "yigim": [7, 8], "manba": "OS10: 397, 399; OS16: 162, 163"},
+    {"nom": "qish oldi", "mintaqa": null, "ekish": [11, 12], "sana": "noyabr oxiri - dekabr boshi", "yigim": [9, 10], "manba": "OS10: 397, 399; OS16: 162, 163"}
+   ],
+   "harorat_qulay": {"dan": 20, "gacha": 30, "nima": "piyozbosh shakllanishi", "manba": "OS10: 395"},
+   "ph": null
+  },
+  "pomidor": {
+   "muddatlar": [
+    {"nom": "ertagi ko'chat", "mintaqa": null, "ekish": [4], "sana": "10-20 aprel", "yigim": [6, 7, 8, 9, 10], "manba": "OS10: 332, 333; OS16: 147, 148"},
+    {"nom": "kechki ko'chat", "mintaqa": null, "ekish": [4, 5], "sana": "20 aprel - 10 may", "yigim": [6, 7, 8, 9, 10], "manba": "OS10: 332, 333; OS16: 147, 148"},
+    {"nom": "takroriy ko'chat", "mintaqa": null, "ekish": [6, 7], "sana": "iyun oxiri - iyul boshi", "yigim": null, "manba": "OS10: 337"}
+   ],
+   "harorat_qulay": {"dan": 25, "gacha": 25, "nima": "o'sish ('25 °C atrofida'; 15 dan pastda gullash, 10 dan pastda va 35 da o'sish to'xtaydi)", "manba": "OS10: 327"},
+   "ph": null
+  },
+  "kartoshka": {
+   "muddatlar": [
+    {"nom": "ertagi", "mintaqa": "tekislik", "ekish": [2, 3], "sana": "10 fevral - 15 mart", "yigim": [6, 7], "manba": "OS16: 97; OS10: 209"},
+    {"nom": "ertagi", "mintaqa": "tog'oldi", "ekish": [3], "sana": "10-25 mart", "yigim": [6, 7], "manba": "OS16: 97; OS10: 209"}
+   ],
+   "harorat_qulay": {"dan": 15, "gacha": 17, "nima": "tuganak tugish", "manba": "OS10: 32"},
+   "ph": {"dan": 5.0, "gacha": 6.0, "izoh": "neytral va kuchsiz ishqoriy tuproqda ham yaxshi o'sib, yuqori hosil beradi", "manba": "OS10: 185"}
+  },
+  "karam": {
+   "muddatlar": [
+    {"nom": "ertagi", "mintaqa": "janubiy", "ekish": [2], "sana": "10-20.02", "yigim": [5], "manba": "OS10: 357, 361; OS16: 128, 131"},
+    {"nom": "ertagi", "mintaqa": "markaziy", "ekish": [2, 3], "sana": "25.02-10.03", "yigim": [5], "manba": "OS10: 357, 361; OS16: 128, 131"},
+    {"nom": "ertagi", "mintaqa": "shimoliy", "ekish": [3], "sana": "15-30.03", "yigim": [5], "manba": "OS10: 357, 361; OS16: 128, 131"},
+    {"nom": "kechki", "mintaqa": "janubiy", "ekish": [8], "sana": "1-15.08", "yigim": [11], "manba": "OS10: 357, 361; OS16: 128, 131"},
+    {"nom": "kechki", "mintaqa": "markaziy", "ekish": [6, 7], "sana": "15.06-10.07", "yigim": [11], "manba": "OS10: 357, 361; OS16: 128, 131"},
+    {"nom": "kechki", "mintaqa": "shimoliy", "ekish": [5, 6], "sana": "25.05-5.06", "yigim": [11], "manba": "OS10: 357, 361; OS16: 128, 131"}
+   ],
+   "harorat_qulay": {"dan": 15, "gacha": 18, "nima": "karambosh o'rash", "manba": "OS10: 352"},
+   "ph": null
+  },
+  "xo'raki lavlagi": {
+   "muddatlar": [
+    {"nom": "bahorgi", "mintaqa": "janubiy", "ekish": [2, 3], "sana": "15.02-1.03", "yigim": [6], "manba": "OS10: 382, 429; OS16: 153"},
+    {"nom": "bahorgi", "mintaqa": "markaziy", "ekish": [3], "sana": "1-15.03", "yigim": [6], "manba": "OS10: 382, 429; OS16: 153"},
+    {"nom": "bahorgi", "mintaqa": "shimoliy", "ekish": [3, 4], "sana": "25.03-10.04", "yigim": [6], "manba": "OS10: 382, 429; OS16: 153"},
+    {"nom": "yozgi", "mintaqa": "janubiy", "ekish": [8], "sana": "1-10.08", "yigim": [10, 11], "manba": "OS10: 382, 384; OS16: 153, 154"},
+    {"nom": "yozgi", "mintaqa": "markaziy", "ekish": [6], "sana": "5-15.06", "yigim": [10, 11], "manba": "OS10: 382, 384; OS16: 153, 154"},
+    {"nom": "yozgi", "mintaqa": "shimoliy", "ekish": [6], "sana": "1-10.06", "yigim": [10, 11], "manba": "OS10: 382, 384; OS16: 153, 154"}
+   ],
+   "harorat_qulay": {"dan": 20, "gacha": 25, "nima": "o'sish", "manba": "OS10: 379"},
+   "ph": null
+  },
+  "bodring": {
+   "muddatlar": [
+    {"nom": "bahorgi-yozgi", "mintaqa": null, "ekish": [4, 5, 6, 7], "sana": "15 aprel - 15 iyul", "yigim": null, "manba": "OS10: 318; OS16: 142"}
+   ],
+   "harorat_qulay": {"dan": 25, "gacha": 32, "nima": "o'sish", "manba": "OS10: 316"},
+   "ph": null
+  },
+  "qovun va tarvuz": {
+   "muddatlar": [
+    {"nom": "ertagi", "mintaqa": null, "ekish": [4, 5], "sana": "aprel o'rtasi - may boshi", "yigim": [6, 7], "manba": "OS10: 306, 310; OS16: 122"},
+    {"nom": "kuzgi-qishki", "mintaqa": null, "ekish": [6], "sana": "iyun boshi", "yigim": [9], "manba": "OS10: 307, 310; OS16: 122"}
+   ],
+   "harorat_qulay": {"dan": 25, "gacha": 30, "nima": "o'sish", "manba": "OS10: 298"},
+   "ph": null
+  },
+  "sarimsoq": {
+   "muddatlar": [
+    {"nom": "kuzgi", "mintaqa": null, "ekish": [9, 10], "sana": "sentyabr - oktyabr boshi", "yigim": [6, 7], "manba": "OS10: 406, 407"}
+   ],
+   "harorat_qulay": {"dan": 20, "gacha": 25, "nima": "yetilish davri", "manba": "OS10: 406"},
+   "ph": null
+  },
+  "qalampir": {
+   "muddatlar": [
+    {"nom": "ko'chat", "mintaqa": null, "ekish": [4, 5], "sana": "aprel ikkinchi yarmi - 10 may", "yigim": null, "manba": "OS10: 343"}
+   ],
+   "harorat_qulay": {"dan": 18, "gacha": 25, "nima": "o'sish", "manba": "OS10: 341"},
+   "ph": null
+  },
+  "boyimjon": {
+   "muddatlar": [],
+   "harorat_qulay": {"dan": 20, "gacha": 30, "nima": "o'sish", "manba": "OS10: 344"},
+   "ph": null
+  },
+  "loviya": {
+   "muddatlar": [
+    {"nom": "bahorgi", "mintaqa": null, "ekish": [4, 5], "sana": "aprel oxiri - may boshi", "yigim": null, "manba": "OS10: 422"}
+   ],
+   "harorat_qulay": null,
+   "ph": null
+  }
+ }
+}
