@@ -322,6 +322,111 @@
      "blok": null
     }
    ]
+  },
+  {
+   "id": "BG1",
+   "guruh": "shartli",
+   "mintaqa": "O'zbekiston",
+   "ekin": "kuzgi bug'doy",
+   "manba": "Khojiev, Khalmuradov, E3S Web of Conferences 401:01004 (2023)",
+   "havola": "https://doi.org/10.1051/e3sconf/202340101004",
+   "bet": "3-bet, Fig. 3",
+   "joy": "Sirdaryo, Xovos tumani, 3 xo'jalik",
+   "yil": "2019-2021",
+   "nav": null,
+   "ec_usul": "dS/m, rasm o'qi yaxlit sonlar (2, 4 ... 14); o'lchov usuli yozilmagan",
+   "ec_koef": 1.0,
+   "chuqurlik": null,
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "q/ga",
+   "izoh": "3-shart (o'lchangan ECe) tasdiqlanmagan, shuning uchun asosiy hisobga kirmaydi. Manba ichida ziddiyat bor: matnda 2-12 dS/m da hosil 80-100 %, rasmda esa 12 dS/m da deyarli nol; eng chap nuqtalar (22.9, 48.2, 58.5) Fig. 2 dagi sizot suvi nuqtalari bilan bir xil. Qiymatlar rasmdan to'r chiziqlari bo'yicha o'qilgan, xato taxminan 0.5 q/ga.",
+   "variantlar": [
+    {
+     "variant": "Chinor 2 dS/m",
+     "ec_bosh": 2,
+     "ec_oxir": null,
+     "hosil": 22.9,
+     "blok": "Chinor (kuchli sho'r)"
+    },
+    {
+     "variant": "Chinor 6 dS/m",
+     "ec_bosh": 6,
+     "ec_oxir": null,
+     "hosil": 11.5,
+     "blok": "Chinor (kuchli sho'r)"
+    },
+    {
+     "variant": "Chinor 10 dS/m",
+     "ec_bosh": 10,
+     "ec_oxir": null,
+     "hosil": 2.5,
+     "blok": "Chinor (kuchli sho'r)"
+    },
+    {
+     "variant": "Chinor 12 dS/m",
+     "ec_bosh": 12,
+     "ec_oxir": null,
+     "hosil": 0.3,
+     "blok": "Chinor (kuchli sho'r)"
+    },
+    {
+     "variant": "Chinor 14 dS/m",
+     "ec_bosh": 14,
+     "ec_oxir": null,
+     "hosil": 0.2,
+     "blok": "Chinor (kuchli sho'r)"
+    },
+    {
+     "variant": "Baraka 4 dS/m",
+     "ec_bosh": 4,
+     "ec_oxir": null,
+     "hosil": 48.2,
+     "blok": "Baraka (o'rtacha sho'r)"
+    },
+    {
+     "variant": "Baraka 8 dS/m",
+     "ec_bosh": 8,
+     "ec_oxir": null,
+     "hosil": 22.2,
+     "blok": "Baraka (o'rtacha sho'r)"
+    },
+    {
+     "variant": "Baraka 14 dS/m",
+     "ec_bosh": 14,
+     "ec_oxir": null,
+     "hosil": 0.3,
+     "blok": "Baraka (o'rtacha sho'r)"
+    },
+    {
+     "variant": "A. Xo'jayev 2 dS/m",
+     "ec_bosh": 2,
+     "ec_oxir": null,
+     "hosil": 58.5,
+     "blok": "A. Xo'jayev (kuchsiz sho'r)"
+    },
+    {
+     "variant": "A. Xo'jayev 6 dS/m",
+     "ec_bosh": 6,
+     "ec_oxir": null,
+     "hosil": 31.2,
+     "blok": "A. Xo'jayev (kuchsiz sho'r)"
+    },
+    {
+     "variant": "A. Xo'jayev 12 dS/m",
+     "ec_bosh": 12,
+     "ec_oxir": null,
+     "hosil": 6.5,
+     "blok": "A. Xo'jayev (kuchsiz sho'r)"
+    },
+    {
+     "variant": "A. Xo'jayev 14 dS/m",
+     "ec_bosh": 14,
+     "ec_oxir": null,
+     "hosil": 0.7,
+     "blok": "A. Xo'jayev (kuchsiz sho'r)"
+    }
+   ]
   }
  ],
  "chiqarilgan": [
@@ -414,34 +519,29 @@
    "manba": "WUFMAS 1997, Table 14.4",
    "nima": "barcha ekinlar",
    "sabab": "hosil yo'qotish FAO formulasidan hisoblangan, o'lchanmagan"
-  }
- ],
- "matni_olinmagan": [
+  },
   {
    "manba": "10.1051/bioconf/20236504004",
-   "nima": "kuzgi bug'doy, Sirdaryo: sho'rlanmagan, kuchsiz, o'rtacha",
-   "sabab": "sayt CAPTCHA bilan himoyalangan"
-  },
-  {
-   "manba": "10.1051/e3sconf/202340101004",
-   "nima": "kuzgi bug'doy, Sirdaryo: kuchsiz, o'rtacha, kuchli",
-   "sabab": "sayt CAPTCHA bilan himoyalangan"
-  },
-  {
-   "manba": "10.1051/e3sconf/202447700101",
-   "nima": "beda, kungaboqar, oq jo'xori, tariq: 3 daraja",
-   "sabab": "sayt CAPTCHA bilan himoyalangan"
+   "nima": "kuzgi bug'doy, Sirdaryo Guliston",
+   "sabab": "faqat sho'rlanish sinfi, EC yo'q (hosil sinf_boyicha da)"
   },
   {
    "manba": "10.1051/e3sconf/202125803015",
-   "nima": "paxta 'Buxoro-102', Qashqadaryo",
-   "sabab": "sayt CAPTCHA bilan himoyalangan"
+   "nima": "paxta 'Buxoro-102', Qashqadaryo Kasbi",
+   "sabab": "tuzlar % da, EC yo'q; sizot suvi chuqurligi ham farq qiladi (hosil sinf_boyicha da)"
   },
   {
    "manba": "10.1051/e3sconf/202125803027",
-   "nima": "beda, kungaboqar, oq jo'xori, lavlagi: 3 daraja",
-   "sabab": "sayt CAPTCHA bilan himoyalangan"
+   "nima": "beda, kungaboqar, oq jo'xori, Sirdaryo Oqoltin",
+   "sabab": "faqat sho'rlanish sinfi, EC yo'q (hosil sinf_boyicha da)"
   },
+  {
+   "manba": "10.1051/e3sconf/202447700101",
+   "nima": "beda, kungaboqar, oq jo'xori, tariq",
+   "sabab": "EC ham, sinf bo'yicha hosil jadvali ham yo'q"
+  }
+ ],
+ "matni_olinmagan": [
   {
    "manba": "10.1007/s10795-007-9020-8",
    "nima": "oq jo'xori, Qoraqalpog'iston: 3 daraja",
@@ -452,5 +552,108 @@
    "nima": "paxta, Sirdaryo",
    "sabab": "pullik"
   }
- ]
+ ],
+ "sinf_boyicha": {
+  "izoh": "EC o'lchanmagan, faqat sho'rlanish sinfi berilgan. Bayonnoma shartiga mos emas: E1 va E2 ga kirmaydi, faqat ma'lumot uchun.",
+  "qatorlar": [
+   {
+    "ekin": "g'o'za",
+    "manba": "10.1051/e3sconf/202125803015",
+    "bet": "9-bet",
+    "joy": "Qashqadaryo, Kasbi",
+    "yil": "2010-2012",
+    "hosil_birligi": "q/ga",
+    "hosil": {
+     "shorlanmagan": 43.9,
+     "kuchsiz": 36.8,
+     "ortacha": 27.3
+    },
+    "izoh": "sizot suvi chuqurligi ham farq qiladi"
+   },
+   {
+    "ekin": "g'o'za",
+    "manba": "10.51886/1999-740X_2025_2_35",
+    "bet": null,
+    "joy": "Qozog'iston, Maktaral",
+    "yil": null,
+    "hosil_birligi": "t/ga",
+    "hosil": {
+     "shorlanmagan": null,
+     "kuchsiz": 5.68,
+     "ortacha": 4.68
+    },
+    "izoh": null
+   },
+   {
+    "ekin": "kuzgi bug'doy",
+    "manba": "10.1051/bioconf/20236504004",
+    "bet": "Table 1",
+    "joy": "Sirdaryo, Guliston",
+    "yil": "2019-2021",
+    "hosil_birligi": "q/ga",
+    "hosil": {
+     "shorlanmagan": 29.9,
+     "kuchsiz": 25.3,
+     "ortacha": 15.7
+    },
+    "izoh": "Andijon-2, N190P130K90"
+   },
+   {
+    "ekin": "kuzgi bug'doy",
+    "manba": "10.1051/bioconf/20236504004",
+    "bet": "Table 2",
+    "joy": "Sirdaryo, Guliston",
+    "yil": "2019-2021",
+    "hosil_birligi": "q/ga",
+    "hosil": {
+     "shorlanmagan": 32.9,
+     "kuchsiz": 27.8,
+     "ortacha": 17.3
+    },
+    "izoh": "Andijon-4, N190P130K90, paxta qatorlari orasida"
+   },
+   {
+    "ekin": "beda",
+    "manba": "10.1051/e3sconf/202125803027",
+    "bet": "Table 2 (7-bet)",
+    "joy": "Sirdaryo, Oqoltin",
+    "yil": "2019",
+    "hosil_birligi": "q/ga",
+    "hosil": {
+     "shorlanmagan": null,
+     "kuchsiz": 63.2,
+     "ortacha": 47.0
+    },
+    "izoh": "kuchli sho'rda nobud bo'lgan"
+   },
+   {
+    "ekin": "kungaboqar",
+    "manba": "10.1051/e3sconf/202125803027",
+    "bet": "Table 2 (7-bet)",
+    "joy": "Sirdaryo, Oqoltin",
+    "yil": "2019",
+    "hosil_birligi": "q/ga",
+    "hosil": {
+     "shorlanmagan": null,
+     "kuchsiz": 106.6,
+     "ortacha": 90.8
+    },
+    "izoh": null
+   },
+   {
+    "ekin": "oq jo'xori",
+    "manba": "10.1051/e3sconf/202125803027",
+    "bet": "Table 2 (7-bet)",
+    "joy": "Sirdaryo, Oqoltin",
+    "yil": "2019",
+    "hosil_birligi": "q/ga",
+    "hosil": {
+     "shorlanmagan": null,
+     "kuchsiz": 669.6,
+     "ortacha": 580.7
+    },
+    "izoh": "Qorabosh navi, silos massasi"
+   }
+  ]
+ }
 }
