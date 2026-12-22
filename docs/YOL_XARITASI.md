@@ -28,8 +28,8 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T21 | Laboratoriya ma'lumotlarini qo'lda va Excel shablon orqali kiritish (usul farqlari: pH suv/KCl, EC 1:5/ECe, Tyurin gumusi, Kachinskiy teksturasi; o'tkazish formulalari manbali) | — | T19 | rejada | 2026-12-21 |
 | T22 | Xaritada dala chegarasini chizish: maydon bo'yicha tuproq/EC hisobi, ekin bo'yicha mos maydon ulushi | — | T19 | rejada | 2026-12-21 |
 | T23 | Tuproq datchiklari bo'limi (datchik modeli va formati Humoyundan) | — | T21 | rejada | 2026-12-21 |
-| T24 | 8 yangi ekin (kungaboqar, soya, mosh, sabzi, piyoz, pomidor, arpa, oq jo'xori) uchun manbali jadval: `scripts/t24_yangi_ekinlar.py`, `data/yangi_ekinlar_t24.json`, hisobot `docs/T24_yangi_ekinlar.md` | Claude Code | T19 | jadval tayyor, Humoyun ko'rib chiqadi; ekish oylari 7 ekinda bor (`data/mahalliy_talablar.json`), kungaboqarda yo'q (`null`); 13 test | 2026-12-22 |
-| T25 | `MODEL.md` v2: γ = 1 (oldindan belgilangan), ekinga xos μ, GAEZ ballari 90/70/50, ECe FAO Maas–Hoffman, 14 ekin | — | T24 tasdig'i | rejada | 2026-12-22 |
+| T24 | 8 yangi ekin (kungaboqar, soya, mosh, sabzi, piyoz, pomidor, arpa, oq jo'xori) uchun manbali jadval: `scripts/t24_yangi_ekinlar.py`, `data/yangi_ekinlar_t24.json`, hisobot `docs/T24_yangi_ekinlar.md` | Claude Code | T19 | tugadi, Humoyun tasdiqladi (2026-12-22); ekish oylari 7 ekinda bor (`data/mahalliy_talablar.json`), kungaboqarda yo'q (`null`); 13 test | 2026-12-22 |
+| T25 | `MODEL.md` v2: γ = 1 (oldindan belgilangan), ekinga xos μ, GAEZ ballari 90/70/50, ECe FAO Maas–Hoffman, 14 ekin | Claude Code | T24 tasdig'i | yozildi (`docs/MODEL.md`), Humoyun ko'rib chiqadi; v1 matni `docs/MODEL_v1.md` da | 2026-12-22 |
 | T26 | v2 kodi va testlari; γ = 0, 0.5, kosinus, Khiddir, Storie taqqoslash uchun qoladi | — | T25 | rejada | 2026-12-22 |
 | T27 | Validatsiya: hali ko'rilmagan Remelgado nuqtalari va GAEZ v5 (14 ekin) | — | T26 | rejada | 2026-12-22 |
 | T28 | Agronomlarning ko'r-ko'rona bahosi (5+ agronom, 30–40 nuqta) | Humoyun (agronomlar) | T26 | rejada | 2026-12-22 |
@@ -73,4 +73,5 @@ Farg'ona poligonlari yillar bo'yicha: 2011 yil 213 ta, 2015 yil 311 ta, 2016 yil
 - Formula o'zgarmaydi: S = 100·K·min(μ)^γ·WGM^(1−γ). γ = 1 oldindan belgilanadi, kalibrlanmaydi; γ = 0 va 0.5 taqqoslash uchun ko'rsatiladi.
 - Sabab: kalibrlash 4 guruhdan 3 tasida γ = 0 ni tanlagan, bunda model sho'rlanishni deyarli sezmaydi (EC = 16 da g'o'za 86, bug'doy 79).
 - 8 yangi ekin qo'shiladi (T24). Model tavsiya beradi, ekilgan ekinni yoki hosilni bashorat qilmaydi.
-- `MODEL.md` T24 jadvali ko'rib chiqilgandan keyin o'zgaradi.
+- T24 jadvali tasdiqlandi. Asosiy muddat: arpa kuzgi; sabzi, piyoz, pomidor bahorgi. Kungaboqarning ekish oyi topilguncha `null`.
+- `MODEL.md` v2 yozildi (T25). Kod T26 gacha v1 bo'yicha ishlaydi.

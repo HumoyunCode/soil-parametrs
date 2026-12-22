@@ -1,105 +1,115 @@
-# Gibrid model spetsifikatsiyasi (v1, 2026-11-25)
+# Gibrid model spetsifikatsiyasi (v2, 2026-12-22)
 
-Model "Veto + Libix + WGM" tuzilishida bo'lib, dala ma'lumoti bilan kalibrlanadi. Tuzilishni ekspert bilimi beradi, γ va vaznlarni esa Remelgado dala ma'lumoti sozlaydi.
+**Holat:** v2 spetsifikatsiya; kodga T26 da o'tkaziladi. Hozirgi kod (`gibrid_model.py`, `data/ekin_parametrlari.json` v1.3.1) hali v1 bo'yicha ishlaydi: `docs/MODEL_v1.md`.
 
-## 1. A'zolik funksiyalari (har bir ekin uchun alohida)
-Trapetsiya (a ≤ b ≤ c ≤ d):
+## 1. Maqsad
+Model sug'oriladigan yer uchun tuproq va iqlim bo'yicha **qaysi ekin mos kelishini tavsiya qiladi**. U hosilni ham, fermer nima ekishini ham bashorat qilmaydi.
+
+## 2. Formula
 ```
-μ = 0,             x ≤ a yoki x ≥ d
-μ = (x−a)/(b−a),   a < x < b
-μ = 1,             b ≤ x ≤ c
-μ = (d−x)/(d−c),   c < x < d
+S = 100 · K · min(μ')^γ · WGM^(1−γ),   WGM = Π μ'ᵢ^wᵢ,   wᵢ = 1/n
+K = 0, agar veto omilida μ = 0; aks holda K = 1
+μ' = max(μ, ε), ε = 0.05 (veto bo'lmagan omillarda)
 ```
-O'suvchi funksiya (masalan, gumus uchun): x ≤ a da μ = 0, x ≥ b da μ = 1, oraliqda chiziqli.
+**γ = 1**, ya'ni `S = 100 · K · min(μ')`: ballni eng cheklovchi omil belgilaydi (Libix). γ oldindan belgilangan, ma'lumotga qarab **kalibrlanmaydi**.
 
-EC uchun (v1.3) mintaqaviy jadval ishlatiladi: Duxovniy V.A. (tahr.) (2004), 9.26-jadval, 306-bet (manba D04, faqat "без промывки" ustunlari). Sinflar o'rtasi 3, 6, 12 dS/m, har bir ekin uchun k = [k2_4, k4_8, k8_16], k ≤ 1.0 bilan cheklanadi:
-```
-EC ≤ 2         μ = 1
-2 < EC < 3     1 dan k[0] gacha chiziqli
-3 ≤ EC < 6     k[0] dan k[1] gacha chiziqli
-6 ≤ EC < 12    k[1] dan k[2] gacha chiziqli
-EC ≥ 12        μ = k[2];  EC > 16: μ = k[2] va ogohlantirish "ec_jadvaldan_tashqari"
-```
-`umumiy.ec_usul = "fao"` bo'lsa eski Maas–Hoffman (FAO 56, 23-jadval) ishlaydi: μ = 1 (EC ≤ t), μ = max(0, 1 − b·(EC−t)/100) (EC > t). FAO qiymatlari (`t`, `b`) v1.2 bilan solishtirish uchun JSON'da saqlanadi.
+Sabab: v1 da kalibrlash 4 guruhdan 3 tasida γ = 0 ni tanladi, natijada EC = 16 dS/m da g'o'za 86, bug'doy 79 ball oldi. Bunday model sho'rlanishni deyarli sezmaydi.
 
-**Eslatma:** v1.3 da μ_EC ≥ 0.34, shuning uchun EC amalda veto bo'lmaydi, faqat ballni pasaytiradi. Mintaqa ma'lumotiga ko'ra 16 dS/m gacha ekinlar 34–100% hosil beradi.
+γ = 0 va 0.5, kosinus, Khiddir, Storie faqat taqqoslash uchun hisoblanadi.
 
-**Issiqlik stressi (v1.4).** **Holat (v1.3.1): tajriba sifatida saqlanadi, asosiy modelda o'chirilgan** (`umumiy.issiqlik_yoqilgan = false`; kalit yo'q bo'lsa ham false). Sabab: ERA5-Land sug'oriladigan yerlarda Tmax ni oshiradi; hosil-harorat bog'liqligi manbasi yo'q. O'chirilganda omil hisoblanmaydi: μ_issiqlik None, `yoq_omillar` ham, `parametr_yoq` ham to'ldirilmaydi, ball v1.3 bilan bir xil. Yoqish uchun `issiqlik_yoqilgan` ni `true` qilish kifoya. Quyidagi tavsif omil yoqilgandagi hisobni bildiradi.
+**Sinflar** (GAEZ v4 reyting nuqtalari): S1 juda mos ≥ 90; S2 mos 70–90; S3 cheklangan mos 50–70; N mos emas < 50.
 
- Mavsumiy o'rtacha harorat (EcoCrop) O'zbekistonda ekinlarni ajratmaydi, shuning uchun ekinning muhim rivojlanish davrida Tmax zararli chegaradan oshgan kunlar ulushi alohida omil sifatida olinadi:
-```
-f = (muhim oylarda Tmax > T_krit bo'lgan kunlar soni) / (shu oylardagi kunlar soni)
-μ_issiqlik = 1 − f
-```
-Qo'shimcha parametr yo'q, omil veto emas (μ < ε bo'lsa ε qo'llanadi). Kabisa yili hisobga olinadi (mavsum yili: oktyabr–dekabr oldingi kalendar yiliga tegishli; me'yorda oddiy yil). Oylik qatorlar `build_climatology.py` da `ISSIQ_CHEGARALAR = (29, 36, 37, 40)` bo'yicha qurilgan (Tmax chegaradan qat'iy katta). Biror oy yoki qator yo'q bo'lsa (eski fayl) omil hisobdan chiqadi.
+**Teng ballar.** Farq 0.5 dan kichik bo'lsa WGM kattasi yuqori turadi. (v1 dagi D ko'rsatkichi faqat trapetsiya uchun edi.)
 
-| Ekin | T_krit, °C | Muhim oylar | Manba (T_krit; oylar) | Oylar holati |
-|---|---|---|---|---|
-| g'o'za | 37 | 7, 8 | AB15; MA23 | manba |
-| kuzgi bug'doy | 40 | 5 | IS18; XA26 | manba |
-| makkajo'xori (asosiy) | 36 | 6, 7 | AX20; SA23, AL23 | manba |
-| makkajo'xori (takroriy) | 36 | 8 | AX20; OX26 | manba |
-| sholi | 40 | 8 | AX20; TU21 | manba |
-| kartoshka | 29 | 5 | OS10; AB23, YU22 | manba |
-| beda | manbada chegara yo'q → `null`, omil chiqariladi (`parametr_yoq`) | — | — | — |
+Natijada ball bilan birga **cheklovchi omil** ham ko'rsatiladi.
 
-Manbalar: AB15 Abdullayev, Arg'inboyev, Abdullayev (2015), Agrometeorologiya, 143-bet; AX20 Atabayeva, Xudayqulov (2020), O'simlikshunoslik, 98, 115-betlar; OS10 Ostonaqulov va boshq. (2010), Sabzavotchilik, 183-bet; IS18 Ishonqulova (2018), Donni saqlash va dastlabki ishlash texnologiyasi, 36-bet; MA23 Mamatkulov va boshq. (2023), Biofizika va agrometeorologiya fanidan amaliy va laboratoriya mashg'ulotlari, 113-bet; XA26 Xayonboyev va boshq. (2026), Yumshoq bug'doy ko'rgazmali nav sinash ko'chatzori, 1-jadval, 29-bet; SA23 Sanayev, Usmonov (2023), makkajo'xori nav va duragaylari, 10-11-betlar; AL23 Aleksandrov (1923), Regulirovaniye stoka reki Syr-Daryi, 89-bet; OX26 Oxunov (2026), Takroriy makkajo'xori va kungaboqarning fenologik rivojlanishi, 1-jadval; TU21 Tursunov va boshq. (2021), rice sowing by the seedling method, 3-jadval, 5523-bet; AB23 Abduraximov, Maxmudova (2023), Kartoshka o'sishi, rivojlanishi va hosildorligiga haroratning ta'siri, 138-139-betlar; YU22 Yusupova va boshq. (2022), Oziq-ovqat uchun sifatli kartoshka yetishtirish texnologiyasi, 1-jadval, 16-bet.
-
-## 2. Omillar
-| Omil | Manba | Funksiya | Veto |
+## 3. Omillar
+| Omil | Kirish | μ manbasi | Veto |
 |---|---|---|---|
-| pH | SoilGrids, 0–30 sm | trapetsiya | ha |
-| gumus | SoilGrids SOC, 0–30 sm → gumus % = SOC·1.724/10 | Talipov (1994) koeffitsiyent jadvali, 0.4–1.0 | yo'q |
-| tekstura | SoilGrids → USDA sinf → milliy sinf | Talipov (1994) bonitet bali/100 (qum, qumloq: manba yo'q → chiqariladi) | yo'q |
-| EC | HWSD v2.0 | Duxovniy (2004) jadvali, bo'lakli chiziqli (v1.3; v1.2 gacha Maas–Hoffman) | ha (amalda yo'q, μ_EC ≥ 0.34) |
-| mavsum harorati | ERA5-Land, ekin oylari (`oylar`; takroriy ekinda `oylar_takroriy`) | trapetsiya (EcoCrop) | ha |
-| issiqlik stressi | ERA5-Land kunlik Tmax (oylik `h29/h36/h37/h40`), ekinning muhim oylari | 1 − f (quyida) | yo'q |
-| sovuqsiz davr | ERA5-Land | o'suvchi (faqat sovuqqa sezgir ekinlarda) | yo'q |
-| suv | ERA5-Land yog'in | trapetsiya, faqat lalmi yerda | yo'q |
+| pH | SoilGrids 0–30 sm | Sys (1993) sinf chegaralari, ekinga xos | yo'q |
+| OC, % | SoilGrids SOC g/kg / 10 | Sys (1993), ekinga xos | yo'q |
+| ECe, dS/m | HWSD v2.0 | Maas–Hoffman, FAO | ha |
+| ESP, % | HWSD v2.0 | Sys (1993), ekinga xos | yo'q |
+| mavsum harorati, °C | ERA5-Land | EcoCrop trapetsiyasi | ha |
+| sovuqsiz davr, kun | ERA5-Land | v1 dagidek, `gmin` bor ekinlarda | yo'q |
 
-GDD va eng issiq oy Tmax v1 ga kirmaydi: ularga manba yo'q va harorat omilini takrorlaydi.
+Balldan chiqarilganlar:
+- **Tekstura:** ekinga xos sinf faqat bug'doy va makkajo'xorida bor. Talipov (1994) shkalasi ekinga xos emas. Tekstura ma'lumot sifatida ko'rsatiladi.
+- **Talipov gumus koeffitsiyenti:** o'rniga ekinga xos OC.
+- **Issiqlik stressi (v1.4):** v1.3.1 da ham o'chirilgan edi.
+- **Lalmi suv omili:** v2 faqat sug'oriladigan yer uchun.
 
-## 3. Agregatsiya
-```
-K   = 0, agar veto omillaridan birida μ = 0;  aks holda K = 1
-μ'ᵢ = max(μᵢ, ε)  veto bo'lmagan omillar uchun  (ε = 0.05, kalibrlashda tekshiriladi)
-WGM = Π μ'ᵢ^wᵢ      (Σwᵢ = 1, faqat mavjud omillar bo'yicha qayta normallanadi)
-S   = 100 · K · min(μ')^γ · WGM^(1−γ)
-```
-- γ ∈ [0, 1]: γ = 1 bo'lsa sof Libix, γ = 0 bo'lsa sof WGM.
-- Minimal omilning samarali vazni γ + (1−γ)·w ga teng. Bu xato emas, γ shu orqali vaznni cheklovchi omil tomonga suradi.
+## 4. A'zolik funksiyalari
+Sys chegaralari GAEZ v4 ballariga o'tkaziladi, nuqtalar orasi chiziqli (μ = ball/100):
 
-**Teng ballar.** S farqi 0.5 dan kichik bo'lsa, ikkinchi bosqich ishlaydi. Unda D = o'rtacha |x − m| / (c − b) hisoblanadi, bu yerda m = (b + c)/2 va faqat trapetsiya omillari olinadi. D kichik bo'lsa ekin yuqori turadi.
+| Omil | 100 | 90 | 70 | 50 | 10 |
+|---|---|---|---|---|---|
+| pH, yuqori tomon | 7.0 * | S1\|S2 | S2\|S3 | S3\|N | S3\|N + 0.1 |
+| pH, past tomon | (S2\|S1 + S1\|S2)/2, ko'pi bilan yuqori 100 nuqtasi | S2\|S1 | S3\|S2 | N\|S3 | N\|S3 − 0.1 |
+| OC | 1.5 · S2\|S1 | S2\|S1 | S3\|S2 | 0 % | — |
+| ESP | 0.5 · S1\|S2 | S1\|S2 | S2\|S3 | S3\|N | 100 % |
 
-**Ma'lumot yo'q bo'lsa.** Omil chiqariladi va natijada "omil yo'q: EC" kabi belgi beriladi.
+\* S1|S2 ≤ 7.0 bo'lsa (kartoshka, sabzi) 100 nuqtasi (S2|S1 + S1|S2)/2.
 
-## 4. Parametrlar
-`data/ekin_parametrlari.json` (v1.3.1, 2026-12-02), har bir qiymatda manba bor.
-- **Ekinlar (faqat dala ekinlari):** g'o'za, kuzgi bug'doy, makkajo'xori (+ takroriy makkajo'xori), sholi, kartoshka, beda. Olma modeldan chiqarildi (v1.1): u ko'p yillik daraxt, EC parametri yo'q, bir yillik o'rinbosar uchun validatsiya ma'lumoti yetarli emas.
-- **pH qoidasi:** c = max(c_EcoCrop, c_FAO33, yaxshi hosil olingan mahalliy pH), d = max(d_EcoCrop, c + 0.5). a va b EcoCrop'dan olinadi.
-- **Sholi:** pH faqat veto (a, d), suv bostirilgan tuproq pH i neytral tomonga siljiydi (Ponnamperuma 1972); mahalliy dalil K22, ST.
-- **Gumus va tekstura:** Talipov va boshq. (1994). Shkala ekinga xos emas.
-- **Kuzgi bug'doy:** harorat oktabr–noyabr va mart–iyun oylari bo'yicha olinadi (GAEZ, tinimdan oldin va keyin). Qishlash (kunlik Tmin < −18 °C) faqat ogohlantirish beradi.
+**Bu o'tkazish qayerdan.** GAEZ v4 da (6-6, 6-7-jadvallar) faqat makkajo'xori va sholi bor. 90/70/50 nuqtalari shu ikki ekinda OC, ESP va pH yuqori tomonida Sys chegaralariga mos (istisno: sholi S3|N Sys da 8.8, GAEZ da 9.0). Boshqa 12 ekinga ko'chirish **farazdir**. Yana faraz: 100 va 10 nuqtalari (sholida OC uchun 1.33, makkajo'xorida ESP uchun 0.53) va pH past tomoni (makkajo'xorida GAEZ yumshoqroq). Farazlar sezgirlik tahlilida tekshiriladi.
 
-## 5. Kalibrlash va validatsiya
-- **Ma'lumot:** Remelgado va boshq. (2020), Farg'ona vodiysi, taxminan 310 nuqta. Ekinlar bo'yicha stratifikatsiya qilinadi.
-- **Ajratish:** fazoviy bloklar (10 km), 50% kalibrlash va 50% test.
-- **Kalibrlanadigan parametr:** γ (vaznlar teng, w_i = 1/|A|). Maqsad: kalibrlash qismida `nuqta_ichi` maksimumi; teng bo'lsa (farq < 0.005) `yaroqli_ulush` kattasi, u ham teng bo'lsa kichik γ.
-- **Validatsiya natijasi uch qatlamdan iborat:**
-  1. **yaroqlilik:** `yaroqli_ulush`, ya'ni kuzatilgan ekin uchun S ≥ 50 bo'lgan nuqtalar ulushi;
-  2. **farqlash (asosiy):** `nuqta_ichi`, ya'ni nuqta ichidagi solishtirish (pastda);
-  3. **qo'shimcha:** nuqtalar aro `auc_makro`, Top-1, Top-3.
-  Nuqtalar aro AUC yer sifatiga bog'liq bo'lib chalg'itadi: gumus va tekstura ekinga xos emas, paxta va bug'doy esa ko'pincha sifati pastroq yerlarga ekiladi. Nuqta ichida bu ta'sir yo'qoladi.
-- **Nuqta ichidagi metrika.** Har bir nuqta i uchun (faqat `takroriy = 0` qatorlari):
-  ```
-  o  = kuzatilgan ekin, S_o = uning balli (None bo'lsa nuqta chiqariladi)
-  J  = shu nuqtadagi boshqa ekinlar, S_j ≠ None
-  c_i = ( #{j: S_o − S_j ≥ 0.5} + 0.5 · #{j: |S_o − S_j| < 0.5} ) / |J|     (|J| = 0 bo'lsa nuqta chiqariladi)
-  nuqta_ichi = c_i larning o'rtachasi
-  ```
-  Teng ball chegarasi 0.5 `tartiblash` dagi bilan bir xil (kodda `TENG_FARQ`). Qiymatlar: 0.5 = tasodif, 1.0 = kuzatilgan ekin har doim eng yuqori, 0.0 = har doim eng past. `nuqta_ichi_gozasiz` kuzatilgan ekini g'o'za bo'lgan nuqtalarsiz hisoblanadi. Kosinus bilan solishtirishda (umumiy to'plam) J faqat 4 ta umumiy ekindan olinadi.
-- **Boshqa metrikalar:** Top-1, Top-3, har bir ekin uchun AUC.
-- Bazaviy model `chastota`: ekinlar kalibrlash qismidagi uchrash ulushi bo'yicha tartiblanadi (S = 100·p(ekin), tuproq va iqlim ishlatilmaydi).
-- **Solishtiriladigan modellar:** kosinus (portal), sof Libix, WGM, SAW, Storie, gibrid.
-- **Sezgirlik tahlili:** vaznlar ±20%, γ, trapetsiya chekkalari ±10%.
-- **Cheklovlar:** g'o'za davlat buyurtmasi bilan ekiladi; hosildorlik ma'lumoti yo'q, o'rniga tuman statistikasi ishlatiladi; kartoshka Nanay va G'ova misolida alohida tekshiriladi.
+**ECe (Maas–Hoffman):** `μ = 1 (ECe ≤ t)`; `μ = max(0, 1 − b·(ECe − t)/100)`. μ = 0 bo'lsa veto. Duxovniy (2004) jadvali faqat taqqoslash uchun qoladi. Kitoblardagi tuz foizi ECe ga o'girilmaydi.
+
+**Harorat:** EcoCrop trapetsiyasi (a, b, c, d); a dan past yoki d dan yuqorida μ = 0, veto.
+
+**Soya va mosh pH si:** Sys da qator yo'q. v1 qoidasi qo'llanadi: trapetsiya, a va b EcoCrop dan, c = mahalliy maqbul pH yuqorisi 7.5 (AX18: 24; mosh uchun loviya turkumi qiymati), d = max(d_EcoCrop, c + 0.5). Veto emas.
+
+## 5. Ekin parametrlari (14 ekin)
+"—" = manba yo'q, omil chiqariladi. pH ustuni: past 50/70/90 · yuqori 90/70/50. OC: 90/70. ESP: 90/70/50.
+
+| Ekin | pH | OC, % | ECe t; b | ESP, % | Harorat a/b/c/d | Oylar |
+|---|---|---|---|---|---|---|
+| g'o'za | 5.2/5.6/6.0 · 7.6/8.0/8.5 | 0.8/0.7 | 7.7; 5.2 | — | 15/22/36/42 | 4–9 |
+| kuzgi bug'doy | 5.2/5.6/6.0 · 8.2/8.3/8.5 | 1.0/0.5 | 6.0; 7.1 | 20/35/45 | 5/15/23/27 | 10, 11, 3–6 |
+| makkajo'xori | 5.2/5.5/5.8 · 7.8/8.2/8.5 | 0.8/0.5 | 1.7; 12 | 15/20/25 | 10/18/33/47 | 4–9; takroriy 7–10 |
+| sholi | 4.5/5.0/5.5 · 8.2/8.5/8.8 | 1.5/0.8 | 3.0; 12 | 20/30/40 | 10/20/30/36 | 5–9 |
+| kartoshka | 4.8/5.2/5.6 · 7.0/8.0/8.2 | 1.2/0.8 | 1.7; 12 | 25/35/45 | 7/15/25/30 | 3–6; takroriy 7–10 |
+| beda | 5.2/5.5/6.0 · 8.0/8.2/8.5 | 1.2/0.8 | 2.0; 7.3 | 20/35/50 | 5/21/27/45 | 3–10 |
+| kungaboqar | 5.0/5.5/6.0 · 7.5/8.0/8.5 | 1.2/0.8 | 4.8; 5 | 15/20/25 | 5/17/34/45 | — |
+| soya | EcoCrop + AX18: 4.5/5.5/7.5/8.4 | 1.2/0.8 | 5.0; 20 | 15/20/25 | 10/20/33/38 | 5–9 (hisoblangan) |
+| mosh | EcoCrop + AX18: 4.3/5.5/7.5/8.3 | — | 1.8; 20.7 | — | 8/21/36/40 | 5–8 (hisoblangan) |
+| sabzi | 5.2/5.7/6.0 · 7.0/7.6/8.2 | 1.2/0.8 | 1.0; 14 | 20/35/50 | 3/15/24/30 | bahorgi 3–6 |
+| piyoz | 5.5/5.8/6.0 · 7.8/8.0/8.2 | 1.2/0.8 | 1.2; 16 | 20/35/50 | 4/12/25/30 | bahorgi 3–10 |
+| pomidor | 5.0/5.5/6.0 · 7.5/8.0/8.2 | 1.2/0.8 | 2.5; 9.9 | 15/25/35 | 7/20/27/35 | bahorgi 4–10 |
+| arpa (kuzgi) | 5.5/5.8/6.2 · 8.0/8.2/8.5 | 0.8/0.4 | 8.0; 5 | 25/35/45 | 2/15/20/40 | — |
+| oq jo'xori | 5.2/5.3/5.5 · 8.2/8.3/8.5 | 0.4/0.3 | 6.8; 16 | 20/28/35 | 8/22/35/40 | — |
+
+**Manbalar.** pH, OC, ESP: Sys va boshq. (1993), ALUES raqamli nusxasi (asl kitob beti tekshirilmagan). ECe: mavjud 6 ekin FAO 56, yangi 8 ekin FAO 61. Harorat: EcoCrop. Oylar: `data/ekin_parametrlari.json`, `data/mahalliy_talablar.json`. Har qiymat manbasi: `validatsiya/t19_sinov/talablar.json`, `data/yangi_ekinlar_t24.json`.
+
+**OC qatori:** karbonatsiz tuproq qatori (OC7), chunki GAEZ makkajo'xori qiymatlari shunga mos; bo'lmasa umumiy OC. O'zbekiston tuproqlari ko'pincha karbonatli, shuning uchun karbonatli qator (g'o'za, bug'doy, makkajo'xori: 0.4/0.3) sezgirlikda albatta tekshiriladi.
+
+**Oylar qoidasi (yangi ekinlar).** Oxirgi ekish oyidan oxirgi yig'im oyigacha. Yig'im oyi manbada bo'lmasa: oxirgi ekish oyining 1-kuni + o'suv davri oralig'ining o'rtasi (soya 80–170, mosh 75–120 kun). Pomidorda ertagi ko'chat, sabzida markaziy mintaqa olingan. Arpaning 55–120 kunlik davri kuzgi ekishga (qishki tinim bilan) to'g'ri kelmaydi, oq jo'xorida davr yo'q, kungaboqarda ekish oyi yo'q: bu uch ekinda harorat omili hisoblanmaydi.
+
+## 6. Ma'lumot to'liq bo'lmaganda
+- Omil qiymati yoki parametri yo'q bo'lsa omil chiqariladi, natijada nomi yoziladi. Standart qiymat qo'yilmaydi.
+- Asosiy omillar: pH, OC, ECe, harorat. Bittasi yo'q bo'lsa ekin **"ma'lumot to'liq emas"** belgisini oladi. Minimum kam omildan olingani uchun bunday ball yuqori chiqishi mumkin.
+- Hozir belgi oladiganlar: kungaboqar, arpa, oq jo'xori (harorat), mosh (OC).
+- Sovuqsiz davr parametri 8 yangi ekinda hali yo'q.
+
+## 7. Validatsiya
+Kalibrlash yo'q. Parametrlar natijaga qarab o'zgartirilmaydi.
+1. **Dala (T27):** Remelgado va boshq. (2020) ning modelni tuzishda ko'rilmagan nuqtalari. Farg'ona 2015, 2016, Xorazm 2015, Samarqand 2016 T19 da ko'rilgan, ular mustaqil dalil emas. Ko'rsatkichlar: `yaroqli_ulush` (ekilgan ekinda S ≥ 50), `nuqta_ichi`, `chastota` bazasi, blok-bootstrap oraliqlari (ta'riflar: `docs/MODEL_v1.md`, 5-bo'lim). Ekilgan ekin eng mos ekin degani emas, shuning uchun `nuqta_ichi` yordamchi ko'rsatkich.
+2. **GAEZ v5 (T27):** ekinlar tartibi bo'yicha moslik (moshda GAEZ kodi yo'q).
+3. **Agronomlar (T28):** kamida 5 agronom, 30–40 nuqta, model natijasini ko'rmasdan baho beradi. Tavsiyaning asosiy tekshiruvi shu.
+4. **Kartoshka (T29):** Nanay va G'ova.
+
+Ko'rsatkichlar ikki marta beriladi: hamma ekin bilan va "to'liq emas" ekinlarsiz.
+
+**Sezgirlik:** γ = 0, 0.5, 1; 100 va 10 nuqtalari; chegaralar ±10%; karbonatli OC; ECe Sys va Duxovniy bilan; sabzi mintaqasi.
+
+## 8. Cheklovlar
+- pH, OC, ESP balli va ECe nisbiy hosili bir xil shkala emas, ular 0–1 ga keltirib solishtiriladi.
+- HWSD EC va ESP dala darajasida emas, joyidagi sho'rlanish farq qilishi mumkin.
+- Suv bilan ta'minlanganlik, bozor, almashlab ekish va davlat buyurtmasi hisobga olinmaydi.
+- Mahalliy kitobdagi pH maqbul oraliqni bildiradi, yaroqsizlik chegarasini emas: undan veto qilinmaydi.
+
+## 9. Ochiq joylar
+1. Kungaboqar ekish oyi; arpa va oq jo'xori yig'im oyi.
+2. Mosh uchun OC va ESP, g'o'za uchun ESP chegaralari.
+3. 8 yangi ekin uchun sovuqqa sezgirlik va `gmin`.
+4. Sys (1993) asl kitobi betlari.
