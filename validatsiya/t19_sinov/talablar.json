@@ -1,0 +1,414 @@
+{
+ "izoh": "Excel 'Jadval' varag'idan tanlangan qatorlar; MODEL.md ga kirmagan (T19 sinovi)",
+ "qiymatlar": {
+  "ph": {
+   "g'o'za": {
+    "excel_qator": 7,
+    "korsatkich": "pH",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES COTTONSoil (pHH2O); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 5.2,
+    "S3|S2 past": 5.6,
+    "S2|S1 past": 6.0,
+    "S1|S2 yuqori": 7.6,
+    "S2|S3 yuqori": 8.0,
+    "S3|N yuqori": 8.5
+   },
+   "kuzgi bug'doy": {
+    "excel_qator": 30,
+    "korsatkich": "pH",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES WHEATSoil (pHH2O); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 5.2,
+    "S3|S2 past": 5.6,
+    "S2|S1 past": 6.0,
+    "S1|S2 yuqori": 8.2,
+    "S2|S3 yuqori": 8.3,
+    "S3|N yuqori": 8.5
+   },
+   "makkajo'xori": {
+    "excel_qator": 64,
+    "korsatkich": "pH",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES MAIZESoil (pHH2O); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 5.2,
+    "S3|S2 past": 5.5,
+    "S2|S1 past": 5.8,
+    "S1|S2 yuqori": 7.8,
+    "S2|S3 yuqori": 8.2,
+    "S3|N yuqori": 8.5
+   },
+   "sholi": {
+    "excel_qator": 106,
+    "korsatkich": "pH",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES RICEIWSoil (pHH2O); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 4.5,
+    "S3|S2 past": 5.0,
+    "S2|S1 past": 5.5,
+    "S1|S2 yuqori": 8.2,
+    "S2|S3 yuqori": 8.5,
+    "S3|N yuqori": 8.8
+   },
+   "kartoshka": {
+    "excel_qator": 133,
+    "korsatkich": "pH",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES POTATOSoil (pHH2O); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 4.8,
+    "S3|S2 past": 5.2,
+    "S2|S1 past": 5.6,
+    "S1|S2 yuqori": 7.0,
+    "S2|S3 yuqori": 8.0,
+    "S3|N yuqori": 8.2
+   },
+   "beda": {
+    "excel_qator": 152,
+    "korsatkich": "pH",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES ALFALFASoil (pHH2O); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 5.2,
+    "S3|S2 past": 5.5,
+    "S2|S1 past": 6.0,
+    "S1|S2 yuqori": 8.0,
+    "S2|S3 yuqori": 8.2,
+    "S3|N yuqori": 8.5
+   }
+  },
+  "oc_karbonatli": {
+   "g'o'za": {
+    "excel_qator": 6,
+    "korsatkich": "Organik uglerod (OC), karbonatli tuproq",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES COTTONSoil (OC8); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.3,
+    "S3|S2 past": 0.3,
+    "S2|S1 past": 0.4
+   },
+   "kuzgi bug'doy": {
+    "excel_qator": 29,
+    "korsatkich": "Organik uglerod (OC), karbonatli tuproq",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES WHEATSoil (OC8); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.3,
+    "S3|S2 past": 0.3,
+    "S2|S1 past": 0.4
+   },
+   "makkajo'xori": {
+    "excel_qator": 59,
+    "korsatkich": "Organik uglerod (OC), karbonatli tuproq",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES MAIZESoil (OC8); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.3,
+    "S3|S2 past": 0.3,
+    "S2|S1 past": 0.4
+   },
+   "sholi": {
+    "excel_qator": 103,
+    "korsatkich": "Organik uglerod (OC)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES RICEIWSoil (OC); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.7,
+    "S3|S2 past": 0.8,
+    "S2|S1 past": 1.5
+   },
+   "kartoshka": {
+    "excel_qator": 132,
+    "korsatkich": "Organik uglerod (OC)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES POTATOSoil (OC); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.7,
+    "S3|S2 past": 0.8,
+    "S2|S1 past": 1.2
+   },
+   "beda": {
+    "excel_qator": 151,
+    "korsatkich": "Organik uglerod (OC)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES ALFALFASoil (OC); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.7,
+    "S3|S2 past": 0.8,
+    "S2|S1 past": 1.2
+   }
+  },
+  "oc_karbonatsiz": {
+   "g'o'za": {
+    "excel_qator": 5,
+    "korsatkich": "Organik uglerod (OC), kaolinitsiz, karbonatsiz tuproq",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES COTTONSoil (OC7); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.7,
+    "S3|S2 past": 0.7,
+    "S2|S1 past": 0.8
+   },
+   "kuzgi bug'doy": {
+    "excel_qator": 28,
+    "korsatkich": "Organik uglerod (OC), kaolinitsiz, karbonatsiz tuproq",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES WHEATSoil (OC7); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.4,
+    "S3|S2 past": 0.5,
+    "S2|S1 past": 1.0
+   },
+   "makkajo'xori": {
+    "excel_qator": 58,
+    "korsatkich": "Organik uglerod (OC), kaolinitsiz, karbonatsiz tuproq",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES MAIZESoil (OC7); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.4,
+    "S3|S2 past": 0.5,
+    "S2|S1 past": 0.8
+   },
+   "sholi": {
+    "excel_qator": 103,
+    "korsatkich": "Organik uglerod (OC)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES RICEIWSoil (OC); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.7,
+    "S3|S2 past": 0.8,
+    "S2|S1 past": 1.5
+   },
+   "kartoshka": {
+    "excel_qator": 132,
+    "korsatkich": "Organik uglerod (OC)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES POTATOSoil (OC); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.7,
+    "S3|S2 past": 0.8,
+    "S2|S1 past": 1.2
+   },
+   "beda": {
+    "excel_qator": 151,
+    "korsatkich": "Organik uglerod (OC)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES ALFALFASoil (OC); Sys 1993 asl beti tekshirilmagan",
+    "N|S3 past": 0.7,
+    "S3|S2 past": 0.8,
+    "S2|S1 past": 1.2
+   }
+  },
+  "ece_sys": {
+   "g'o'za": {
+    "excel_qator": 9,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES COTTONSoil (ECemh); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 10.0,
+    "S2|S3 yuqori": 12.0,
+    "S3|N yuqori": 16.0
+   },
+   "kuzgi bug'doy": {
+    "excel_qator": 33,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES WHEATSoil (ECedS); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 3.0,
+    "S2|S3 yuqori": 5.0,
+    "S3|N yuqori": 6.0
+   },
+   "makkajo'xori": {
+    "excel_qator": 71,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES MAIZESoil (ECedS); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 4.0,
+    "S2|S3 yuqori": 6.0,
+    "S3|N yuqori": 8.0
+   },
+   "sholi": {
+    "excel_qator": 110,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES RICEIWSoil (ECedS); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 2.0,
+    "S2|S3 yuqori": 4.0,
+    "S3|N yuqori": 6.0
+   },
+   "kartoshka": {
+    "excel_qator": 135,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES POTATOSoil (ECedS); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 3.0,
+    "S2|S3 yuqori": 5.0,
+    "S3|N yuqori": 6.0
+   },
+   "beda": {
+    "excel_qator": 154,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES ALFALFASoil (ECedS); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 5.0,
+    "S2|S3 yuqori": 9.0,
+    "S3|N yuqori": 12.0
+   }
+  },
+  "ece_fao": {
+   "g'o'za": {
+    "excel_qator": 10,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Ayers R.S., Westcot D.W. (1985) Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev.1. Rome: FAO",
+    "bet": "Table 4, 2.4.3-bo'lim; qator: Cotton (Gossypium hirsutum)",
+    "h100": 7.7,
+    "h0": 27.0
+   },
+   "kuzgi bug'doy": {
+    "excel_qator": 34,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Ayers R.S., Westcot D.W. (1985) Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev.1. Rome: FAO",
+    "bet": "Table 4, 2.4.3-bo'lim; qator: Wheat (Triticum aestivum), 4,6-izohlar",
+    "h100": 6.0,
+    "h0": 20.0
+   },
+   "makkajo'xori": {
+    "excel_qator": 72,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Ayers R.S., Westcot D.W. (1985) Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev.1. Rome: FAO",
+    "bet": "Table 4, 2.4.3-bo'lim; qator: Corn (maize) (Zea mays)",
+    "h100": 1.7,
+    "h0": 10.0
+   },
+   "sholi": {
+    "excel_qator": 111,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Ayers R.S., Westcot D.W. (1985) Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev.1. Rome: FAO",
+    "bet": "Table 4, 2.4.3-bo'lim; qator: Rice (paddy) (Oriza sativa)",
+    "h100": 3.0,
+    "h0": 11.0
+   },
+   "kartoshka": {
+    "excel_qator": 136,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Ayers R.S., Westcot D.W. (1985) Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev.1. Rome: FAO",
+    "bet": "Table 4, 2.4.3-bo'lim; qator: Potato (Solanum tuberosum)",
+    "h100": 1.7,
+    "h0": 10.0
+   },
+   "beda": {
+    "excel_qator": 155,
+    "korsatkich": "Sho'rlanish ECe",
+    "manba": "Ayers R.S., Westcot D.W. (1985) Water quality for agriculture. FAO Irrigation and Drainage Paper 29 Rev.1. Rome: FAO",
+    "bet": "Table 4, 2.4.3-bo'lim; qator: Alfalfa (Medicago sativa)",
+    "h100": 2.0,
+    "h0": 16.0
+   }
+  },
+  "esp": {
+   "kuzgi bug'doy": {
+    "excel_qator": 38,
+    "korsatkich": "Almashinuvchi natriy (ESP)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES WHEATSoil (ESP); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 20.0,
+    "S2|S3 yuqori": 35.0,
+    "S3|N yuqori": 45.0
+   },
+   "makkajo'xori": {
+    "excel_qator": 80,
+    "korsatkich": "Almashinuvchi natriy (ESP)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES MAIZESoil (ESP); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 15.0,
+    "S2|S3 yuqori": 20.0,
+    "S3|N yuqori": 25.0
+   },
+   "sholi": {
+    "excel_qator": 115,
+    "korsatkich": "Almashinuvchi natriy (ESP)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES RICEIWSoil (ESP); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 20.0,
+    "S2|S3 yuqori": 30.0,
+    "S3|N yuqori": 40.0
+   },
+   "kartoshka": {
+    "excel_qator": 139,
+    "korsatkich": "Almashinuvchi natriy (ESP)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES POTATOSoil (ESP); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 25.0,
+    "S2|S3 yuqori": 35.0,
+    "S3|N yuqori": 45.0
+   },
+   "beda": {
+    "excel_qator": 159,
+    "korsatkich": "Almashinuvchi natriy (ESP)",
+    "manba": "Sys C., Van Ranst E., Debaveye J., Beernaert F. (1993) Land Evaluation Part III: Crop Requirements. Agricultural Publications No. 7, GADC, Brussels — raqamli nusxa: ALUES R paketi v0.2.1 (Asaad A.B., Salvacion A.R., Yen B.T., 2022, MIT litsenziya; LUSET, Yen va boshq. 2006, IRRI asosida)",
+    "bet": "ALUES ALFALFASoil (ESP); Sys 1993 asl beti tekshirilmagan",
+    "S1|S2 yuqori": 20.0,
+    "S2|S3 yuqori": 35.0,
+    "S3|N yuqori": 50.0
+   }
+  },
+  "tekstura": {
+   "kuzgi bug'doy": {
+    "excel_qator": 25,
+    "korsatkich": "Tekstura (sinflar)",
+    "manba": "AbdelRahman M.A.E., Yossif T.M.H., Metwaly M.M. (2025) Scientific Reports 15:31370, CC BY 4.0. Table 2: Sys va boshq. 1993 hamda FAO 48 asosida moslashtirilgan talablar",
+    "bet": "Table 2, Texture qatori",
+    "sinflar": {
+     "S1": [
+      "C<60s",
+      "SiC",
+      "Co",
+      "Si",
+      "SiL",
+      "CL",
+      "C<60v",
+      "SC",
+      "C>60s",
+      "L"
+     ],
+     "S2": [
+      "C>60v",
+      "SCL"
+     ],
+     "S3": [
+      "SL",
+      "LfS",
+      "LcS",
+      "fS",
+      "cS"
+     ],
+     "N": [
+      "Cm",
+      "SiCm"
+     ]
+    }
+   },
+   "makkajo'xori": {
+    "excel_qator": 55,
+    "korsatkich": "Tekstura (sinflar)",
+    "manba": "AbdelRahman M.A.E., Yossif T.M.H., Metwaly M.M. (2025) Scientific Reports 15:31370, CC BY 4.0. Table 2: Sys va boshq. 1993 hamda FAO 48 asosida moslashtirilgan talablar",
+    "bet": "Table 2, Texture qatori",
+    "sinflar": {
+     "S1": [
+      "C",
+      "SiC",
+      "SiCL",
+      "Si",
+      "SiL",
+      "CL",
+      "SC",
+      "L",
+      "SCL"
+     ],
+     "S2": [
+      "SL",
+      "LS",
+      "LfS"
+     ],
+     "S3": [
+      "fS",
+      "LcS",
+      "cS"
+     ],
+     "N": [
+      "Cm",
+      "SiCm"
+     ]
+    }
+   }
+  }
+ }
+}
