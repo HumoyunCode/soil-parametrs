@@ -24,7 +24,7 @@ def test_har_qiymatda_manba():
             if isinstance(v, dict) and k != "oylar":
                 assert v["manba"].split(":")[0] in D["manbalar"], (ekin, k)
         assert (r["oylar"]["qiymat"] is None) == (r["oylar"]["manba"] is None), ekin
-        assert (r["oylar"]["qiymat"] is not None) == (ekin in ("sabzi", "piyoz", "pomidor")), ekin   # qolganiga manba yo'q
+        assert (r["oylar"]["qiymat"] is not None) == (ekin != "kungaboqar"), ekin   # kungaboqar ekish muddati kitobda yo'q
 
 
 @pytest.mark.parametrize("ekin", sorted(F29_NOL))
@@ -56,7 +56,7 @@ def test_manbada_yoq_qiymat_none():
 
 with open(t24.MAHALLIY, encoding="utf-8") as f:
     M = json.load(f)
-BET = {"OS10": 444, "OS16": 220}
+BET = {"OS10": 444, "OS16": 220, "AX18": 408}
 
 
 def _manba_tekshir(m):
@@ -74,10 +74,17 @@ def test_mahalliy_manba_va_oylar():
         for d in r["muddatlar"]:
             _manba_tekshir(d["manba"])
             assert d["ekish"] and all(1 <= o <= 12 for o in d["ekish"] + (d["yigim"] or [])), (ekin, d)
-        for k in ("harorat_qulay", "ph"):
-            if r[k]:
+        for k in ("harorat_qulay", "ph", "osuv_davri_kun"):
+            if r.get(k):
                 _manba_tekshir(r[k]["manba"])
                 assert r[k]["dan"] <= r[k]["gacha"], (ekin, k)
+
+
+def test_ph_jadvali_ekinlar_bilan_mos():
+    j = M["ph_jadvali"]
+    _manba_tekshir(j["manba"])
+    for ekin in ("arpa", "kungaboqar", "soya", "kartoshka"):
+        assert [M["ekinlar"][ekin]["ph"]["dan"], M["ekinlar"][ekin]["ph"]["gacha"]] == j[ekin], ekin
 
 
 def test_t24_oylar_mahalliy_fayl_bilan_bir_xil():

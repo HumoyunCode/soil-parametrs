@@ -4,7 +4,8 @@
  "izoh": "Oylar 1-12. Kitobda yo'q qiymat null. Tuz foizi (tuproq massasiga nisbatan) ECe ga o'girilmagan. 'sana' maydonlari kitobdagi yozuv.",
  "manbalar": {
   "OS10": "Ostonaqulov T.E., Zuyev V.I., Qodirxo'jayev O.Q. (2010), Sabzavotchilik, Toshkent, 444 bet (bosma bet raqami)",
-  "OS16": "Ostonaqulov T.E., Qodirxo'jayev O., Xamdamova E.I., Sanayev S.T., Xonqulov X.X. (2016), Sabzavotchilikdan amaliy mashg'ulotlar, Samarqand, 220 bet"
+  "OS16": "Ostonaqulov T.E., Qodirxo'jayev O., Xamdamova E.I., Sanayev S.T., Xonqulov X.X. (2016), Sabzavotchilikdan amaliy mashg'ulotlar, Samarqand, 220 bet",
+  "AX18": "Atabayeva X.N., Xudayqulov J.B. (2018), O'simlikshunoslik, Toshkent, Fan va texnologiya, 408 bet, ISBN 978-9943-11-859-1"
  },
  "sho'r_guruhlari": {
   "manba": "OS10: 44",
@@ -12,7 +13,61 @@
   "o'rtacha": {"tuz_foiz": [0.4, 0.6], "ma'no": "chidaydi", "ekinlar": ["piyoz", "pomidor", "turp"]},
   "chidamli": {"tuz_foiz": [0.6, 1.0], "ma'no": "chidaydi va hosil beradi", "ekinlar": ["lavlagi", "boyimjon", "karam", "qovun", "tarvuz", "qovoq"]}
  },
+ "ph_jadvali": {
+  "manba": "AX18: 24",
+  "izoh": "4-jadval, 'Ekinlarning tuproq muhitiga talabi'. G'o'za jadvalda yo'q.",
+  "bug'doy": [6.0, 7.5], "arpa": [6.0, 7.5], "makkajo'xori": [6.0, 7.5], "sholi": [5.5, 6.5], "kartoshka": [5.0, 6.0],
+  "beda": [6.5, 7.8], "qand lavlagi": [6.0, 7.5], "kungaboqar": [6.0, 7.5], "soya": [6.3, 7.5], "loviya": [6.3, 7.5]
+ },
  "ekinlar": {
+  "arpa": {
+   "muddatlar": [
+    {"nom": "kuzgi", "mintaqa": "sug'oriladigan", "ekish": [9, 10], "sana": "sentyabr oxiri - oktyabr boshi", "yigim": null, "manba": "AX18: 111"},
+    {"nom": "yarim kuzgi", "mintaqa": "sug'oriladigan", "ekish": [10], "sana": "oktyabr 2-3-dekadasi", "yigim": null, "manba": "AX18: 111"},
+    {"nom": "bahorgi", "mintaqa": null, "ekish": [3], "sana": "mart oyidan kechikmay", "yigim": null, "manba": "AX18: 111"}
+   ],
+   "harorat_qulay": {"dan": 15, "gacha": 20, "nima": "unib chiqish (o'sish uchun qiymat yo'q)", "manba": "AX18: 109"},
+   "ph": {"dan": 6.0, "gacha": 7.5, "izoh": "109-betda 6-7", "manba": "AX18: 24, 109"},
+   "osuv_davri_kun": {"dan": 55, "gacha": 120, "izoh": null, "manba": "AX18: 108"},
+   "sho'r": null
+  },
+  "oq jo'xori": {
+   "muddatlar": [
+    {"nom": "asosiy", "mintaqa": "janubiy", "ekish": [3, 4], "sana": "mart oxiri - aprel boshi", "yigim": null, "manba": "AX18: 145"},
+    {"nom": "asosiy", "mintaqa": "markaziy", "ekish": [4], "sana": "aprel ikkinchi yarmi", "yigim": null, "manba": "AX18: 145"},
+    {"nom": "asosiy", "mintaqa": "Qoraqalpog'iston", "ekish": [5], "sana": "may boshi", "yigim": null, "manba": "AX18: 145"}
+   ],
+   "harorat_qulay": {"dan": 27, "gacha": 30, "nima": "o'sish va rivojlanish", "manba": "AX18: 142"},
+   "ph": null,
+   "osuv_davri_kun": null,
+   "sho'r": {"tuz_foiz": [0.6, 0.8], "izoh": "don uchun 0.6 %, ko'kat uchun 0.6-0.8 %; O'zbekistonning hamma tuproq tiplarida o'sadi", "manba": "AX18: 143"}
+  },
+  "kungaboqar": {
+   "muddatlar": [],
+   "harorat_qulay": {"dan": 18, "gacha": 18, "nima": "unib chiqish (o'sish uchun qiymat yo'q)", "manba": "AX18: 322"},
+   "ph": {"dan": 6.0, "gacha": 7.5, "izoh": "323-betda 6.0-6.8", "manba": "AX18: 24, 323"},
+   "osuv_davri_kun": {"dan": 100, "gacha": 125, "izoh": "323-betdagi to'rt bosqich yig'indisi", "manba": "AX18: 323"},
+   "sho'r": {"tuz_foiz": null, "izoh": "boshqa dala ekinlari orasida afzalligi sho'rga chidamliligi", "manba": "AX18: 323"}
+  },
+  "soya": {
+   "muddatlar": [
+    {"nom": "asosiy", "mintaqa": null, "ekish": [4, 5], "sana": "aprel oxiri - may 1-dekadasi", "yigim": null, "manba": "AX18: 204"}
+   ],
+   "harorat_qulay": {"dan": 21, "gacha": 23, "nima": "gullash va meva shakllanishi", "manba": "AX18: 202"},
+   "ph": {"dan": 6.3, "gacha": 7.5, "izoh": "202-betda 6.5-7.0", "manba": "AX18: 24, 202"},
+   "osuv_davri_kun": {"dan": 80, "gacha": 170, "izoh": "navga bog'liq: ultra tezpishar 80 dan kam, juda kechpishar 170 dan ortiq", "manba": "AX18: 203"},
+   "sho'r": null
+  },
+  "mosh": {
+   "muddatlar": [
+    {"nom": "asosiy", "mintaqa": null, "ekish": [4, 5], "sana": "aprel oxiri yoki may", "yigim": null, "manba": "AX18: 198"},
+    {"nom": "takroriy", "mintaqa": null, "ekish": [6], "sana": "iyun oxiri", "yigim": null, "manba": "AX18: 198"}
+   ],
+   "harorat_qulay": {"dan": 18, "gacha": 25, "nima": "gullash (loviya turkumi uchun umumiy)", "manba": "AX18: 197"},
+   "ph": {"dan": 6.3, "gacha": 7.5, "izoh": "loviya turkumi uchun umumiy; 197-betda 6.5-7.0", "manba": "AX18: 24, 197"},
+   "osuv_davri_kun": {"dan": 75, "gacha": 120, "izoh": "loviya turkumi uchun umumiy", "manba": "AX18: 197"},
+   "sho'r": {"tuz_foiz": null, "izoh": "kam sho'rlangan tuproqlarda ekiladi", "manba": "AX18: 197"}
+  },
   "sabzi": {
    "muddatlar": [
     {"nom": "bahorgi", "mintaqa": "janubiy", "ekish": [2], "sana": "15-30.02", "yigim": [6], "manba": "OS10: 382, 429; OS16: 153"},
@@ -52,7 +107,7 @@
     {"nom": "ertagi", "mintaqa": "tog'oldi", "ekish": [3], "sana": "10-25 mart", "yigim": [6, 7], "manba": "OS16: 97; OS10: 209"}
    ],
    "harorat_qulay": {"dan": 15, "gacha": 17, "nima": "tuganak tugish", "manba": "OS10: 32"},
-   "ph": {"dan": 5.0, "gacha": 6.0, "izoh": "neytral va kuchsiz ishqoriy tuproqda ham yaxshi o'sib, yuqori hosil beradi", "manba": "OS10: 185"}
+   "ph": {"dan": 5.0, "gacha": 6.0, "izoh": "neytral va kuchsiz ishqoriy tuproqda ham yaxshi o'sib, yuqori hosil beradi (OS10)", "manba": "OS10: 185; AX18: 24"}
   },
   "karam": {
    "muddatlar": [

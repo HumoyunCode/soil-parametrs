@@ -18,14 +18,15 @@ import tarfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 CHIQISH = os.path.join(ROOT, "data", "yangi_ekinlar_t24.json")
-MAHALLIY = os.path.join(ROOT, "data", "sabzavotlar_mahalliy.json")
+MAHALLIY = os.path.join(ROOT, "data", "mahalliy_talablar.json")
 MANBALAR = {
     "SYS": "Sys va boshq. (1993), Land Evaluation Part III; raqamli nusxa: ALUES R paketi v0.2.1 (CRAN), asl bet tekshirilmagan",
     "F61": "Tanji & Kielen (2002), FAO 61, A1.1-jadval, https://www.fao.org/4/y4263e/y4263e0e.htm",
     "F29": "Ayers & Westcot (1985), FAO 29, 15-jadval (ESP), https://www.fao.org/4/t0234e/T0234E05.htm",
     "E": "FAO EcoCrop, https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=<ecocrop_id>",
-    "OS10": "Ostonaqulov, Zuyev, Qodirxo'jayev (2010), Sabzavotchilik; data/sabzavotlar_mahalliy.json",
-    "OS16": "Ostonaqulov va boshq. (2016), Sabzavotchilikdan amaliy mashg'ulotlar; data/sabzavotlar_mahalliy.json",
+    "OS10": "Ostonaqulov, Zuyev, Qodirxo'jayev (2010), Sabzavotchilik; data/mahalliy_talablar.json",
+    "AX18": "Atabayeva, Xudayqulov (2018), O'simlikshunoslik; data/mahalliy_talablar.json",
+    "OS16": "Ostonaqulov va boshq. (2016), Sabzavotchilikdan amaliy mashg'ulotlar; data/mahalliy_talablar.json",
 }
 # ekin: (ALUES nomi, GAEZ v5 kodi, EcoCrop id, EcoCrop pH, EcoCrop harorat [a, b, c, d], FAO 61 (t, b), FAO 29 ESP sinfi)
 EKINLAR = {
@@ -107,7 +108,8 @@ def oylar(ekin):
         r = json.load(f)["ekinlar"].get(ekin)
     if not r or not r["muddatlar"]:
         return {"qiymat": None, "manba": None}
-    return {"qiymat": r["muddatlar"], "manba": "OS10; OS16 (betlar har muddatda)"}
+    kodlar = sorted({q.split(":")[0] for d in r["muddatlar"] for q in d["manba"].split("; ")})
+    return {"qiymat": r["muddatlar"], "manba": "; ".join(kodlar) + " (betlar har muddatda)"}
 
 
 def yozuv(tar, ekin):
