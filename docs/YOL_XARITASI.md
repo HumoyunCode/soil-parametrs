@@ -8,7 +8,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T01 | `gibrid_model.py`: a'zolik, veto, agregatsiya, teng ballar (sof funksiyalar, testlar bilan) | dasturchi | T00 | bajarildi (tuzatildi: tartiblash guruh boshiga nisbatan, yo'q omil): yangi 31 test, jami 453 passed | 2026-11-25 |
 | T02 | `data/ekin_parametrlari.json` (Claude, tayyor) + `ekin_parametrlari.py` yuklovchi va a'zolik funksiyalari | dasturchi | T01 | bajarildi: yangi 25 test, jami 478 passed | 2026-11-25 |
 | T03 | Validatsiya nuqtalari: Farg'ona, 285 nuqta (g'o'za 80, bug'doy 70, makkajo'xori 40, sholi 40, bog' 40, beda 15), 64 ta 10 km blok, `validatsiya/nuqtalar_fargona.csv`, skript `validatsiya/tanlash.py` (seed 42) | Claude | — | bajarildi. Bog' turi aniq emas (olma proksi sifatida); sabzavot (25) olinmadi, chunki modelda ekin turi yo'q | 2026-11-25 |
-| T04 | ERA5-Land fayllari: 2010, 2011, 2014–2018 yillar (mavsum yili oktyabr–sentyabr) | Humoyun (CDS da ishga tushiradi) | — | kutilmoqda | |
+| T04 | ERA5-Land fayllari: 2010, 2011, 2014–2018 yillar (mavsum yili oktyabr–sentyabr) | Humoyun (CDS da ishga tushiradi) | — | qisman bajarildi: recent_2011, 2015, 2016, 2017, 2018 bor; 2010 (10–12) va 2014 (10–12) 2026-12-21 da yuklanmoqda | 2026-12-21 |
 | T05 | Ommaviy rejim `scripts/ommaviy_hisob.py`: CSV → tuproq + EC + iqlim (kuzatilgan yil) → `kirish.csv`, `mu.csv`, `portal.csv` | dasturchi | T01, T02 (T04 bo'lmasa iqlimsiz ishlaydi) | bajarildi: yangi 12 test, jami 490 passed; `--limit 5` haqiqiy ishga tushirildi (5/5 ok, iqlim fayllari yo'q, T04 kutilmoqda) | 2026-11-25 |
 | T06 | Kalibrlash (γ, w) va metrikalar: Top-1, Top-3, AUC; modellarni solishtirish | Claude | T03, T05 | kod tayyor, ERA5 dan keyin qayta ishga tushiriladi; yangi 17 test, jami 479 passed; qo'shimcha: umumiy to'plamda (4 ekin) solishtirish, `modellar_umumiy.csv`; `--bootstrap 200` bilan tuproq va EC bo'yicha ishga tushirildi (γ = 0.2, iqlim_bor_soni = 0) | 2026-11-26 |
 | T07 | Sezgirlik tahlili | Claude | T06 | kutilmoqda | |
@@ -21,6 +21,13 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T14 | Issiqlik stressi omili (`ekin_parametrlari.json` v1.4): `build_climatology.py` da `h29/h36/h37/h40`, `iqlim_model.issiqlik_ulushi`, `mu_issiqlik`/`f_issiqlik`; `kalibrlash.py`: `--yil` ko'p qiymat, `--mu` | dasturchi | T13 | bajarildi: pytest 581 passed (+31 T14 testi, 4 eski test issiqlik omiliga moslandi), JS 84/84 va 22/22 | 2026-12-02 |
 | T15 | `kalibrlash.py`: issiqlik omili faqat `issiqlik_yoqilgan` yoki `--issiqlik` bilan (`faol_omillar`), ogohlantirishlar (eski mu fayli, versiya), meta `issiqlik_hisobda`; `_tekshir`: `issiqlik_yoqilgan: null` xato; v1.3.1 qayta hisob `t06_v131_3yil`, eski v1.4 natijasi `*_v14.*` | dasturchi | T14 | bajarildi: pytest 598 passed (+7 T15 testi), JS 84/84 va 22/22; v1.3.1 = v1.3 (farq 0) | 2026-12-02 |
 | T16 | Hududlar kontrasti: `tanlash.py` (`--hudud/--yil/--prefiks/--kenglik`, regressiya bayt-bayt), `nuqtalar_xorazm.csv` (2015), `nuqtalar_samarqand.csv` (2016), `scripts/hudud_solishtirish.py` (5 jadval); kalibrlash o'zgarmadi (kuzatilmagan ekin allaqachon metrikadan chiqadi, test bilan yopildi) | dasturchi | T15 | bajarildi: pytest 605 passed (+7 T16 testi), JS 84/84 va 22/22; `pyshp`, `shapely` requirements-dev.txt ga | 2026-12-02 |
+| T17 | ERA5-Land ehtiyoj tahlili: `MODEL.md` va `gibrid_model.py` qaysi ob-havo omillarini (oylik o'rtacha, Tmax, issiq kunlar h29–h40, yog'in, ET0) ishlatishini aniqlash. Shunga qarab iqlim normasi uchun yillar oralig'ini va yetishmayotgan CDS so'rovlari ro'yxatini tuzish | — | — | bajarildi: validatsiya kuzatilgan mavsum fayllarini ishlatadi (ommaviy_hisob.py, get_agro_year); 1991–2020 me'yori maqolaga kerak emas | 2026-12-21 |
+| T18 | Muammo tahlili: gibrid model ekinlarni ajratmaydi. Barcha hududlarda nuqta_ichi ≈ 0.5, chastota 0.62–0.73 (natija_hududlar/metrikalar.csv); sababi: tekstura va gumus ekinga xos emas | — | — | bajarildi: Farg'ona 85% va Samarqand 78% nuqtada ekinlar ballari farqi < 2 (model ekinlarni ajratmaydi); sababi: tekstura va gumus hamma ekinga bir xil μ beradi; Xorazmda ekinlar tartibi 100% bir xil (EC belgilaydi). GAEZ v5 tuproq talablari jadvali ochiq emas, xat yuborilmaydi | 2026-12-21 |
+| T19 | Ekinga xos tuproq parametrlari (tekstura, gumus/OC, pH, ECe, ESP) ochiq manbalardan yig'ilgan jadval asosida (Sys 1993, FAO 29 va boshqalar; har qiymat manbasi va beti bilan; 6 ekin; g'o'za, sholi, kartoshka, beda tekstura sinflari bo'sh, bo'sh qiymat to'ldirilmaydi, eski qiymat qoladi). MODEL.md o'zgarmaydi: avval "agar shunday bo'lsa" sinovi | — | T18 | rejada: jadval fayli topilmadi (`Pilot_skript/manbalar/ekin_tuproq_talablari.xlsx` yo'q) | 2026-12-21 |
+| T20 | GAEZ v5 moslik qatlami (~1 km, irrigated high input) bilan validatsiya nuqtalarida solishtirish | — | T19 | rejada | 2026-12-21 |
+| T21 | Laboratoriya ma'lumotlarini qo'lda va Excel shablon orqali kiritish (usul farqlari: pH suv/KCl, EC 1:5/ECe, Tyurin gumusi, Kachinskiy teksturasi; o'tkazish formulalari manbali) | — | T19 | rejada | 2026-12-21 |
+| T22 | Xaritada dala chegarasini chizish: maydon bo'yicha tuproq/EC hisobi, ekin bo'yicha mos maydon ulushi | — | T19 | rejada | 2026-12-21 |
+| T23 | Tuproq datchiklari bo'limi (datchik modeli va formati Humoyundan) | — | T21 | rejada | 2026-12-21 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```
@@ -37,3 +44,20 @@ Farg'ona poligonlari yillar bo'yicha: 2011 yil 213 ta, 2015 yil 311 ta, 2016 yil
 ## Umumiy qabul mezoni
 - `python -m pytest -q 2>&1 | tail -5`: hamma testlar o'tadi.
 - Har topshiriq oxirida shu jadval yangilanadi.
+
+## Qarorlar
+
+### 2026-12-21: Ob-havo manbasi
+- Qaror: ob-havo manbasi Copernicus ERA5-Land bo'lib qoladi. AgERA5, WorldClim, CHELSA, TerraClimate yoki NASA POWER ga o'tilmaydi.
+- Sabab: ERA5-Land ishonchli va pipeline tayyor. Boshqa manbaga o'tish yangi kod, qayta hisob va metodikani qayta yozishni talab qiladi. AgERA5 ham CDS navbatiga bog'liq, vaqt tejalmaydi. WorldClim/CHELSA da aniq yillar yo'q.
+- Vaqtni tejash usuli: faqat model ishlatadigan o'zgaruvchilar, yillar va hudud yuklanadi. Model oylik o'rtacha bilan ishlasa, kunlik o'rniga oylik ERA5-Land olinadi.
+- Hozirgi holat (2026-12-21 dagi disk tekshiruvi):
+  - `climate_data/recent_*.json.gz`: 2011, 2015, 2016, 2017, 2018 (01–09), 2025 (10–12), 2026 (01–09).
+  - `climate_raw/daily`: 1991–1993 (qisman), 2010 (10–11), 2011, 2015–2017, 2018 (01–09), 2025–2026.
+  - Maqola (Remelgado yillari 2011, 2015–2018) uchun faqat 2010 va 2014 oktabr–dekabr yetishmaydi. 2012–2014, 2019–2024 yillar maqolaga kerak emas (faqat portal me'yori uchun, keyinga qoldirildi).
+- Fazali veto piloti (`Pilot_skript/`) to'xtatildi: asosiy maqsad tuproq + iqlim bo'yicha ekinga moslikdan chetda. Natijalari dastlabki, maqolaga kiritilmaydi.
+
+### 2026-12-21: Ish tartibi
+- Tartib: model (T18–T19) → GAEZ bilan solishtirish (T20) → laboratoriya (T21) → dala chizish (T22) → datchiklar (T23).
+- Model bitta, uchta kirish rejimi (ochiq manba, datchik, laboratoriya) bir xil hisobni ishlatadi; natijada har omil manbasi va aniqligi ko'rsatiladi.
+- Ilmiy yangilik GAEZ ga nisbatan: dala darajasi, kuzatilgan mavsum ob-havosi, mahalliy parametrlar, uchta kirish rejimi, foydalanuvchi chizgan dala.
