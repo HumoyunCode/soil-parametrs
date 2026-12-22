@@ -5,6 +5,10 @@ Kod: `scripts/t19_sinov.py`, `scripts/t20_gaez.py`. Tanlangan qiymatlar manba va
 Natija CSV lari `validatsiya/natija_t19/`, `validatsiya/natija_t20/` da (gitignore, qayta ishlab chiqariladi).
 Baza (eski v1.3.1) T16 `natija_hududlar/metrikalar.csv` ni raqamma-raqam takrorladi.
 
+## Tuzatish (2026-12-22, keyin qo'shildi)
+T19 dagi o'tkazish qoidasi (S3|N chegarasida μ = 0, Excel "Izoh" varag'i) juda qattiq. Shu Excelning o'zidagi GAEZ v4 qatorlari (makkajo'xori 6-6, sholi 6-7-jadval) ALUES chegaralariga 90 / 70 / 50 ball beradi: EC 4/6/8 va 2/4/6, ESP 15/20/25 va 20/30/40, pH yuqori tomon 7.8/8.2/8.5. OC = 0 da ham ball 50. Ya'ni S3|N nuqtasida ball 50, 0 emas.
+Oqibati: A variantdagi past ballar (sholi, kartoshka, beda; Samarqandda karbonatsiz g'o'za 22) va "Sys chegaralari o'zbek sholizorlarini mos emas deydi" xulosasi qisman shu qoidaning natijasi, ularga tayanilmasin. Moslik faqat makkajo'xori va sholida tekshirilgan, boshqa ekinlarda GAEZ v4 jadvali yo'q.
+
 ## T19: sinov qoidalari
 - Manba: `ekin_tuproq_talablari.xlsx` (Sys 1993/ALUES, Ayers-Westcot FAO 29, AbdelRahman 2025). Excel repoga kiritilmagan (`Pilot_skript/`).
 - Almashtiriladigan omillar: pH, gumus (OC % = SOC g/kg / 10), ECe (HWSD `ec`), ESP (HWSD `esp`, yangi omil), tekstura.
