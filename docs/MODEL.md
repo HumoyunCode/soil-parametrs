@@ -1,6 +1,6 @@
 # Gibrid model spetsifikatsiyasi (v2.1, 2026-12-22)
 
-**Holat:** v2 spetsifikatsiya; kodga T26 da o'tkaziladi. Hozirgi kod (`gibrid_model.py`, `data/ekin_parametrlari.json` v1.3.1) hali v1 bo'yicha ishlaydi: `docs/MODEL_v1.md`.
+**Kod:** `gibrid_v2.py`, `gibrid_v2_tavsiya.py`, `data/ekin_parametrlari_v2.json` (T26). v1 (`gibrid_model.py`, `docs/MODEL_v1.md`) taqqoslash uchun qoladi.
 
 ## 1. Maqsad
 Model sug'oriladigan yer uchun tuproq va iqlim bo'yicha **qaysi ekin mos kelishini tavsiya qiladi**. U hosilni ham, fermer nima ekishini ham bashorat qilmaydi.

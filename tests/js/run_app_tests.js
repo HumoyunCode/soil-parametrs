@@ -1232,6 +1232,51 @@ test("T08h: gibrid javobida 'gibrid' bloki yo'q bo'lsa xato holati (jim to'qima 
   assert.ok(!sb.el("cropList").innerHTML.includes("badge-opt"));
 });
 
+// ===== T26: gibrid model v2
+test("T26a: v2 ekin: sinf belgisi, to'liq emas, ekspert, ogohlantirish, yaxshilash va Duxovniy qatori", async () => {
+  const sb = makeSandbox();
+  const g = gibData([gibCrop({
+    S: 62, sinf: "S3", min_omil: "esp", mu: { ph: 1, ec: 0.776, esp: 0.62 }, toliq_emas: true, oylar_holati: "ekspert",
+    ec_duxovniy: 0.45, ogoh: ["tuproq og'ir"], yaxshilash: ["<b>organik</b>"],
+  })], { gamma: 1, holat_parametr: null });
+  sb.ev(`renderGibridCrops(${JSON.stringify(g)})`);
+  const html = sb.el("cropList").innerHTML;
+  for (const s of ["S3 · cheklangan mos", "badge-mod", "natriy (ESP) (μ = 0.62)", "Ma&#39;lumot to&#39;liq emas", "ekspert qarori",
+    "FAO 78 %", "(Duxovniy) 45 %", "Ogohlantirish: tuproq og&#39;ir", "Yaxshilash mumkin: &lt;b&gt;organik"]) {
+    assert.ok(html.includes(s), s + " yo'q: " + html);
+  }
+  assert.ok(!html.includes("gib-banner") && !html.includes("<b>organik"), html);
+});
+
+test("T26b: v2 yaroqsiz ekinda sinf o'rniga 'Yaroqsiz' va veto sababi; v1 javobida v2 izohlari yo'q", async () => {
+  const sb = makeSandbox();
+  sb.ev(`renderGibridCrops(${JSON.stringify(gibData([gibCrop({ S: 0, sinf: "N", holat: "yaroqsiz", veto_sababi: "ec", min_omil: "ec" })]))})`);
+  let html = sb.el("cropList").innerHTML;
+  assert.ok(html.includes("Yaroqsiz: sho&#39;rlanish (EC)") && !html.includes("N · mos emas"), html);
+  sb.ev(`renderGibridCrops(${JSON.stringify(gibData([gibCrop()]))})`);
+  html = sb.el("cropList").innerHTML;
+  assert.ok(html.includes("Yaroqli") && !html.includes("Ogohlantirish") && !html.includes("Yaxshilash"), html);
+});
+
+test("T26c: setModel('gibrid_v2') so'rovi va ko'rinishi; boshqa model javobi qabul qilinmaydi", async () => {
+  const sb = makeSandbox();
+  await loadPoint(sb);
+  sb.ev("setModel('gibrid_v2')");
+  await sb.flush();
+  let last = sb.fetches[sb.fetches.length - 1];
+  assert.ok(last.url.endsWith("model=gibrid_v2"), last.url);
+  last.resolve(resp(200, gibRecommend({ model: "gibrid_v2", gibrid: gibData([gibCrop({ sinf: "S2" })], { gamma: 1, holat_parametr: null }) })));
+  await sb.flush();
+  assert.ok(sb.el("cropList").innerHTML.includes("S2 · mos"));
+  assert.strictEqual(sb.el("recMethodBadge").textContent, "Gibrid v2 (cheklovchi omil)");
+  sb.ev("setModel('gibrid_v2')");
+  await sb.flush();
+  last = sb.fetches[sb.fetches.length - 1];
+  last.resolve(resp(200, gibRecommend()));
+  await sb.flush();
+  assert.strictEqual(sb.ev("climateState"), "error");
+});
+
 // ---------------------------------------------------------------- ishga tushirish
 (async () => {
   let failed = 0;

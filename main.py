@@ -19,6 +19,7 @@ import weather_service
 import iqlim_model
 import ekin_tavsiya
 import gibrid_tavsiya
+import gibrid_v2_tavsiya
 from i18n_server import tr, norm_lang, crop_name
 
 # Loglar (masalan ISRIC so'rovi davomiyligi) konsolda ko'rinishi uchun
@@ -292,8 +293,8 @@ def get_recommendation(
                       description="Iqlim manbai: kuzatuv (mavsum yili, kuzatilgan ob-havo), prognoz (joriy mavsum: "
                                   "kuzatuv + C3S mavsumiy prognozi) yoki meyor (1991-2020)"),
     lang: str = Query("uz", description="Matnlar tili: uz yoki en (boshqasi -> uz)"),
-    model: str = Query("kosinus", pattern="^(kosinus|gibrid)$",
-                       description="Model: kosinus (eski, standart) yoki gibrid (Veto + Libix + WGM, docs/MODEL.md)"),
+    model: str = Query("kosinus", pattern="^(kosinus|gibrid|gibrid_v2)$",
+                       description="Model: kosinus (eski, standart) gibrid (v1, docs/MODEL_v1.md) yoki gibrid_v2 (docs/MODEL.md)"),
 ):
     """
     Tuproq + iqlim asosida ekinlar moslik indeksi. davr=kuzatuv (standart): mavsum yili (oldingi yil oktyabr -
@@ -339,10 +340,11 @@ def get_recommendation(
         logging.getLogger("weather").exception("Tavsiya uchun ob-havo olinmadi")
         iqlim_detail = str(e) if lang == "uz" else tr("wx_generic", lang)
 
-    if model == "gibrid":
+    if model in ("gibrid", "gibrid_v2"):
+        hisobla = gibrid_tavsiya.gibrid_tavsiya if model == "gibrid" else gibrid_v2_tavsiya.gibrid_v2_tavsiya
         try:
             p = ekin_tavsiya.profil_tayyorla(profile["layers"], 0, 30, lang=lang)
-            gib = gibrid_tavsiya.gibrid_tavsiya(profile["layers"], profile.get("salinity"), iqlim, yer_turi, lang)
+            gib = hisobla(profile["layers"], profile.get("salinity"), iqlim, yer_turi, lang)
         except ValueError as e:
             raise HTTPException(status_code=422, detail=tr("err_calc", lang, err=str(e)) if lang == "uz"
                                 else tr("err_calc", lang, err="invalid or incomplete soil data"))
@@ -352,7 +354,7 @@ def get_recommendation(
             "lon": lon,
             "yer_turi": yer_turi,
             "davr": davr,
-            "model": "gibrid",
+            "model": model,
             "iqlim": {
                 "used": iqlim is not None,
                 "message": iqlim_message,

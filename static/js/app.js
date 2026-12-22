@@ -16,7 +16,8 @@ let currentSoilAbortController = null;
 // Ko'rinadigan matnlar static/js/i18n.js dagi t() orqali olinadi (uz | en)
 let currentLandType = "sugoriladigan";   // sugoriladigan | lalmi
 let currentDavr = "kuzatuv";              // kuzatuv (o'tgan mavsum) | prognoz (joriy mavsum: kuzatuv + C3S prognozi)
-let currentModel = "kosinus";            // kosinus (eski) | gibrid (yangi: Veto + Libix + WGM)
+let currentModel = "kosinus";            // kosinus (eski) | gibrid (v1: Veto + Libix + WGM) | gibrid_v2 (docs/MODEL.md)
+const isHybrid = (m) => m === "gibrid" || m === "gibrid_v2";
 let currentRecommendation = null;        // /api/recommend javobi (faqat joriy nuqta + yer turi uchun)
 let climateState = "idle";               // idle | loading | ready | error
 let currentWeather = null;               // /api/weather javobi
@@ -959,7 +960,7 @@ function escapeHtml(v) {
 function climateActiveFor(targetKey) {
   const r = currentRecommendation;
   if (targetKey !== "0-30cm" || !r || !r.iqlim || r.iqlim.used !== true) return false;
-  return r.model === "gibrid" ? !!r.gibrid && typeof r.gibrid === "object" : Array.isArray(r.crop_suitability);
+  return isHybrid(r.model) ? !!r.gibrid && typeof r.gibrid === "object" : Array.isArray(r.crop_suitability);
 }
 
 function landTypeName(type) {
@@ -1004,8 +1005,8 @@ async function fetchClimateRecommendation(lat, lon, keepCurrent = false) {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const json = await response.json();
     if (controller.signal.aborted || !isCurrent()) return;
-    const shapeOk = model === "gibrid"
-      ? !!json && json.status === "success" && json.model === "gibrid" && !!json.gibrid && typeof json.gibrid === "object"
+    const shapeOk = isHybrid(model)
+      ? !!json && json.status === "success" && json.model === model && !!json.gibrid && typeof json.gibrid === "object"
       : !!json && json.status === "success" && Array.isArray(json.crop_suitability);
     if (!shapeOk) {
       throw new Error("kutilmagan javob");
@@ -1077,7 +1078,7 @@ function setDavr(davr) {
 
 // Model o'zgarganda faqat tavsiya qayta so'raladi (tuproq va ob-havo qayta so'ralmaydi)
 function setModel(model) {
-  if (model !== "kosinus" && model !== "gibrid") return;
+  if (model !== "kosinus" && !isHybrid(model)) return;
   currentModel = model;
   document.querySelectorAll(".model-btn").forEach((b) => {
     if (b.getAttribute("data-model") === model) b.classList.add("active");
@@ -1104,8 +1105,8 @@ function updateClimateNote(targetKey) {
   let text = "";
   let warn = false;
   if (targetKey !== "0-30cm") {
-    text = currentModel === "gibrid" ? t("gib_only_030") : t("note_other_layer", { tab: t("tab_composite") });
-    warn = currentModel === "gibrid";
+    text = isHybrid(currentModel) ? t("gib_only_030") : t("note_other_layer", { tab: t("tab_composite") });
+    warn = isHybrid(currentModel);
   } else if (climateState === "loading") {
     text = t("note_loading");
   } else if (climateActiveFor("0-30cm")) {
@@ -1354,7 +1355,7 @@ function renderCropRecommendations(assessment, depthKey) {
 
   updateClimateNote(targetKey);
 
-  if (currentModel === "gibrid") {
+  if (isHybrid(currentModel)) {
     renderGibridView(targetKey, byDepth);
     return;
   }
@@ -1515,7 +1516,7 @@ function renderCropRecommendations(assessment, depthKey) {
 }
 
 /* ==========================================================================
-   Gibrid model (Veto + Libix + WGM): /api/recommend?model=gibrid
+   Gibrid model: /api/recommend?model=gibrid (v1) yoki gibrid_v2
    ========================================================================== */
 function gibFactorName(id) {
   const key = "gib_f_" + id;
@@ -1529,6 +1530,20 @@ function gibStatus(holat) {
     case "cheklangan": return { badge: "badge-mod", fill: "fill-mod", label: t("gib_st_limited") };
     case "yaroqsiz": return { badge: "badge-rej", fill: "fill-rej", label: t("gib_st_bad") };
     default: return { badge: "badge-rej", fill: "fill-rej", label: t("gib_st_na") };
+  }
+}
+
+// v2: moslik sinfi (S1, S2, S3, N) bo'yicha belgi; sinf yo'q bo'lsa v1 holati
+function gibBadge(c) {
+  switch (c.holat === "yaroqsiz" ? null : c.sinf) {
+    case "S1": return { badge: "badge-opt", fill: "fill-opt", color: "var(--accent-emerald)", label: t("gib2_s1") };
+    case "S2": return { badge: "badge-opt", fill: "fill-opt", color: "var(--accent-emerald)", label: t("gib2_s2") };
+    case "S3": return { badge: "badge-mod", fill: "fill-mod", color: "var(--accent-amber)", label: t("gib2_s3") };
+    case "N": return { badge: "badge-rej", fill: "fill-rej", color: "var(--text-muted)", label: t("gib2_n") };
+    default: return Object.assign({
+      color: c.holat === "yaroqli" ? "var(--accent-emerald)"
+        : (c.holat === "cheklangan" ? "var(--accent-amber)" : "var(--text-muted)"),
+    }, gibStatus(c.holat));
   }
 }
 
@@ -1547,6 +1562,14 @@ function gibNotes(c) {
   if (Array.isArray(c.parametr_yoq) && c.parametr_yoq.length > 0) {
     notes.push({ text: t("gib_note_no_param", { factors: c.parametr_yoq.map(gibFactorName).join(", ") }), rej: false, noParam: true });
   }
+  // Quyidagilar faqat v2 javobida bor
+  if (c.toliq_emas === true) notes.push({ text: t("gib2_incomplete"), rej: false, missing: true });
+  if (c.oylar_holati === "ekspert") notes.push({ text: t("gib2_expert"), rej: false, noParam: true });
+  if (typeof c.ec_duxovniy === "number" && c.mu && typeof c.mu.ec === "number") {
+    notes.push({ text: t("gib2_ec", { fao: Math.round(c.mu.ec * 100), dux: Math.round(c.ec_duxovniy * 100) }), rej: false, noParam: true });
+  }
+  (Array.isArray(c.ogoh) ? c.ogoh : []).forEach((x) => notes.push({ text: t("gib2_warn", { text: x }), rej: false, warn: true }));
+  (Array.isArray(c.yaxshilash) ? c.yaxshilash : []).forEach((x) => notes.push({ text: t("gib2_improve", { text: x }), rej: false, improve: true }));
   return notes;
 }
 
@@ -1588,13 +1611,14 @@ function renderGibridCrops(gibrid) {
   }
   const visible = showAllCrops ? crops : crops.slice(0, 4);
   visible.forEach((c, idx) => {
-    const st = gibStatus(c.holat);
+    const st = gibBadge(c);
     const hasS = c.S !== null && c.S !== undefined;
     const width = hasS ? Math.max(0, Math.min(100, Number(c.S) || 0)) : 0;
-    const percentColor = c.holat === "yaroqli" ? "var(--accent-emerald)"
-      : (c.holat === "cheklangan" ? "var(--accent-amber)" : "var(--text-muted)");
+    const percentColor = st.color;
     const notes = gibNotes(c).map((n) => {
       const icon = n.rej ? '<i class="fa-solid fa-ban"></i>'
+        : n.warn ? '<i class="fa-solid fa-triangle-exclamation" style="color: var(--accent-amber);"></i>'
+        : n.improve ? '<i class="fa-solid fa-seedling" style="color: var(--accent-emerald);"></i>'
         : (n.missing ? '<i class="fa-solid fa-circle-question"></i>'
           : (n.noParam ? '<i class="fa-solid fa-circle-minus"></i>'
             : '<i class="fa-solid fa-circle-check" style="color: var(--accent-emerald);"></i>'));
@@ -1635,11 +1659,11 @@ function renderGibridView(targetKey, byDepth) {
   const methodBadge = document.getElementById("recMethodBadge");
   if (methodBadge) {
     detachI18n(methodBadge);
-    methodBadge.textContent = t("method_hybrid");
+    methodBadge.textContent = t(currentModel === "gibrid_v2" ? "method_hybrid2" : "method_hybrid");
   }
   if (calcWeights) {
     detachI18n(calcWeights);
-    calcWeights.textContent = t("gib_weights");
+    calcWeights.textContent = t(currentModel === "gibrid_v2" ? "gib2_weights" : "gib_weights");
   }
 
   const message = (text) => {
@@ -1679,7 +1703,7 @@ function renderGibridView(targetKey, byDepth) {
     message(t("crops_computing"));
     return;
   }
-  if (!r || r.model !== "gibrid" || !r.gibrid) {
+  if (!r || r.model !== currentModel || !r.gibrid) {
     setCalc(null, null);
     message(t("crops_not_computed"));
     return;

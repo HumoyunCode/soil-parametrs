@@ -16,9 +16,11 @@ Brauzerda: http://127.0.0.1:8000
 ## Modellar
 - **Eski kosinus modeli** (`ekin_tavsiya.py`): `S = K · Sim_w · min(μ)^0.3`. Portal hozir shuni ishlatadi.
   O'chirilmaydi: validatsiyada taqqoslash modeli bo'lib qoladi.
-- **Yangi gibrid model** (`gibrid_model.py`): Veto + Libix + WGM, `S = 100 · K · min(μ')^γ · WGM^(1−γ)`.
-  Spetsifikatsiya: `docs/MODEL.md`. Ekin parametrlari `data/ekin_parametrlari.json` da (har qiymatda manba),
-  yuklovchi: `ekin_parametrlari.py`. Portalga hali ulanmagan.
+- **Gibrid model v1** (`gibrid_model.py`, `data/ekin_parametrlari.json`): `S = 100 · K · min(μ')^γ · WGM^(1−γ)`,
+  6 ekin. Taqqoslash uchun qoladi. Spetsifikatsiya: `docs/MODEL_v1.md`.
+- **Gibrid model v2** (`gibrid_v2.py`, `data/ekin_parametrlari_v2.json`): 14 ekin, γ = 1 (ballni eng cheklovchi omil
+  belgilaydi), "yaxshilash mumkin" va ogohlantirishlar bilan. Spetsifikatsiya: `docs/MODEL.md`.
+  Portalda "Gibrid v2" tugmasi, API da `model=gibrid_v2`.
 
 ## Ma'lumotlar
 - **SoilGrids v2.0** (ISRIC): pH, SOC, tekstura, 0–30 sm vaznli o'rtacha (`soil_service.py`, `soil_raster.py`).
@@ -58,6 +60,6 @@ node tests/js/run_app_tests.js      # faqat frontend (Node kerak)
 ## Hujjatlar
 - `CLAUDE.md`: loyiha qoidalari va ish tartibi.
 - `AGENTS.md`: rollar va dasturchi qoidalari.
-- `docs/MODEL.md`: gibrid model spetsifikatsiyasi.
+- `docs/MODEL.md`: gibrid model v2 spetsifikatsiyasi (`gibrid_v2.py`); v1: `docs/MODEL_v1.md`.
 - `docs/YOL_XARITASI.md`: topshiriqlar holati.
 - `docs/TAFSILOTLAR.md`: API, CDS sozlash, ERA5 eslatmalari, ma'lumot manbalari va DOI'lar.

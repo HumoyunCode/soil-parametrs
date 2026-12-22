@@ -1,0 +1,824 @@
+{
+ "versiya": "2.1",
+ "sana": "2026-12-22",
+ "spetsifikatsiya": "docs/MODEL.md",
+ "yaratuvchi": "scripts/t26_v2_parametrlar.py (qo'lda tahrirlanmaydi)",
+ "agregatsiya": {
+  "gamma": 1.0,
+  "eps": 0.05,
+  "vaznlar": "teng",
+  "holat": "oldindan belgilangan, kalibrlanmaydi"
+ },
+ "manbalar": {
+  "SYS": "Sys va boshq. (1993), Land Evaluation Part III; raqamli nusxa: ALUES R paketi v0.2.1 (CRAN), asl bet tekshirilmagan",
+  "F61": "Tanji & Kielen (2002), FAO 61, A1.1-jadval, https://www.fao.org/4/y4263e/y4263e0e.htm",
+  "F29": "Ayers & Westcot (1985), FAO 29, 15-jadval (ESP), https://www.fao.org/4/t0234e/T0234E05.htm",
+  "E": "FAO EcoCrop, https://ecocrop.apps.fao.org/ecocrop/srv/en/dataSheet?id=<ecocrop_id>",
+  "OS10": "Ostonaqulov, Zuyev, Qodirxo'jayev (2010), Sabzavotchilik; data/mahalliy_talablar.json",
+  "AX18": "Atabayeva, Xudayqulov (2018), O'simlikshunoslik; data/mahalliy_talablar.json",
+  "OS16": "Ostonaqulov va boshq. (2016), Sabzavotchilikdan amaliy mashg'ulotlar; data/mahalliy_talablar.json",
+  "F56": "Allen va boshq. (1998), FAO 56, 23-jadval",
+  "D04": "Duxovniy V.A. (tahr.) (2004), Дренаж в бассейне Аральского моря..., SIC ICWC, 9.26-jadval, 306-bet (без промывки ustunlari)",
+  "I": "portal iqlim_model.py dagi taklif (agronom tasdiqlamagan)"
+ },
+ "ekinlar": {
+  "g'o'za": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.2,
+     5.6,
+     6.0,
+     7.6,
+     8.0,
+     8.5
+    ],
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES COTTONSoil (pHH2O))"
+   },
+   "oc": {
+    "b90": 0.8,
+    "b70": 0.7,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES COTTONSoil (OC7))"
+   },
+   "ec": {
+    "t": 7.7,
+    "b": 5.2,
+    "manba": "F56",
+    "duxovniy": [
+     0.96,
+     0.72,
+     0.45
+    ],
+    "duxovniy_manba": "D04"
+   },
+   "esp": null,
+   "harorat": {
+    "a": 15,
+    "b": 22,
+    "c": 36,
+    "d": 42,
+    "manba": "E",
+    "oylar": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "v1.3.1: E; oylar: W, KF",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": true,
+    "gmin": 150,
+    "manba": "E (gmin); I (sovuq_sezgir)"
+   },
+   "tekstura": null
+  },
+  "kuzgi bug'doy": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.2,
+     5.6,
+     6.0,
+     8.2,
+     8.3,
+     8.5
+    ],
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES WHEATSoil (pHH2O))"
+   },
+   "oc": {
+    "b90": 1.0,
+    "b70": 0.5,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES WHEATSoil (OC7))"
+   },
+   "ec": {
+    "t": 6.0,
+    "b": 7.1,
+    "manba": "F56",
+    "duxovniy": [
+     0.9,
+     0.57,
+     0.34
+    ],
+    "duxovniy_manba": "D04"
+   },
+   "esp": {
+    "b90": 20.0,
+    "b70": 35.0,
+    "b50": 45.0,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES WHEATSoil (ESP))"
+   },
+   "harorat": {
+    "a": 5,
+    "b": 15,
+    "c": 23,
+    "d": 27,
+    "manba": "E",
+    "oylar": [
+     10,
+     11,
+     3,
+     4,
+     5,
+     6
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "v1.3.1: E; oylar: G (tinim dek-fev chiqarilgan), W, KF",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": false,
+    "gmin": 90,
+    "manba": "E; I"
+   },
+   "tekstura": null
+  },
+  "makkajo'xori": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.2,
+     5.5,
+     5.8,
+     7.8,
+     8.2,
+     8.5
+    ],
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES MAIZESoil (pHH2O))"
+   },
+   "oc": {
+    "b90": 0.8,
+    "b70": 0.5,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES MAIZESoil (OC7))"
+   },
+   "ec": {
+    "t": 1.7,
+    "b": 12.0,
+    "manba": "F56",
+    "duxovniy": [
+     0.95,
+     0.67,
+     0.42
+    ],
+    "duxovniy_manba": "D04"
+   },
+   "esp": {
+    "b90": 15.0,
+    "b70": 20.0,
+    "b50": 25.0,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES MAIZESoil (ESP))"
+   },
+   "harorat": {
+    "a": 10,
+    "b": 18,
+    "c": 33,
+    "d": 47,
+    "manba": "E",
+    "oylar": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "oylar_takroriy": [
+     7,
+     8,
+     9,
+     10
+    ],
+    "oylar_manba": "v1.3.1: E; oylar: W (asosiy aprel), Y (takroriy iyun-iyul, oktabr o'rtasida pishadi)",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": true,
+    "gmin": 65,
+    "manba": "E; I"
+   },
+   "tekstura": null
+  },
+  "sholi": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     4.5,
+     5.0,
+     5.5,
+     8.2,
+     8.5,
+     8.8
+    ],
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES RICEIWSoil (pHH2O))"
+   },
+   "oc": {
+    "b90": 1.5,
+    "b70": 0.8,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES RICEIWSoil (OC))"
+   },
+   "ec": {
+    "t": 3.0,
+    "b": 12.0,
+    "manba": "F56",
+    "duxovniy": [
+     1.0,
+     0.9,
+     0.8
+    ],
+    "duxovniy_manba": "D04"
+   },
+   "esp": {
+    "b90": 20.0,
+    "b70": 30.0,
+    "b50": 40.0,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES RICEIWSoil (ESP))"
+   },
+   "harorat": {
+    "a": 10,
+    "b": 20,
+    "c": 30,
+    "d": 36,
+    "manba": "E",
+    "oylar": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "v1.3.1: E; oylar: SH (aprel oxiri - iyun boshi ekish, sentabrda pishadi)",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": 80,
+    "manba": "E (gmin); sovuq_sezgir: manba yo'q"
+   },
+   "tekstura": {
+    "noqulay": "yengil",
+    "manba": "AX18: 155"
+   }
+  },
+  "kartoshka": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     4.8,
+     5.2,
+     5.6,
+     7.0,
+     8.0,
+     8.2
+    ],
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES POTATOSoil (pHH2O))"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES POTATOSoil (OC))"
+   },
+   "ec": {
+    "t": 1.7,
+    "b": 12.0,
+    "manba": "F56",
+    "duxovniy": [
+     1.08,
+     0.84,
+     0.53
+    ],
+    "duxovniy_manba": "D04"
+   },
+   "esp": {
+    "b90": 25.0,
+    "b70": 35.0,
+    "b50": 45.0,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES POTATOSoil (ESP))"
+   },
+   "harorat": {
+    "a": 7,
+    "b": 15,
+    "c": 25,
+    "d": 30,
+    "manba": "E",
+    "oylar": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "oylar_takroriy": [
+     7,
+     8,
+     9,
+     10
+    ],
+    "oylar_manba": "v1.3.1: E; oylar: PV (asosiy aprel ikkinchi yarmi - iyul), vodiy ertagi fevral oxiri - mart",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": true,
+    "gmin": 90,
+    "manba": "E; I"
+   },
+   "tekstura": {
+    "noqulay": "ogir",
+    "manba": "OS10: 104; AX18: 270"
+   }
+  },
+  "beda": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.2,
+     5.5,
+     6.0,
+     8.0,
+     8.2,
+     8.5
+    ],
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES ALFALFASoil (pHH2O))"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES ALFALFASoil (OC))"
+   },
+   "ec": {
+    "t": 2.0,
+    "b": 7.3,
+    "manba": "F56",
+    "duxovniy": [
+     0.89,
+     0.68,
+     0.43
+    ],
+    "duxovniy_manba": "D04"
+   },
+   "esp": {
+    "b90": 20.0,
+    "b70": 35.0,
+    "b50": 50.0,
+    "manba": "SYS (validatsiya/t19_sinov/talablar.json: ALUES ALFALFASoil (ESP))"
+   },
+   "harorat": {
+    "a": 5,
+    "b": 21,
+    "c": 27,
+    "d": 45,
+    "manba": "E",
+    "oylar": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "v1.3.1: E; oylar: BR (bahorda ekiladi, iyun-oktabr o'rimlari)",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": 100,
+    "manba": "E (gmin); sovuq_sezgir: manba yo'q"
+   },
+   "tekstura": null
+  },
+  "kungaboqar": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.0,
+     5.5,
+     6.0,
+     7.5,
+     8.0,
+     8.5
+    ],
+    "manba": "SYS: SUNFLOWERSoil pHH2O"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "manba": "SYS: SUNFLOWERSoil OC"
+   },
+   "ec": {
+    "t": 4.8,
+    "b": 5.0,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": {
+    "b90": 15.0,
+    "b70": 20.0,
+    "b50": 25.0,
+    "manba": "SYS: SUNFLOWERSoil ESP"
+   },
+   "harorat": {
+    "a": 5,
+    "b": 17,
+    "c": 34,
+    "d": 45,
+    "manba": "E: 1191",
+    "oylar": null,
+    "oylar_takroriy": null,
+    "oylar_manba": null,
+    "oylar_holati": null
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": null
+  },
+  "soya": {
+   "ph": {
+    "tur": "trapetsiya",
+    "nuqtalar": [
+     4.5,
+     5.5,
+     7.5,
+     8.4
+    ],
+    "manba": "E: 1150 (a, b, d); c: AX18: 24, soya"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "manba": "SYS: SOYASoil OC"
+   },
+   "ec": {
+    "t": 5.0,
+    "b": 20.0,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": {
+    "b90": 15.0,
+    "b70": 20.0,
+    "b50": 25.0,
+    "manba": "SYS: SOYASoil ESP"
+   },
+   "harorat": {
+    "a": 10,
+    "b": 20,
+    "c": 33,
+    "d": 38,
+    "manba": "E: 1150",
+    "oylar": [
+     5,
+     6,
+     7,
+     8,
+     9
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "AX18: 204; o'suv davri AX18: 203",
+    "oylar_holati": "hisoblangan"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": null
+  },
+  "mosh": {
+   "ph": {
+    "tur": "trapetsiya",
+    "nuqtalar": [
+     4.3,
+     5.5,
+     7.5,
+     8.3
+    ],
+    "manba": "E: 2150 (a, b, d); c: AX18: 24, loviya"
+   },
+   "oc": null,
+   "ec": {
+    "t": 1.8,
+    "b": 20.7,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": null,
+   "harorat": {
+    "a": 8,
+    "b": 21,
+    "c": 36,
+    "d": 40,
+    "manba": "E: 2150",
+    "oylar": [
+     5,
+     6,
+     7,
+     8
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "AX18: 198; o'suv davri AX18: 197",
+    "oylar_holati": "hisoblangan"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": null
+  },
+  "sabzi": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.2,
+     5.7,
+     6.0,
+     7.0,
+     7.6,
+     8.2
+    ],
+    "manba": "SYS: CARROTSSoil pHH2O"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "manba": "SYS: CARROTSSoil OC"
+   },
+   "ec": {
+    "t": 1.0,
+    "b": 14.0,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": {
+    "b90": 20.0,
+    "b70": 35.0,
+    "b50": 50.0,
+    "manba": "SYS: CARROTSSoil ESP"
+   },
+   "harorat": {
+    "a": 3,
+    "b": 15,
+    "c": 24,
+    "d": 30,
+    "manba": "E: 871",
+    "oylar": [
+     3,
+     4,
+     5,
+     6
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "OS10: 382, 429; OS16: 153",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": {
+    "noqulay": "ogir",
+    "manba": "OS10: 104"
+   }
+  },
+  "piyoz": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.5,
+     5.8,
+     6.0,
+     7.8,
+     8.0,
+     8.2
+    ],
+    "manba": "SYS: ONIONSoil pHH2O"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "manba": "SYS: ONIONSoil OC"
+   },
+   "ec": {
+    "t": 1.2,
+    "b": 16.0,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": {
+    "b90": 20.0,
+    "b70": 35.0,
+    "b50": 50.0,
+    "manba": "SYS: ONIONSoil ESP"
+   },
+   "harorat": {
+    "a": 4,
+    "b": 12,
+    "c": 25,
+    "d": 30,
+    "manba": "E: 364",
+    "oylar": [
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "OS10: 397, 399; OS16: 162, 163",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": {
+    "noqulay": "ogir",
+    "manba": "OS10: 104"
+   }
+  },
+  "pomidor": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.0,
+     5.5,
+     6.0,
+     7.5,
+     8.0,
+     8.2
+    ],
+    "manba": "SYS: TOMATOSoil pHH2O"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "manba": "SYS: TOMATOSoil OC"
+   },
+   "ec": {
+    "t": 2.5,
+    "b": 9.9,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": {
+    "b90": 15.0,
+    "b70": 25.0,
+    "b50": 35.0,
+    "manba": "SYS: TOMATOSoil ESP"
+   },
+   "harorat": {
+    "a": 7,
+    "b": 20,
+    "c": 27,
+    "d": 35,
+    "manba": "E: 1379",
+    "oylar": [
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "OS10: 332, 333; OS16: 147, 148",
+    "oylar_holati": "manba"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": {
+    "noqulay": "ogir",
+    "manba": "OS10: 104"
+   }
+  },
+  "arpa": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.5,
+     5.8,
+     6.2,
+     8.0,
+     8.2,
+     8.5
+    ],
+    "manba": "SYS: BARLEYSoil pHH2O"
+   },
+   "oc": {
+    "b90": 0.8,
+    "b70": 0.4,
+    "manba": "SYS: BARLEYSoil OC7"
+   },
+   "ec": {
+    "t": 8.0,
+    "b": 5.0,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": {
+    "b90": 25.0,
+    "b70": 35.0,
+    "b50": 45.0,
+    "manba": "SYS: BARLEYSoil ESP"
+   },
+   "harorat": {
+    "a": 2,
+    "b": 15,
+    "c": 20,
+    "d": 40,
+    "manba": "E: 1232",
+    "oylar": [
+     10,
+     11,
+     3,
+     4,
+     5,
+     6
+    ],
+    "oylar_takroriy": null,
+    "oylar_manba": "kuzgi bug'doy oylari (Humoyun, 2026-12-22); ekish AX18: 111",
+    "oylar_holati": "ekspert"
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": null
+  },
+  "oq jo'xori": {
+   "ph": {
+    "tur": "sys",
+    "nuqtalar": [
+     5.2,
+     5.3,
+     5.5,
+     8.2,
+     8.3,
+     8.5
+    ],
+    "manba": "SYS: SORGHUMSoil pHH2O"
+   },
+   "oc": {
+    "b90": 0.4,
+    "b70": 0.3,
+    "manba": "SYS: SORGHUMSoil OC7"
+   },
+   "ec": {
+    "t": 6.8,
+    "b": 16.0,
+    "manba": "F61",
+    "duxovniy": null,
+    "duxovniy_manba": null
+   },
+   "esp": {
+    "b90": 20.0,
+    "b70": 28.0,
+    "b50": 35.0,
+    "manba": "SYS: SORGHUMSoil ESP"
+   },
+   "harorat": {
+    "a": 8,
+    "b": 22,
+    "c": 35,
+    "d": 40,
+    "manba": "E: 48747",
+    "oylar": null,
+    "oylar_takroriy": null,
+    "oylar_manba": null,
+    "oylar_holati": null
+   },
+   "sovuq": {
+    "sezgir": null,
+    "gmin": null,
+    "manba": null
+   },
+   "tekstura": null
+  }
+ }
+}
