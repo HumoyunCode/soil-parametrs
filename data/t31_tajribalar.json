@@ -1,0 +1,456 @@
+{
+ "izoh": "T31. Qiymatlar manbadagi jadval yoki rasmdan. null = manbada yo'q. Ball hisoblanishidan oldin yozildi.",
+ "qoida_ec": "ec_bosh va ec_oxir ikkalasi bo'lsa mavsum o'rtachasi, aks holda bori; keyin ec_koef ga ko'paytiriladi.",
+ "tajribalar": [
+  {
+   "id": "P1",
+   "guruh": "asosiy",
+   "mintaqa": "Markaziy Osiyo (5 davlat, O'zbekiston ham)",
+   "ekin": "g'o'za",
+   "manba": "WARMAP-2, WUFMAS 1997 yillik hisobot, 14-bo'lim",
+   "havola": "http://cawater-info.net/bk/water_land_resources_use/english/english_ver/wufmas/14-97.pdf",
+   "bet": "PDF 10-bet, Figure 14.12",
+   "joy": "namuna dalalar (22 xo'jalik)",
+   "yil": "1997 hisoboti",
+   "nav": null,
+   "ec_usul": "EC1:5 (w/w) x 3.5, manbaning o'zi o'girgan",
+   "ec_koef": 1.0,
+   "chuqurlik": "haydalma qatlam",
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "Y/Ymax (davlat bo'yicha eng yuqori hosilga nisbatan)",
+   "nuqtalar": "data/t31_nuqtalar.csv",
+   "izoh": "Dala kuzatuvi (tajriba emas). Nuqtalar vektor rasmdan olindi: 92 ta; tekshiruv: olingan y=-0.0076x2+0.0359x+0.7433, R2=0.1867; manbada y=-0.0076x2+0.036x+0.7428, R2=0.1865. 8 nuqtada EC=0."
+  },
+  {
+   "id": "P2",
+   "guruh": "asosiy",
+   "mintaqa": "O'zbekiston",
+   "ekin": "g'o'za",
+   "manba": "Journal of Arid Land Studies 25(3), 201-204 (2015); kuzatuv: Tolepova, 2008",
+   "havola": "https://doi.org/10.14976/jals.25.3_201",
+   "bet": "202-bet, Fig. 2",
+   "joy": "Qoraqalpog'iston",
+   "yil": null,
+   "nav": null,
+   "ec_usul": "ECe; maqolada EC1:1 x 3.5 (Shirokova va b., 2000)",
+   "ec_koef": 1.0,
+   "chuqurlik": "0-60 sm",
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "Y/Ymax",
+   "nuqtalar": "data/t31_nuqtalar.csv",
+   "izoh": "Nuqtalar rastr rasmdan olindi: 35 ta (2 tasi qisman yopiq, aniq=0); tekshiruv: olingan y=-0.102x+1.228, R2=0.685; manbada y=-0.102x+1.221, R2=0.683."
+  },
+  {
+   "id": "SH1",
+   "guruh": "asosiy",
+   "mintaqa": "Qozog'iston",
+   "ekin": "sholi",
+   "manba": "Aibekkyzy va b., Eurasian Journal of Soil Science 15(2), 302-324 (2026)",
+   "havola": "https://doi.org/10.18393/ejss.1909238",
+   "bet": "Table 5 va Table 6",
+   "joy": "Sirdaryo quyi oqimi",
+   "yil": "2023-2025 (hosil), 2023-2024 (ECe)",
+   "nav": null,
+   "ec_usul": "ECe (to'yingan pasta)",
+   "ec_koef": 1.0,
+   "chuqurlik": "0-150 sm o'rtacha",
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "t/ga",
+   "izoh": "Variantlar sug'orish suvining sho'rligi bilan farq qiladi: hosilga suv ham bevosita ta'sir qilgan.",
+   "variantlar": [
+    {
+     "variant": "V1 daryo suvi",
+     "ec_bosh": 3.26,
+     "ec_oxir": 1.36,
+     "hosil": 6.56,
+     "blok": null
+    },
+    {
+     "variant": "V2 zovur suvi",
+     "ec_bosh": 4.1,
+     "ec_oxir": 1.94,
+     "hosil": 0.59,
+     "blok": null
+    },
+    {
+     "variant": "V3 aralash",
+     "ec_bosh": 3.64,
+     "ec_oxir": 1.6,
+     "hosil": 2.68,
+     "blok": null
+    },
+    {
+     "variant": "V4",
+     "ec_bosh": 3.56,
+     "ec_oxir": 1.5,
+     "hosil": 6.45,
+     "blok": null
+    },
+    {
+     "variant": "V5",
+     "ec_bosh": 4.01,
+     "ec_oxir": 1.82,
+     "hosil": 2.0,
+     "blok": null
+    }
+   ]
+  },
+  {
+   "id": "SH2",
+   "guruh": "asosiy",
+   "mintaqa": "Qozog'iston",
+   "ekin": "sholi",
+   "manba": "Ospanbayev va b., Caspian Journal of Environmental Sciences 23(3), 685-690 (2025)",
+   "havola": "https://doi.org/10.22124/cjes.2025.8945",
+   "bet": "Table 2 va Table 3",
+   "joy": "Ili vodiysi",
+   "yil": "2023-2024",
+   "nav": "Kazakhstan-3",
+   "ec_usul": "ECe",
+   "ec_koef": 1.0,
+   "chuqurlik": "0-30 sm",
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "t/ga",
+   "izoh": "Variantlar sug'orish usuli bilan farq qiladi. Maqola ichida nomuvofiqlik bor: suv sarfi x suv unumdorligi jadvaldagi hosilga teng emas (CF: 34500 x 0.24 = 8.3 t, jadvalda 6.2 t).",
+   "variantlar": [
+    {
+     "variant": "CF",
+     "ec_bosh": 6.2,
+     "ec_oxir": 8.9,
+     "hosil": 6.2,
+     "blok": null
+    },
+    {
+     "variant": "AWD",
+     "ec_bosh": 6.3,
+     "ec_oxir": 7.5,
+     "hosil": 6.0,
+     "blok": null
+    },
+    {
+     "variant": "DSR",
+     "ec_bosh": 6.1,
+     "ec_oxir": 6.8,
+     "hosil": 5.8,
+     "blok": null
+    },
+    {
+     "variant": "SDI",
+     "ec_bosh": 6.4,
+     "ec_oxir": 7.1,
+     "hosil": 6.1,
+     "blok": null
+    }
+   ]
+  },
+  {
+   "id": "J1",
+   "guruh": "asosiy",
+   "mintaqa": "O'zbekiston",
+   "ekin": "oq jo'xori",
+   "manba": "Sindarov va b., Discover Sustainability 7:1857 (2026)",
+   "havola": "https://doi.org/10.1007/s43621-026-04308-0",
+   "bet": "Table 4 (9-bet), Table 7 (11-bet)",
+   "joy": "Sirdaryo, Oqoltin",
+   "yil": "2023, 2024",
+   "nav": "Karabash",
+   "ec_usul": "EC1:5",
+   "ec_koef": 3.5,
+   "ec_koef_manba": "WUFMAS 1997, 14-bo'lim (mintaqa uchun o'rtacha 3-3.5); shu manba koeffitsiyent ishonchsizligini aytadi (5-bo'lim, Table 5.19: 1.0-4.9)",
+   "chuqurlik": "0-30 sm",
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "t/ga ko'k massa (don emas)",
+   "izoh": "Sho'r yuvilgan va yuvilmagan. Faqat bir xil sug'orish tartibi va bir yil ichida solishtiriladi (blok).",
+   "variantlar": [
+    {
+     "variant": "T1",
+     "ec_bosh": 4.88,
+     "ec_oxir": 4.16,
+     "hosil": 47.81,
+     "blok": "70-75-70 2023"
+    },
+    {
+     "variant": "T4",
+     "ec_bosh": 2.16,
+     "ec_oxir": 2.68,
+     "hosil": 58.21,
+     "blok": "70-75-70 2023"
+    },
+    {
+     "variant": "T2",
+     "ec_bosh": 4.88,
+     "ec_oxir": 4.16,
+     "hosil": 44.78,
+     "blok": "65-70-65 2023"
+    },
+    {
+     "variant": "T5",
+     "ec_bosh": 2.16,
+     "ec_oxir": 2.68,
+     "hosil": 60.9,
+     "blok": "65-70-65 2023"
+    },
+    {
+     "variant": "T3",
+     "ec_bosh": 4.88,
+     "ec_oxir": 4.16,
+     "hosil": 41.28,
+     "blok": "60-65-60 2023"
+    },
+    {
+     "variant": "T6",
+     "ec_bosh": 2.16,
+     "ec_oxir": 2.68,
+     "hosil": 53.34,
+     "blok": "60-65-60 2023"
+    },
+    {
+     "variant": "T1",
+     "ec_bosh": 4.88,
+     "ec_oxir": 4.16,
+     "hosil": 48.83,
+     "blok": "70-75-70 2024"
+    },
+    {
+     "variant": "T4",
+     "ec_bosh": 2.16,
+     "ec_oxir": 2.68,
+     "hosil": 57.64,
+     "blok": "70-75-70 2024"
+    },
+    {
+     "variant": "T2",
+     "ec_bosh": 4.88,
+     "ec_oxir": 4.16,
+     "hosil": 47.08,
+     "blok": "65-70-65 2024"
+    },
+    {
+     "variant": "T5",
+     "ec_bosh": 2.16,
+     "ec_oxir": 2.68,
+     "hosil": 59.77,
+     "blok": "65-70-65 2024"
+    },
+    {
+     "variant": "T3",
+     "ec_bosh": 4.88,
+     "ec_oxir": 4.16,
+     "hosil": 42.32,
+     "blok": "60-65-60 2024"
+    },
+    {
+     "variant": "T6",
+     "ec_bosh": 2.16,
+     "ec_oxir": 2.68,
+     "hosil": 53.88,
+     "blok": "60-65-60 2024"
+    }
+   ]
+  },
+  {
+   "id": "B1",
+   "guruh": "shartli",
+   "mintaqa": "O'zbekiston",
+   "ekin": "kuzgi bug'doy",
+   "manba": "Nurbekov va b., Agronomy 13:2974 (2023)",
+   "havola": "https://doi.org/10.3390/agronomy13122974",
+   "bet": "Table 1 va Table 3",
+   "joy": "Buxoro",
+   "yil": "2021-2023",
+   "nav": null,
+   "ec_usul": "dS/m, usuli (ECe yoki EC1:5) ko'rsatilmagan",
+   "ec_koef": 1.0,
+   "chuqurlik": "0-25 sm",
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "t/ga",
+   "izoh": "3-shart (ECe) tasdiqlanmagan, shuning uchun asosiy hisobga kirmaydi. Shudgorsiz ekish ta'siri EC ta'siridan ajratilmagan.",
+   "variantlar": [
+    {
+     "variant": "CT shudgor",
+     "ec_bosh": null,
+     "ec_oxir": 8.8,
+     "hosil": 6.76,
+     "blok": null
+    },
+    {
+     "variant": "NT shudgorsiz",
+     "ec_bosh": null,
+     "ec_oxir": 7.4,
+     "hosil": 7.94,
+     "blok": null
+    }
+   ]
+  },
+  {
+   "id": "B2",
+   "guruh": "shartli",
+   "mintaqa": "O'zbekiston",
+   "ekin": "makkajo'xori",
+   "manba": "Nurbekov va b., Agronomy 13:2974 (2023)",
+   "havola": "https://doi.org/10.3390/agronomy13122974",
+   "bet": "Table 1 va Table 3",
+   "joy": "Buxoro",
+   "yil": "2021-2023",
+   "nav": null,
+   "ec_usul": "dS/m, usuli (ECe yoki EC1:5) ko'rsatilmagan",
+   "ec_koef": 1.0,
+   "chuqurlik": "0-25 sm",
+   "ph": null,
+   "esp": null,
+   "hosil_birligi": "t/ga",
+   "izoh": "3-shart (ECe) tasdiqlanmagan, shuning uchun asosiy hisobga kirmaydi. Shudgorsiz ekish ta'siri EC ta'siridan ajratilmagan.",
+   "variantlar": [
+    {
+     "variant": "CT shudgor",
+     "ec_bosh": null,
+     "ec_oxir": 8.8,
+     "hosil": 11.87,
+     "blok": null
+    },
+    {
+     "variant": "NT shudgorsiz",
+     "ec_bosh": null,
+     "ec_oxir": 7.4,
+     "hosil": 14.14,
+     "blok": null
+    }
+   ]
+  }
+ ],
+ "chiqarilgan": [
+  {
+   "manba": "10.51886/1999-740X_2025_2_35",
+   "nima": "paxta, Maktaral",
+   "sabab": "tuzlar % da, EC yo'q (kuchsiz sho'r 5.68, o'rtacha sho'r 4.68 t/ga)"
+  },
+  {
+   "manba": "10.51886/1999-740X_2025_1_56",
+   "nima": "makkajo'xori, Shaulder",
+   "sabab": "bitta sho'rlanish darajasi, EC yo'q"
+  },
+  {
+   "manba": "10.14976/jals.25.3_269",
+   "nima": "makkajo'xori va oq jo'xori, Xo'jayli",
+   "sabab": "sho'rlanish TDS (g/l) bilan, EC yo'q; tuproq tarkibi ham farq qiladi"
+  },
+  {
+   "manba": "10.70728/jopen.be.0226.003",
+   "nima": "bug'doy, Surxondaryo va Buxoro",
+   "sabab": "EC usuli yo'q, hosil sho'rlanish sinfiga ajratilmagan, viloyatlar farqi aralashgan"
+  },
+  {
+   "manba": "10.32743/unichem.2025.132.6.20029",
+   "nima": "bug'doy, Xorazm",
+   "sabab": "bir yilda bitta EC, variantlar ekish muddati bilan farq qiladi"
+  },
+  {
+   "manba": "10.3390/world6010001",
+   "nima": "makkajo'xori, Sirdaryo",
+   "sabab": "tuzlar % da, EC yo'q"
+  },
+  {
+   "manba": "10.37501/soilsa/187978",
+   "nima": "paxta va beda, Janubiy Qozog'iston",
+   "sabab": "variant bo'yicha tuproq EC si yo'q, faqat suv minerallashuvi"
+  },
+  {
+   "manba": "10.18393/ejss.2016819",
+   "nima": "makkajo'xori va paxta, Qozog'iston",
+   "sabab": "bitta EC profili"
+  },
+  {
+   "manba": "10.3390/soilsystems10120153",
+   "nima": "oddiy loviya, O'zbekiston",
+   "sabab": "ekin 14 ekin ichida yo'q"
+  },
+  {
+   "manba": "10.12911/22998993/216001",
+   "nima": "paxta, Qoraqalpog'iston",
+   "sabab": "maqolaning o'zida EC o'lchanmagani aytilgan"
+  },
+  {
+   "manba": "10.3389/fsufs.2026.1818891",
+   "nima": "ingichka tolali paxta, Surxondaryo",
+   "sabab": "EC tuz foizidan taxminiy hisoblangan, bitta daraja"
+  },
+  {
+   "manba": "10.3389/fagro.2021.659722",
+   "nima": "paxta, Sirdaryo",
+   "sabab": "EC1:1 egat bo'ylab o'lchangan, variant bo'yicha ikki daraja yo'q"
+  },
+  {
+   "manba": "J. Cotton Research 9:22 (2026)",
+   "nima": "paxta, Buxoro",
+   "sabab": "bitta EC"
+  },
+  {
+   "manba": "Plant Science Today (2022), Khaitov va b.",
+   "nima": "oq jo'xori, Chimboy",
+   "sabab": "bitta sho'rlanish oralig'i"
+  },
+  {
+   "manba": "Devkota va b., Xorazm 2007-2009",
+   "nima": "paxta, bug'doy, makkajo'xori",
+   "sabab": "tuproq eritmasi EC si; hosil jadvali maqolada yo'q"
+  },
+  {
+   "manba": "FAO/TCP/3102",
+   "nima": "bug'doy, Qoraqalpog'iston",
+   "sabab": "tuz % da, EC yo'q"
+  },
+  {
+   "manba": "10.3390/ijpb17080065",
+   "nima": "paxta, Qozog'iston",
+   "sabab": "laboratoriya (iqlim kamerasi)"
+  },
+  {
+   "manba": "WUFMAS 1997, Table 14.4",
+   "nima": "barcha ekinlar",
+   "sabab": "hosil yo'qotish FAO formulasidan hisoblangan, o'lchanmagan"
+  }
+ ],
+ "matni_olinmagan": [
+  {
+   "manba": "10.1051/bioconf/20236504004",
+   "nima": "kuzgi bug'doy, Sirdaryo: sho'rlanmagan, kuchsiz, o'rtacha",
+   "sabab": "sayt CAPTCHA bilan himoyalangan"
+  },
+  {
+   "manba": "10.1051/e3sconf/202340101004",
+   "nima": "kuzgi bug'doy, Sirdaryo: kuchsiz, o'rtacha, kuchli",
+   "sabab": "sayt CAPTCHA bilan himoyalangan"
+  },
+  {
+   "manba": "10.1051/e3sconf/202447700101",
+   "nima": "beda, kungaboqar, oq jo'xori, tariq: 3 daraja",
+   "sabab": "sayt CAPTCHA bilan himoyalangan"
+  },
+  {
+   "manba": "10.1051/e3sconf/202125803015",
+   "nima": "paxta 'Buxoro-102', Qashqadaryo",
+   "sabab": "sayt CAPTCHA bilan himoyalangan"
+  },
+  {
+   "manba": "10.1051/e3sconf/202125803027",
+   "nima": "beda, kungaboqar, oq jo'xori, lavlagi: 3 daraja",
+   "sabab": "sayt CAPTCHA bilan himoyalangan"
+  },
+  {
+   "manba": "10.1007/s10795-007-9020-8",
+   "nima": "oq jo'xori, Qoraqalpog'iston: 3 daraja",
+   "sabab": "pullik"
+  },
+  {
+   "manba": "10.1016/j.agee.2010.04.005",
+   "nima": "paxta, Sirdaryo",
+   "sabab": "pullik"
+  }
+ ]
+}
