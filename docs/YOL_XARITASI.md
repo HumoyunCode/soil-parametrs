@@ -31,7 +31,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T24 | 8 yangi ekin (kungaboqar, soya, mosh, sabzi, piyoz, pomidor, arpa, oq jo'xori) uchun manbali jadval: `scripts/t24_yangi_ekinlar.py`, `data/yangi_ekinlar_t24.json`, hisobot `docs/T24_yangi_ekinlar.md` | Claude Code | T19 | tugadi, Humoyun tasdiqladi (2026-12-22); ekish oylari 7 ekinda bor (`data/mahalliy_talablar.json`), kungaboqarda yo'q (`null`); 13 test | 2026-12-22 |
 | T25 | `MODEL.md` v2: γ = 1 (oldindan belgilangan), ekinga xos μ, GAEZ ballari 90/70/50, ECe FAO Maas–Hoffman, 14 ekin | Claude Code | T24 tasdig'i | tugadi (v2.1, agronomik tuzatishlar bilan), Humoyun tasdiqladi (2026-12-22); v1 matni `docs/MODEL_v1.md` da | 2026-12-22 |
 | T26 | v2 kodi va testlari (`gibrid_v2.py`, `gibrid_v2_tavsiya.py`, `data/ekin_parametrlari_v2.json`, `model=gibrid_v2`, portalda "Gibrid v2"); γ = 0, 0.5, kosinus, Khiddir, Storie taqqoslash uchun qoladi | Claude Code | T25 | tugadi; 669 Python + 87 JS test | 2026-12-22 |
-| T27 | Validatsiya: hali ko'rilmagan Remelgado nuqtalari va GAEZ v5 (14 ekin) | — | T26 | rejada | 2026-12-22 |
+| T27 | Validatsiya: hali ko'rilmagan Remelgado nuqtalari va GAEZ v5 (14 ekin) | Claude Code | T26 | hisoblandi: 5 mezondan 3 tasi o'tdi (`docs/T27_natija.md`); sezgirlik tahlilining bir qismi qoldi | 2026-12-22 |
 | T28 | Agronomlarning ko'r-ko'rona bahosi (5+ agronom, 30–40 nuqta) | Humoyun (agronomlar) | T26 | rejada | 2026-12-22 |
 | T29 | Kartoshka: Nanay va G'ova nuqtalari | — | T26 | rejada | 2026-12-22 |
 | T30 | Maqola: JAMRIS ning 4 rad sababi bo'yicha | — | T27–T29 | rejada | 2026-12-22 |
