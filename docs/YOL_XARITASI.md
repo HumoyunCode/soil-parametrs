@@ -28,6 +28,13 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T21 | Laboratoriya ma'lumotlarini qo'lda va Excel shablon orqali kiritish (usul farqlari: pH suv/KCl, EC 1:5/ECe, Tyurin gumusi, Kachinskiy teksturasi; o'tkazish formulalari manbali) | — | T19 | rejada | 2026-12-21 |
 | T22 | Xaritada dala chegarasini chizish: maydon bo'yicha tuproq/EC hisobi, ekin bo'yicha mos maydon ulushi | — | T19 | rejada | 2026-12-21 |
 | T23 | Tuproq datchiklari bo'limi (datchik modeli va formati Humoyundan) | — | T21 | rejada | 2026-12-21 |
+| T24 | 8 yangi ekin (kungaboqar, soya, mosh, sabzi, piyoz, pomidor, arpa, oq jo'xori) uchun manbali jadval: `scripts/t24_yangi_ekinlar.py`, `data/yangi_ekinlar_t24.json`, hisobot `docs/T24_yangi_ekinlar.md` | Claude Code | T19 | jadval tayyor, Humoyun ko'rib chiqadi; ekish oylariga manba yo'q (`null`); +10 test | 2026-12-22 |
+| T25 | `MODEL.md` v2: γ = 1 (oldindan belgilangan), ekinga xos μ, GAEZ ballari 90/70/50, ECe FAO Maas–Hoffman, 14 ekin | — | T24 tasdig'i | rejada | 2026-12-22 |
+| T26 | v2 kodi va testlari; γ = 0, 0.5, kosinus, Khiddir, Storie taqqoslash uchun qoladi | — | T25 | rejada | 2026-12-22 |
+| T27 | Validatsiya: hali ko'rilmagan Remelgado nuqtalari va GAEZ v5 (14 ekin) | — | T26 | rejada | 2026-12-22 |
+| T28 | Agronomlarning ko'r-ko'rona bahosi (5+ agronom, 30–40 nuqta) | Humoyun (agronomlar) | T26 | rejada | 2026-12-22 |
+| T29 | Kartoshka: Nanay va G'ova nuqtalari | — | T26 | rejada | 2026-12-22 |
+| T30 | Maqola: JAMRIS ning 4 rad sababi bo'yicha | — | T27–T29 | rejada | 2026-12-22 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```
@@ -61,3 +68,9 @@ Farg'ona poligonlari yillar bo'yicha: 2011 yil 213 ta, 2015 yil 311 ta, 2016 yil
 - Tartib: model (T18–T19) → GAEZ bilan solishtirish (T20) → laboratoriya (T21) → dala chizish (T22) → datchiklar (T23).
 - Model bitta, uchta kirish rejimi (ochiq manba, datchik, laboratoriya) bir xil hisobni ishlatadi; natijada har omil manbasi va aniqligi ko'rsatiladi.
 - Ilmiy yangilik GAEZ ga nisbatan: dala darajasi, kuzatilgan mavsum ob-havosi, mahalliy parametrlar, uchta kirish rejimi, foydalanuvchi chizgan dala.
+
+### 2026-12-22: Model v2 yo'nalishi (Humoyun tasdiqladi)
+- Formula o'zgarmaydi: S = 100·K·min(μ)^γ·WGM^(1−γ). γ = 1 oldindan belgilanadi, kalibrlanmaydi; γ = 0 va 0.5 taqqoslash uchun ko'rsatiladi.
+- Sabab: kalibrlash 4 guruhdan 3 tasida γ = 0 ni tanlagan, bunda model sho'rlanishni deyarli sezmaydi (EC = 16 da g'o'za 86, bug'doy 79).
+- 8 yangi ekin qo'shiladi (T24). Model tavsiya beradi, ekilgan ekinni yoki hosilni bashorat qilmaydi.
+- `MODEL.md` T24 jadvali ko'rib chiqilgandan keyin o'zgaradi.
