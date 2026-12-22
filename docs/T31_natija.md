@@ -35,18 +35,35 @@ Shartli guruh (EC usuli maqolada yozilmagan, Buxoro bug'doy va makkajo'xori) qo'
 - Rasm nuqtalari PDF dan olindi va manbaning o'z tenglamasi bilan tekshirildi (P1: R² 0.1867, manbada 0.1865; P2: 0.685, manbada 0.683). P2 da 2 nuqta qisman yopiq, ularsiz natija deyarli o'zgarmaydi (0.602).
 - EC ikki marta o'lchangan bo'lsa, mavsum boshi va oxirining o'rtachasi olindi. Bu qoida bayonnomada yo'q edi, ball hisoblanishidan oldin ma'lumot fayliga yozildi.
 
-## Matni olinmagan, lekin mos bo'lishi mumkin bo'lgan ishlar
+## To'ldirish: Humoyun yuklagan 5 maqola (2026-12-22)
+Ma'lumot ball hisoblanishidan oldin commit qilingan (`3580dc3`). **Asosiy xulosa o'zgarmadi: 5 tajriba, dalil yetarli emas.** Beshtadan bittasida dS/m raqami bor, u ham qat'iy shartga javob bermaydi.
+
+**BG1, kuzgi bug'doy, Sirdaryo Xovos** ([10.1051/e3sconf/202340101004](https://doi.org/10.1051/e3sconf/202340101004), Fig. 3): shartli guruhga qo'yildi. EC qanday o'lchangani yozilmagan, o'qda yaxlit sonlar turadi, matn rasmga zid (matnda 2–12 dS/m da hosil 80–100 %, rasmda 12 dS/m da deyarli nol), eng chap nuqtalar esa sizot suvi rasmidagi qiymatlar bilan bir xil. Natija: 12 nuqta, E1 = 0.947, xato FAO 0.355, Duxovniy 0.184.
+
+Asosiy va shartli birga: 8 tajriba, E1 = 0.744 (0.526–0.925). Son jihatdan bu mezondan o'tadi, lekin **"o'tdi" deb yozilmaydi**: 3 ta shartli tajribada o'lchangan ECe tasdiqlanmagan, B1 va B2 esa bitta ishdan va shudgorsiz ekish ta'siri bilan aralashgan.
+
+### Sinf bo'yicha hosil (bayonnomadan tashqari, izlanish)
+Qolgan ishlarda EC yo'q, faqat sho'rlanish sinfi berilgan. "O'rtacha sho'r" yerdagi hosilning "kuchsiz sho'r" yerdagiga nisbati shkalalar bilan solishtirildi. Shkalalar sinf o'rtasida olindi (6 va 3 dS/m, D04).
+
+| Ekin, joy | Manba | Kuzatilgan | FAO | Duxovniy |
+|---|---|---|---|---|
+| paxta, Qashqadaryo | [10.1051/e3sconf/202125803015](https://doi.org/10.1051/e3sconf/202125803015) | 0.74 | 1.00 | 0.75 |
+| paxta, Maktaral | [10.51886/1999-740X_2025_2_35](https://doi.org/10.51886/1999-740X_2025_2_35) | 0.82 | 1.00 | 0.75 |
+| kuzgi bug'doy, Guliston, Andijon-2 | [10.1051/bioconf/20236504004](https://doi.org/10.1051/bioconf/20236504004) | 0.62 | 1.00 | 0.63 |
+| kuzgi bug'doy, Guliston, Andijon-4 | shu manba | 0.62 | 1.00 | 0.63 |
+| beda, Oqoltin | [10.1051/e3sconf/202125803027](https://doi.org/10.1051/e3sconf/202125803027) | 0.74 | 0.76 | 0.76 |
+| kungaboqar, Oqoltin | shu manba | 0.85 | 0.94 | — |
+| oq jo'xori (silos), Oqoltin | shu manba | 0.87 | 1.00 | — |
+
+Paxta va bug'doyda FAO o'rtacha sho'r yerda yo'qotish yo'q deydi, kuzatuvda esa hosil 18–38 % kam. Duxovniy shkalasi bunga yaqin. Cheklov: maqolalardagi sinf tuz foizi bilan belgilangan, uning 3 va 6 dS/m ga to'g'ri kelishi faraz; Qashqadaryoda sizot suvi chuqurligi ham farq qilgan.
+
+## Matni olinmagan ishlar
 | DOI | Nima | Sabab |
 |---|---|---|
-| 10.1051/bioconf/20236504004 | kuzgi bug'doy, Sirdaryo, 3 sho'rlanish darajasi | sayt CAPTCHA |
-| 10.1051/e3sconf/202340101004 | kuzgi bug'doy, Sirdaryo, 3 daraja | sayt CAPTCHA |
-| 10.1051/e3sconf/202447700101 | beda, kungaboqar, oq jo'xori, tariq, 3 daraja | sayt CAPTCHA |
-| 10.1051/e3sconf/202125803027 | beda, kungaboqar, oq jo'xori, 3 daraja | sayt CAPTCHA |
-| 10.1051/e3sconf/202125803015 | paxta "Buxoro-102", Qashqadaryo | sayt CAPTCHA |
 | 10.1007/s10795-007-9020-8 | oq jo'xori, Qoraqalpog'iston, 3 daraja | pullik |
 | 10.1016/j.agee.2010.04.005 | paxta, Sirdaryo | pullik |
 
-Birinchi beshtasi ochiq maqola, brauzerda qo'lda yuklab olish mumkin. Ularda ECe raqami borligi hali noma'lum. O'qib chiqarilgan 18 manba sababi bilan `data/t31_tajribalar.json` da.
+O'qib chiqarilgan 22 manba sababi bilan `data/t31_tajribalar.json` da.
 
 ## Qaror kerak (Humoyun)
-Parametrlar o'zgartirilmadi. Paxta ECe chegarasini mintaqaviy (Duxovniy) shkalaga almashtirish masalasi ochiq: P2 buni qo'llaydi, P1 esa bu fikrni aniq qo'llab-quvvatlamaydi.
+Parametrlar o'zgartirilmadi. Paxta va kuzgi bug'doy uchun ECe shkalasi masalasi ochiq: P2, BG1 va sinf bo'yicha ma'lumot Duxovniyni qo'llaydi, P1 (WUFMAS) paxta bo'yicha aniq javob bermaydi. Shkala almashtirilsa, bu T31 natijasini ko'rib qilingan o'zgarish bo'ladi: yangi versiya (v2.2) deb yoziladi, T31 uni tasdiqlovchi dalil sifatida ishlatilmaydi va T27 qayta hisoblanadi.

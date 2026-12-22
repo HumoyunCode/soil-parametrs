@@ -77,6 +77,17 @@ def hisobla(t, q=None):
             "ortiqcha_fao": float(np.mean([m - y for m, y in zip(fao, qu)]))}
 
 
+def sinf_nisbati(x):
+    """O'rtacha sho'r / kuchsiz sho'r hosil nisbati: (kuzatilgan, FAO, Duxovniy). Sinf o'rtasi 6 va 3 dS/m (D04).
+
+    EC o'lchanmagan, shuning uchun bu E1 va E2 ga kirmaydi.
+    """
+    e = gibrid_v2.yukla()["ekinlar"][x["ekin"]]["ec"]
+    fao = [gibrid_model.maas_hoffman(c, e["t"], e["b"]) for c in (6.0, 3.0)]
+    dux = [gibrid_v2.ec_duxovniy(c, e) for c in (6.0, 3.0)]
+    return x["hosil"]["ortacha"] / x["hosil"]["kuchsiz"], fao[0] / fao[1], None if None in dux else dux[0] / dux[1]
+
+
 def bootstrap(e1):
     e1 = np.array(e1, float)
     r = np.random.default_rng(URUG).integers(0, len(e1), (BOOTSTRAP, len(e1)))
@@ -101,7 +112,7 @@ def main():
     for nom, g in (("asosiy", ("asosiy",)), ("asosiy + shartli", ("asosiy", "shartli"))):
         e = [r["e1"] for r in natija.values() if r["guruh"] in g]
         m, oraliq = bootstrap(e)
-        print(f"{nom}: {len(e)} tajriba, E1 = {m:.3f} ({oraliq[0]:.3f}-{oraliq[1]:.3f}) -> {xulosa(e)}")
+        print(f"{nom}: {len(e)} tajriba, E1 = {m:.3f} ({oraliq[0]:.3f}-{oraliq[1]:.3f}) -> {xulosa(e) if g == ("asosiy",) else "xulosa chiqarilmaydi (o'lchangan ECe tasdiqlanmagan)"}")
     print("sezgirlik:")
     T = {t["id"]: t for t in d["tajribalar"]}
     for nom, t, sh in (("P1 EC=0 nuqtalarsiz", "P1", lambda x: x[0] > 0.05), ("P1 hosili nol 2 dalasiz", "P1", lambda x: x[1] > 0),
@@ -115,6 +126,11 @@ def main():
     for a, b in ((4, 5), (5, 7.7), (7.7, 12)):
         y = [x[1] for x in q if a <= x[0] < b]
         print(f"  P2 ECe {a}-{b}: n={len(y)} nisbiy hosil o'rtacha {np.mean(y):.2f}")
+    r = hisobla(T["BG1"], [x for x in qatorlar(T["BG1"]) if x[0] < 12])
+    print("  BG1 ECe < 12", r["n"], f(r["e1"]), f(r["mae_fao_umumiy"]), f(r["mae_dux"]))
+    print("sinf bo'yicha (EC o'lchanmagan, hisobga kirmaydi): o'rtacha/kuchsiz hosil nisbati, FAO, Duxovniy")
+    for x in d["sinf_boyicha"]["qatorlar"]:
+        print(" ", x["ekin"], x["joy"], *(f(v) for v in sinf_nisbati(x)))
 
 
 if __name__ == "__main__":

@@ -55,3 +55,15 @@ def test_xulosa_tajriba_soni_kam_bolsa():
     assert t31.xulosa([1.0] * 7) == "dalil yetarli emas"
     assert t31.xulosa([1.0] * 8) == "o'tdi"
     assert t31.xulosa([0.5] * 8) == "o'tmadi"
+
+
+def test_sinf_boyicha_alohida_va_ec_siz():
+    s = D["sinf_boyicha"]["qatorlar"]
+    assert s and all(x["manba"] and x["ekin"] in gibrid_v2.yukla()["ekinlar"] and "ec_bosh" not in x for x in s)
+    kuz, fao, dux = t31.sinf_nisbati({"ekin": "g'o'za", "hosil": {"kuchsiz": 40.0, "ortacha": 30.0}})
+    assert (kuz, fao) == (0.75, 1.0) and dux == pytest.approx(0.72 / 0.96)
+    assert t31.sinf_nisbati({"ekin": "oq jo'xori", "hosil": {"kuchsiz": 2.0, "ortacha": 1.0}})[2] is None
+
+
+def test_bg1_shartli_guruhda():
+    assert T["BG1"]["guruh"] == "shartli" and len(t31.qatorlar(T["BG1"])) == 12
