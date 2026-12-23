@@ -11,3 +11,5 @@ climate_data/recent_201*.json.gz
 validatsiya/natija_*/
 !validatsiya/natija_16/
 validatsiya/natija_16/kesh/
+
+frontend/node_modules/

@@ -1,8 +1,18 @@
-/* static/js/dala.js sof funksiyalari. Ishga tushirish: node tests/js/run_dala_tests.js */
+/* frontend/src dagi sof funksiyalar (Node 22.18+ TypeScript'ni o'zi o'qiydi). Ishga tushirish: node tests/js/run_dala_tests.js */
 "use strict";
 const assert = require("assert");
 const path = require("path");
-const d = require(path.join(__dirname, "..", "..", "static", "js", "dala.js"));
+const src = path.join(__dirname, "..", "..", "frontend", "src");
+const d = Object.assign({}, ...["geo.ts", "matn.ts", "natija.ts"].map((f) => require(path.join(src, f))));
+
+const ekin = (o) => ({
+  ekin: "g'o'za", ekin_nom: "G'o'za (paxta)", takroriy: false, S: 93.3, sinf: "S1", sabab: null, min_omil: null, yoq_omillar: [], parametr_yoq: [],
+  toliq_emas: false, mu: { ph: 1, ec: 1, esp: null, harorat: 1, sovuqsiz: null }, t_mavsum: 28, yaxshilash: [], ogoh: [], ...o,
+});
+const natija = (ekinlar, o) => ({
+  manba: "ochiq", ekinlar, eslatmalar: [], davr: "2025-10 - 2026-09", sovuqsizKun: 201, ph: 7.4, ece: [1, 1], esp: 2,
+  tuproqManba: "t", ecManba: "e", joy: [39.85, 64.35], ...o,
+});
 
 const kv = [[41, 65], [41, 65.001], [41.001, 65.001], [41.001, 65]];
 const tests = {
@@ -32,22 +42,70 @@ const tests = {
   "gap matni bosqichlari"() {
     assert(/bir burchagini/.test(d.gapMatni([])));
     assert(/Keyingi/.test(d.gapMatni(kv.slice(0, 2))));
-    assert(/0\.9 gektar/.test(d.gapMatni(kv)));
+    assert(/0,93 gektar/.test(d.gapMatni(kv)));
     assert(/kesishib/.test(d.gapMatni([kv[0], kv[2], kv[1], kv[3]])));
   },
   "davr matni"() {
     assert.strictEqual(d.davrMatni("2025-10 - 2026-09"), "10.2025\u00a0\u2013\u00a009.2026");
   },
-  "ekin: ball yo'q bo'lsa son ko'rsatilmaydi"() {
-    const y = d.ekinKorinishi({ S: null, sinf: null, sabab: null });
-    assert.strictEqual(y.sinf, "");
-    assert(!/\d/.test(y.izoh));
-    const b = d.ekinKorinishi({ S: 77.4, sinf: "S2", sabab: "yer sho'r" });
-    assert.deepStrictEqual([b.nomi, b.joy, b.izoh], ["Mos", 77.4, "77 ball · yer sho'r"]);
-    const o = d.ekinKorinishi({ S: 59.2, sinf: "S3", sabab: "yer sho'r", oraliq: { S: [59.2, 77.4], sinf: ["S3", "S2"] } });
-    assert.deepStrictEqual([o.nomi, o.sinf, o.joy, Math.round(o.eni), o.izoh], ["Kam mos \u2013 Mos", "S3", 59.2, 18, "59\u201377 ball · yer sho'r"]);
-    assert(/^89 ball/.test(d.ekinKorinishi({ S: 89.6, sinf: "S2", sabab: null }).izoh));
-    assert.strictEqual(d.ekinKorinishi({ S: 0, sinf: "N", sabab: "yer sho'r" }).nomi, "Mos emas");
+  "tayyor dala: kesishgan yoki yuzasiz shakl emas"() {
+    assert.strictEqual(d.dalaTayyor(kv), true);
+    [kv.slice(0, 2), [kv[0], kv[2], kv[1], kv[3]], [[40, 65], [40.01, 65.01], [40.02, 65.02]]].forEach((n) => assert.strictEqual(d.dalaTayyor(n), false));
+  },
+  "sonlar vergul bilan, oraliq bitta songa tushsa bitta yoziladi"() {
+    assert.deepStrictEqual([d.vergul(93.3), d.vergul(8), d.vergul(64.35137, 5)], ["93,3", "8", "64,35137"]);
+    assert.deepStrictEqual([d.oraliqMatni([4.2, 7.98]), d.oraliqMatni([1, 1])], ["4,2\u20138", "1"]);
+  },
+  "guruh: shartli va shartsiz ekinlar, asosiy va takroriy"() {
+    const mk = ekin({ ekin: "makka", ekin_nom: "Makka" }), kar = ekin({ ekin: "kartoshka", ekin_nom: "Kartoshka", S: 82, sinf: "S2", sabab: "yer ishqoriy" });
+    const g = d.guruhla(natija([
+      mk, { ...mk, takroriy: true, ekin_nom: "Makka (takroriy)" }, ekin({ ekin: "sholi", ekin_nom: "Sholi", sabab: "yer ishqoriy", ogoh: ["faqat suv yetarli bo'lsa"] }),
+      kar, { ...kar, takroriy: true, ekin_nom: "Kartoshka (takroriy)", S: 48.1, sinf: "N", sabab: "mavsum issiq" }]));
+    assert.deepStrictEqual(g.map((x) => [x.sinf, x.soni]), [["S1", 2], ["S2", 1], ["N", 1]]);
+    assert.deepStrictEqual(g[0].sodda.map((x) => x.nom), ["Makka"]);
+    assert.deepStrictEqual(g[0].izohli.map((x) => x.izoh), ["faqat suv yetarli bo'lsa"]);      // juda mosda kichik sabab yozilmaydi
+    assert.deepStrictEqual([g[1].izohli[0].izoh, g[2].izohli[0].nom], ["yer ishqoriy", "Kartoshka (takroriy)"]);
+    assert.strictEqual(d.sarlavha(g), "Bu yerga 2 ekin juda mos");
+  },
+  "guruh: ob-havosiz takroriy ekish chiqmaydi, ball yo'q ekin alohida"() {
+    const g = d.guruhla(natija([ekin({ takroriy: true, sinf: "N" }), ekin({ S: null, sinf: null })], { davr: null }));
+    assert.deepStrictEqual(g.map((x) => [x.sinf, x.nomi, x.soni]), [[null, "Hisoblanmadi", 1]]);
+    assert(!/\d/.test(g[0].izohli[0].izoh));
+    assert.strictEqual(d.sarlavha(g), "Mos ekin topilmadi");
+  },
+  "EC oralig'i: yomonroq sinfda turadi, yaxshisi ham aytiladi"() {
+    const e = ekin({ S: 56.3, sinf: "S3", sabab: "yer sho'r", min_omil: "ec", oraliq: { S: [56.3, 83.9], sinf: ["S3", "S2"] } });
+    const n = natija([e], { manba: "lab", ece: [4.2, 7.98] }), g = d.guruhla(n);
+    assert.deepStrictEqual([g[0].sinf, g[0].izohli[0].izoh], ["S3", "yer sho'r; \"Mos\" bo'lishi ham mumkin"]);
+    assert.strictEqual(d.ballMatni(e), "56,3\u201383,9 ball, S3\u2013S2");
+    assert(/yuqori chegarasi/.test(d.omilIzohi(n, e)));
+    assert.strictEqual(d.kirishMatni(n), "pH 7,4, sho'rlanish (ECe) 4,2\u20138");
+  },
+  "maslahat: qavs ichi olinadi, hammaga tegishli bo'lmasa ekin yoziladi"() {
+    const y = (c) => [`organik modda kam (uglerod 0.56 %, yaxshi daraja ${c} % dan): organik o'g'it foydali`];
+    const a = ekin({ yaxshilash: y("1.2") }), b = ekin({ ekin: "soya", ekin_nom: "Soya", yaxshilash: y("0.8") }), v = ekin({ ekin: "mosh", ekin_nom: "Mosh" });
+    assert.deepStrictEqual(d.maslahatlar(natija([a, b])), ["Organik modda kam: organik o'g'it foydali."]);
+    assert.deepStrictEqual(d.maslahatlar(natija([a, b, v])), ["Organik modda kam: organik o'g'it foydali. Bu quyidagilar uchun: G'o'za (paxta), Soya."]);
+    assert(/Bu 5 mos ekindan 4 tasiga tegishli\.$/.test(d.maslahatlar(natija([a, b, a, b, v]))[0]));
+    assert.deepStrictEqual(d.maslahatlar(natija([ekin({ sinf: "N", yaxshilash: y("1") })])), []);
+  },
+  "omillar: yo'q qiymat va yo'q chegara farqlanadi"() {
+    const e = ekin({ parametr_yoq: ["esp"], mu: { ph: 0.933, ec: null, esp: null, harorat: 1, sovuqsiz: 1 } });
+    const q = Object.fromEntries(d.omillar(natija([e], { ece: null, sovuqsizKun: null }), e).map((o) => [o.nomi, [o.qiymat, o.moslik]]));
+    assert.deepStrictEqual(q["pH"], ["7,4", "0,933"]);
+    assert.deepStrictEqual(q["Sho'rlanish (ECe)"], ["ma'lumot yo'q", "hisobda yo'q"]);
+    assert.deepStrictEqual(q["Natriy (ESP)"], ["2 %", "chegara yo'q"]);
+    assert.deepStrictEqual(q["Sovuqsiz davr"], ["bor", "1,000"]);
+  },
+  "taqqoslash: faqat boshqa modelda ham bor ekinlar"() {
+    const v2 = [ekin(), ekin({ ekin: "soya", ekin_nom: "Soya", S: 100 }), ekin({ ekin: "mosh", ekin_nom: "Mosh" }), ekin({ takroriy: true })];
+    assert.deepStrictEqual(d.solishtir(v2, [ekin({ S: 87 })], [{ ekin: "Soya", percent: 65.8 }, { ekin: "Mosh (takroriy)", percent: 84.8 }]), [
+      { nom: "G'o'za (paxta)", v2: 93.3, v1: 87, kosinus: null }, { nom: "Soya", v2: 100, v1: null, kosinus: 65.8 }]);
+  },
+  "CSV: bo'sh qiymat bo'sh qoladi"() {
+    const q = d.csv(natija([ekin({ S: null, sinf: null })])).split("\r\n");
+    assert.strictEqual(q[0].split(",").length, q[1].split(",").length);
+    assert(q[1].startsWith("G'o'za (paxta),,,,,,1,1,1,,,ochiq,39.85,64.35,"), q[1]);
   },
 };
 let yiqildi = 0;

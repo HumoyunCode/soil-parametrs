@@ -1,5 +1,6 @@
 """T21: laboratoriya raqamlari, Excel shabloni va /api/lab (tarmoqsiz)."""
 import io
+import json
 import re
 import shutil
 import subprocess
@@ -121,6 +122,7 @@ def test_dala_sahifasi_va_js():
     js = (ROOT / "static" / "js" / "dala.js").read_text(encoding="utf-8")
     idlar = set(re.findall(r'\bid="([^"]+)"', r.text))
     assert set(re.findall(r'\$\("([^"]+)"\)', js)) <= idlar
+    assert {f"{m}{q}" for m in ("ph", "ec") for q in ("", "Izoh", "Maydon", "Shkala")} <= idlar      # JS da nomi yig'iladigan id'lar
     assert set(re.findall(r'<option value="([^"]+)"', r.text)) == set(lab.sozlama()["ec_turlari"])
 
 
@@ -128,3 +130,16 @@ def test_dala_sahifasi_va_js():
 def test_dala_js_funksiyalari():
     p = subprocess.run(["node", str(ROOT / "tests" / "js" / "run_dala_tests.js")], capture_output=True, text=True, encoding="utf-8", timeout=60)
     assert p.returncode == 0, p.stdout + p.stderr
+
+
+ESBUILD = ROOT / "frontend" / "node_modules" / "esbuild" / "bin" / "esbuild"
+
+
+@pytest.mark.skipif(shutil.which("node") is None or not ESBUILD.exists(), reason="frontend vositalari o'rnatilmagan (frontend/: npm install)")
+def test_yigilgan_dala_js_manbaga_mos():
+    """static/js/dala.js gitda turadi: manba o'zgarib, `npm run yig` unutilsa shu test yiqiladi."""
+    buyruq = json.loads((ROOT / "frontend" / "package.json").read_text(encoding="utf-8"))["scripts"]["yig"].split()
+    arg = [a for a in buyruq[1:] if not a.startswith("--outfile")]
+    p = subprocess.run(["node", str(ESBUILD), *arg], cwd=ROOT / "frontend", capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert p.returncode == 0, p.stderr
+    assert p.stdout == (ROOT / "static" / "js" / "dala.js").read_text(encoding="utf-8")
