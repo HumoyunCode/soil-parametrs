@@ -24,6 +24,7 @@ function el<K extends keyof HTMLElementTagNameMap>(teg: K, matn = "", sinf = "")
 let sozlama: Sozlama | null = null, natija: Natija | null = null, qatorlar: ExcelQator[] = [];
 let sorov = 0, kechikish = 0, taqqosKaliti = "";
 const dala = new DalaXaritasi("xarita", dalaOzgardi);
+api.xaritaKaliti().catch(() => null).then((k) => dala.fon(k));
 
 const xatoYoz = (matn: string) => { $("xato").textContent = matn; $("xato").hidden = !matn; };
 const kechiktir = (f: () => void) => { clearTimeout(kechikish); kechikish = window.setTimeout(f, 450); };
@@ -57,7 +58,7 @@ function dalagaMosla(): void {
   else if (tana.qadam === "1") dala.dalagaMosla(60, pastOyna());
   else dala.dalagaMosla(0, 24);
 }
-new ResizeObserver(() => document.body.style.setProperty("--oyna", `${pastOyna()}px`)).observe($("yon"));      // Esri yozuvi oyna ustida tursin
+new ResizeObserver(() => document.body.style.setProperty("--oyna", `${pastOyna()}px`)).observe($("yon"));      // xarita manbasi yozuvi oyna ustida tursin
 
 $("orqaga").onclick = () => dala.qoy(dala.nuqta.slice(0, -1));
 $("boshidan").onclick = () => dala.qoy([]);

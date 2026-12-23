@@ -1,9 +1,16 @@
 import { kesishadi } from "./geo.ts";
+import { mapboxUrl, tiniqlik, zaxira } from "./qatlam.ts";
 import type { Nuqta } from "./turlar.ts";
 
 const ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
 /** Esri rasmi 17-darajagacha hamma joyda bor; undan yaqinda bori kattalashtiriladi (2026-12-23 da 6 viloyatda tekshirilgan). */
 const ENG_YAQIN_RASM = 17;
+const havola = (url: string, matn: string) => `<a href="${url}" target="_blank" rel="noopener">${matn}</a>`;
+/** Mapbox talabi: shu havolalar va logotip xaritada ko'rinib turadi (docs.mapbox.com/help/dive-deeper/attribution). */
+const MAPBOX_MANBA = [
+  havola("https://www.mapbox.com/about/maps", "&copy; Mapbox"), havola("https://www.openstreetmap.org/copyright", "&copy; OpenStreetMap"),
+  havola("https://www.maxar.com/", "&copy; Maxar"), havola("https://apps.mapbox.com/feedback/", "Improve this map"),
+].join(" ");
 
 /** Xarita va unda chizilgan dala. Nuqtalar o'zgarsa `ozgardi` chaqiriladi. */
 export class DalaXaritasi {
@@ -21,9 +28,6 @@ export class DalaXaritasi {
       center: [41.3775, 64.5883], zoom: 6, minZoom: 5, maxZoom: 19, maxBounds: [[36.0, 54.0], [46.5, 74.5]], zoomControl: false,
     });
     this.xarita.attributionControl.setPrefix(false);
-    const olcham = { maxNativeZoom: ENG_YAQIN_RASM, maxZoom: 19 };
-    L.tileLayer(`${ESRI}World_Imagery/MapServer/tile/{z}/{y}/{x}`, { ...olcham, attribution: "Rasm: Esri World Imagery. Qidiruv: &copy; OpenStreetMap" }).addTo(this.xarita);
-    L.tileLayer(`${ESRI}Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, olcham).addTo(this.xarita);
     L.control.zoom({ position: "topright", zoomInTitle: "Yaqinlashtirish", zoomOutTitle: "Uzoqlashtirish" }).addTo(this.xarita);
     this.shakl = L.polygon([], { color: "#ffffff", weight: 3, fillColor: "#10b981", fillOpacity: 0.28, interactive: false }).addTo(this.xarita);
     this.xarita.on("click", (e) => {
@@ -32,6 +36,32 @@ export class DalaXaritasi {
       this.chiz();
       this.ozgardi(true);
     });
+  }
+
+  /** Asosiy xarita Mapbox. Kalit bo'lmasa yoki plitkalar kelmasa Esri. */
+  fon(kalit: string | null): void {
+    if (!kalit) { this.esri(); return; }
+    const logo = new L.Control({ position: "bottomleft" });
+    logo.onAdd = () => {
+      const a = L.DomUtil.create("a", "mapbox-logo");
+      a.href = "https://www.mapbox.com/";
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.setAttribute("aria-label", "Mapbox");
+      return a;
+    };
+    // r: manzildagi {r} o'rniga qo'yiladi (Leaflet shablon funksiyasi, turlarida yo'q)
+    const olcham = { tileSize: 512, zoomOffset: -1, maxZoom: 19, attribution: MAPBOX_MANBA, r: ({ z }: { z: number }) => tiniqlik(z, L.Browser.retina) };
+    const qatlam = L.tileLayer(mapboxUrl(kalit), olcham);
+    const { xato, yuklandi } = zaxira(() => { qatlam.remove(); logo.remove(); this.esri(); });
+    qatlam.on("tileerror", xato).on("tileload", yuklandi).addTo(this.xarita);
+    logo.addTo(this.xarita);
+  }
+
+  private esri(): void {
+    const olcham = { maxNativeZoom: ENG_YAQIN_RASM, maxZoom: 19 };
+    L.tileLayer(`${ESRI}World_Imagery/MapServer/tile/{z}/{y}/{x}`, { ...olcham, attribution: "Rasm: Esri World Imagery. Qidiruv: &copy; OpenStreetMap" }).addTo(this.xarita);
+    L.tileLayer(`${ESRI}Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, olcham).addTo(this.xarita);
   }
 
   qoy(n: Nuqta[]): void { this.nuqta = n; this.chiz(); this.ozgardi(true); }

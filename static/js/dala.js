@@ -21,6 +21,7 @@
     headers: { "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }
   }).then((r) => javob(r));
   var sozlama = () => fetch("/api/lab/sozlama").then((r) => javob(r));
+  var xaritaKaliti = () => fetch("/api/xarita").then((r) => javob(r)).then((d) => d.mapbox);
   var chegara = () => fetch("/api/geojson/uzbekistan").then((r) => javob(r));
   async function joyQidir(nom) {
     const q = new URLSearchParams({ q: nom, format: "jsonv2", countrycodes: "uz", limit: "6", "accept-language": "uz" });
@@ -254,9 +255,28 @@
     return "\uFEFF" + [bosh, ...qator].map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
   }
 
+  // src/qatlam.ts
+  var mapboxUrl = (kalit2) => `https://api.mapbox.com/styles/v1/mapbox/satellite-streets-v12/tiles/512/{z}/{x}/{y}{r}?access_token=${encodeURIComponent(kalit2)}`;
+  var tiniqlik = (z, tiniqEkran) => tiniqEkran && z >= 15 ? "@2x" : "";
+  function zaxira(otish, chegara2 = 3) {
+    let n = 0;
+    return { xato: () => {
+      if (++n === chegara2) otish();
+    }, yuklandi: () => {
+      if (n < chegara2) n = 0;
+    } };
+  }
+
   // src/xarita.ts
   var ESRI = "https://server.arcgisonline.com/ArcGIS/rest/services/";
   var ENG_YAQIN_RASM = 17;
+  var havola = (url, matn) => `<a href="${url}" target="_blank" rel="noopener">${matn}</a>`;
+  var MAPBOX_MANBA = [
+    havola("https://www.mapbox.com/about/maps", "&copy; Mapbox"),
+    havola("https://www.openstreetmap.org/copyright", "&copy; OpenStreetMap"),
+    havola("https://www.maxar.com/", "&copy; Maxar"),
+    havola("https://apps.mapbox.com/feedback/", "Improve this map")
+  ].join(" ");
   var DalaXaritasi = class {
     xarita;
     nuqta = [];
@@ -276,9 +296,6 @@
         zoomControl: false
       });
       this.xarita.attributionControl.setPrefix(false);
-      const olcham = { maxNativeZoom: ENG_YAQIN_RASM, maxZoom: 19 };
-      L.tileLayer(`${ESRI}World_Imagery/MapServer/tile/{z}/{y}/{x}`, { ...olcham, attribution: "Rasm: Esri World Imagery. Qidiruv: &copy; OpenStreetMap" }).addTo(this.xarita);
-      L.tileLayer(`${ESRI}Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, olcham).addTo(this.xarita);
       L.control.zoom({ position: "topright", zoomInTitle: "Yaqinlashtirish", zoomOutTitle: "Uzoqlashtirish" }).addTo(this.xarita);
       this.shakl = L.polygon([], { color: "#ffffff", weight: 3, fillColor: "#10b981", fillOpacity: 0.28, interactive: false }).addTo(this.xarita);
       this.xarita.on("click", (e) => {
@@ -287,6 +304,36 @@
         this.chiz();
         this.ozgardi(true);
       });
+    }
+    /** Asosiy xarita Mapbox. Kalit bo'lmasa yoki plitkalar kelmasa Esri. */
+    fon(kalit2) {
+      if (!kalit2) {
+        this.esri();
+        return;
+      }
+      const logo = new L.Control({ position: "bottomleft" });
+      logo.onAdd = () => {
+        const a = L.DomUtil.create("a", "mapbox-logo");
+        a.href = "https://www.mapbox.com/";
+        a.target = "_blank";
+        a.rel = "noopener";
+        a.setAttribute("aria-label", "Mapbox");
+        return a;
+      };
+      const olcham = { tileSize: 512, zoomOffset: -1, maxZoom: 19, attribution: MAPBOX_MANBA, r: ({ z }) => tiniqlik(z, L.Browser.retina) };
+      const qatlam = L.tileLayer(mapboxUrl(kalit2), olcham);
+      const { xato, yuklandi } = zaxira(() => {
+        qatlam.remove();
+        logo.remove();
+        this.esri();
+      });
+      qatlam.on("tileerror", xato).on("tileload", yuklandi).addTo(this.xarita);
+      logo.addTo(this.xarita);
+    }
+    esri() {
+      const olcham = { maxNativeZoom: ENG_YAQIN_RASM, maxZoom: 19 };
+      L.tileLayer(`${ESRI}World_Imagery/MapServer/tile/{z}/{y}/{x}`, { ...olcham, attribution: "Rasm: Esri World Imagery. Qidiruv: &copy; OpenStreetMap" }).addTo(this.xarita);
+      L.tileLayer(`${ESRI}Reference/World_Boundaries_and_Places/MapServer/tile/{z}/{y}/{x}`, olcham).addTo(this.xarita);
     }
     qoy(n) {
       this.nuqta = n;
@@ -347,6 +394,7 @@
   var kechikish = 0;
   var taqqosKaliti = "";
   var dala = new DalaXaritasi("xarita", dalaOzgardi);
+  xaritaKaliti().catch(() => null).then((k) => dala.fon(k));
   var xatoYoz = (matn) => {
     $("xato").textContent = matn;
     $("xato").hidden = !matn;

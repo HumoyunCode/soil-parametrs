@@ -126,6 +126,26 @@ def test_dala_sahifasi_va_js():
     assert set(re.findall(r'<option value="([^"]+)"', r.text)) == set(lab.sozlama()["ec_turlari"])
 
 
+def test_xarita_kaliti(monkeypatch, tmp_path):
+    f = tmp_path / "k.txt"
+    monkeypatch.delenv("MAPBOX_TOKEN", raising=False)
+    monkeypatch.setenv("XARITA_KALITLARI", str(f))
+
+    def javob():
+        r = client.get("/api/xarita")
+        assert r.status_code == 200 and r.headers["cache-control"] == "no-store"
+        return r.json()["mapbox"]
+
+    assert javob() is None      # fayl yo'q
+    for matn, kutilgan in (("ESRI=\nMAPBOX=\n", None), ("MAPBOX=sk.maxfiy\n", None), ("ESRI=x\r\nMAPBOX= pk.ochiq \r\n", "pk.ochiq")):
+        f.write_text(matn, encoding="utf-8-sig")
+        assert javob() == kutilgan
+    monkeypatch.setenv("MAPBOX_TOKEN", "pk.muhit")
+    assert javob() == "pk.muhit"
+    monkeypatch.setenv("MAPBOX_TOKEN", "sk.maxfiy")
+    assert javob() is None
+
+
 @pytest.mark.skipif(shutil.which("node") is None, reason="node o'rnatilmagan")
 def test_dala_js_funksiyalari():
     p = subprocess.run(["node", str(ROOT / "tests" / "js" / "run_dala_tests.js")], capture_output=True, text=True, encoding="utf-8", timeout=60)

@@ -3,7 +3,7 @@
 const assert = require("assert");
 const path = require("path");
 const src = path.join(__dirname, "..", "..", "frontend", "src");
-const d = Object.assign({}, ...["geo.ts", "matn.ts", "natija.ts"].map((f) => require(path.join(src, f))));
+const d = Object.assign({}, ...["geo.ts", "matn.ts", "natija.ts", "qatlam.ts"].map((f) => require(path.join(src, f))));
 
 const ekin = (o) => ({
   ekin: "g'o'za", ekin_nom: "G'o'za (paxta)", takroriy: false, S: 93.3, sinf: "S1", sabab: null, min_omil: null, yoq_omillar: [], parametr_yoq: [],
@@ -16,6 +16,19 @@ const natija = (ekinlar, o) => ({
 
 const kv = [[41, 65], [41, 65.001], [41.001, 65.001], [41.001, 65]];
 const tests = {
+  "xarita: Mapbox manzili va tiniqlik"() {
+    const u = d.mapboxUrl("pk.a&b");
+    assert(u.includes("/tiles/512/{z}/{x}/{y}{r}?access_token=pk.a%26b"));
+    assert.deepStrictEqual([d.tiniqlik(14, true), d.tiniqlik(15, true), d.tiniqlik(18, false)], ["", "@2x", ""]);
+  },
+  "xarita: ketma-ket 3 xatoda bir marta Esri'ga o'tadi"() {
+    let n = 0;
+    const z = d.zaxira(() => { n++; });
+    z.xato(); z.xato(); z.yuklandi(); z.xato(); z.xato();
+    assert.strictEqual(n, 0);
+    z.xato(); z.yuklandi(); z.xato(); z.xato(); z.xato();
+    assert.strictEqual(n, 1);
+  },
   "maydon: 0.001 x 0.001 daraja, 41 kenglikda"() {
     const m = Math.PI / 180 * 6371008.8 * 0.001, ga = m * m * Math.cos(41.0005 * Math.PI / 180) / 10000;
     assert(Math.abs(d.maydonGa(kv) - ga) < 1e-6);

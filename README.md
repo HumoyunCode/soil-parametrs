@@ -13,6 +13,9 @@ uvicorn main:app --reload
 ```
 Brauzerda: http://127.0.0.1:8000
 
+`/dala` xaritasi uchun ochiq Mapbox kaliti (`pk.`) repodan tashqarida turadi: yonidagi papkada `xarita_kalitlari.txt`
+(`MAPBOX=pk...` qatori) yoki `MAPBOX_TOKEN` muhit o'zgaruvchisi. Kalit bo'lmasa Esri rasmi ishlatiladi.
+
 ## Modellar
 - **Eski kosinus modeli** (`ekin_tavsiya.py`): `S = K · Sim_w · min(μ)^0.3`. Portal hozir shuni ishlatadi.
   O'chirilmaydi: validatsiyada taqqoslash modeli bo'lib qoladi.

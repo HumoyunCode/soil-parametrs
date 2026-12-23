@@ -19,4 +19,11 @@ Humoyun bilan maketda kelishilgan (2026-12-23). Foydalanuvchi uchun sodda bo'lis
 `npm install`, `npm run tekshir` (turlar), `npm run yig` (yig'ish).
 
 ## Keyingi bosqichlar
-Ingliz tili, `/` ni yangi sahifaga o'tkazish va `app.js` ni ko'chirish, xarita kalitlari, joylash.
+Sayt nomi, ingliz tili, `/` ni yangi sahifaga o'tkazish va `app.js` ni ko'chirish, joylash.
+
+## Xarita (2026-12-23, Humoyun qarori)
+- Asosiy xarita Mapbox (`satellite-streets-v12`), zaxira Esri. 6 viloyatda bittadan joyda solishtirildi: z17 da ikkalasi ham bor, z18 da Esri 2/6, Mapbox 6/6.
+- Kalit repoda turmaydi: `GET /api/xarita` uni `MAPBOX_TOKEN` yoki repodan tashqaridagi `xarita_kalitlari.txt` dan o'qiydi, faqat `pk.` kalitni beradi.
+- Ketma-ket 3 plitka kelmasa sahifa o'zi Esri'ga o'tadi. Kalit bo'lmasa darhol Esri.
+- Karta qo'shilmagan Mapbox hisobida oyiga 20 000 plitka. Brauzer sinovida bir kirishga 12-15 plitka ketdi.
+- Joylashdan oldin: domen bilan cheklangan alohida kalit ochish va Esri'dan kalitsiz foydalanish shartini aniqlash.

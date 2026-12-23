@@ -36,7 +36,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T29 | Kartoshka: Nanay va G'ova nuqtalari | — | T26 | rejada | 2026-12-22 |
 | T30 | Maqola: JAMRIS ning 4 rad sababi bo'yicha | — | T27–T29 | rejada | 2026-12-22 |
 | T31 | Nashr etilgan dala tajribalari bilan tekshirish (o'lchangan ECe va hosil) | Claude Code | T26 | hisoblandi: dalil yetarli emas, 8 o'rniga 5 mustaqil tajriba, E1 = 0.601 (0.348–0.848) (`docs/T31_natija.md`); 693 Python + 87 JS test o'tdi. To'ldirish: yana 5 maqola o'qildi, asosiy guruh 5 taligicha qoldi, 1 tasi shartli (BG1), qolganida EC yo'q; 695 Python + 87 JS test o'tdi | 2026-12-22 |
-| T32 | Yangi sayt ko'rinishi, TypeScript (`docs/topshiriqlar/T32_yangi_sayt.md`) | Claude Code | T21 | 1-bosqich tugadi: `/dala` yangi ko'rinishda (ochiq xaritalar va laboratoriya, Oddiy va Ilmiy), manba `frontend/src`; 713 Python + 87 portal JS + 15 sahifa JS test o'tdi. Qolgani: ingliz tili, `/` ni o'tkazish, xarita kalitlari, joylash | 2026-12-23 |
+| T32 | Yangi sayt ko'rinishi, TypeScript (`docs/topshiriqlar/T32_yangi_sayt.md`) | Claude Code | T21 | 1-bosqich tugadi: `/dala` yangi ko'rinishda (ochiq xaritalar va laboratoriya, Oddiy va Ilmiy), manba `frontend/src`; xarita: asosiy Mapbox, zaxira Esri; 714 Python + 87 portal JS + 17 sahifa JS test o'tdi. Qolgani: sayt nomi, ingliz tili, `/` ni o'tkazish, joylash | 2026-12-23 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```

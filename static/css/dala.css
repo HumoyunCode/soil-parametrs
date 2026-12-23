@@ -75,6 +75,7 @@ button:disabled { opacity: .5; cursor: default; }
 .xarita-quti { position: relative; isolation: isolate; background: #1c2f28; }
 #xarita { position: absolute; inset: 0; background: #1c2f28; font-family: inherit; }
 body[data-dala="chizish"] #xarita.leaflet-grab { cursor: crosshair; }
+.mapbox-logo { display: block; width: 80px; height: 20px; background: url("../img/mapbox.svg") center / contain no-repeat; }
 .leaflet-container .leaflet-control-attribution { background: rgb(255 255 255 / .88); color: #10201a; font-size: 11px; }
 .burchak { border: 4px solid #059669; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .5); }
 .burchak::after { content: ""; position: absolute; inset: -14px; }   /* barmoq uchun kattaroq joy */

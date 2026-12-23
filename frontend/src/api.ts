@@ -28,6 +28,7 @@ export const excel = (p: Nuqta, f: File) =>
   }).then((r) => javob<{ qatorlar: ExcelQator[] }>(r));
 
 export const sozlama = () => fetch("/api/lab/sozlama").then((r) => javob<Sozlama>(r));
+export const xaritaKaliti = () => fetch("/api/xarita").then((r) => javob<{ mapbox: string | null }>(r)).then((d) => d.mapbox);
 export const chegara = () => fetch("/api/geojson/uzbekistan").then((r) => javob<GeoJSON.GeoJsonObject>(r));
 
 export async function joyQidir(nom: string): Promise<{ nom: string; joy: Nuqta }[]> {

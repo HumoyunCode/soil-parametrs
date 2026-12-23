@@ -430,6 +430,26 @@ async def dala_sahifasi():
     return FileResponse(os.path.join(STATIC_DIR, "dala.html"), media_type="text/html")
 
 
+def _mapbox_kaliti() -> Optional[str]:
+    """Ochiq (pk.) Mapbox kaliti: MAPBOX_TOKEN yoki repodan tashqaridagi fayl. Maxfiy (sk.) kalit hech qachon berilmaydi."""
+    kalit = os.environ.get("MAPBOX_TOKEN", "").strip()
+    if not kalit:
+        fayl = os.environ.get("XARITA_KALITLARI") or os.path.join(os.path.dirname(BASE_DIR), "xarita_kalitlari.txt")
+        try:
+            with open(fayl, encoding="utf-8-sig") as f:
+                kalit = next((q.split("=", 1)[1].strip() for q in f if q.strip().startswith("MAPBOX=")), "")
+        except (OSError, UnicodeDecodeError):
+            return None
+    return kalit if kalit.startswith("pk.") else None
+
+
+@app.get("/api/xarita")
+def xarita_sozlamasi(response: Response):
+    """Dala sahifasi xaritasi uchun kalit. None bo'lsa sahifa Esri rasmini ko'rsatadi."""
+    response.headers["Cache-Control"] = "no-store"
+    return {"mapbox": _mapbox_kaliti()}
+
+
 def _kuzatilgan_iqlim(lat: float, lon: float, lang: str):
     """Tanlangan joyning kuzatilgan mavsumi. Ma'lumot bo'lmasa None (o'rniga taxminiy qiymat qo'yilmaydi)."""
     try:
