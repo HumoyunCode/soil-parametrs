@@ -1,0 +1,14 @@
+{
+  "izoh": "Laboratoriya raqamlarini v2 kirishiga o'tkazish (T21). koef null = ishonchli o'girish yo'q, EC hisobga olinmaydi.",
+  "ec_turlari": {
+    "ece": {"koef": 1.0, "taxminiy": false, "manba": "ECe: model kirishining o'zi (docs/MODEL.md, 3-bo'lim)"},
+    "1:1": {"koef": 3.5, "taxminiy": true, "manba": "Shirokova va b. (2000), 10.14976/jals.25.3_201 da keltirilgan"},
+    "1:5": {"koef": 3.5, "taxminiy": true, "manba": "WUFMAS 1997, 14-bo'lim (mintaqa uchun o'rtacha 3-3.5); shu manba koeffitsiyent ishonchsizligini aytadi (Table 5.19: 1.0-4.9)"},
+    "quruq": {"koef": null, "taxminiy": false, "manba": null},
+    "bilmayman": {"koef": null, "taxminiy": false, "manba": null}
+  },
+  "chegaralar": {
+    "izoh": "Faqat yozishdagi xatoni ushlash uchun, modelga ta'sir qilmaydi.",
+    "ph": [3, 11], "ec": [0, 60], "esp": [0, 100]
+  }
+}

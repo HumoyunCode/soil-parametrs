@@ -9,10 +9,13 @@ import json
 import os
 import math
 import logging
-from fastapi import FastAPI, Query, HTTPException
-from fastapi.responses import HTMLResponse, FileResponse, StreamingResponse
+from typing import Optional
+
+from fastapi import Body, FastAPI, Query, HTTPException
+from fastapi.responses import HTMLResponse, FileResponse, Response, StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
+from pydantic import BaseModel, Field
 
 import soil_service
 import weather_service
@@ -20,6 +23,7 @@ import iqlim_model
 import ekin_tavsiya
 import gibrid_tavsiya
 import gibrid_v2_tavsiya
+import laboratoriya
 from i18n_server import tr, norm_lang, crop_name
 
 # Loglar (masalan ISRIC so'rovi davomiyligi) konsolda ko'rinishi uchun
@@ -50,7 +54,7 @@ app.add_middleware(
 async def add_cache_control_header(request, call_next):
     """Statik fayllar brauzerda eskirib qolmasligi uchun no-cache sarlavhasini qo'shadi."""
     response = await call_next(request)
-    if request.url.path.startswith("/static/") or request.url.path == "/":
+    if request.url.path.startswith("/static/") or request.url.path in ("/", "/dala"):
         response.headers["Cache-Control"] = "no-cache, must-revalidate"
     return response
 
@@ -418,6 +422,93 @@ def get_recommendation(
             res["profil"].bdod is not None, res["profil"].azot is not None),
         "gamma": res["gamma"],
     }
+
+
+@app.get("/dala")
+async def dala_sahifasi():
+    """Dalam sahifasi: dalani belgilash, laboratoriya raqamlari va ekinlar mosligi (T21)."""
+    return FileResponse(os.path.join(STATIC_DIR, "dala.html"), media_type="text/html")
+
+
+def _kuzatilgan_iqlim(lat: float, lon: float, lang: str):
+    """Tanlangan joyning kuzatilgan mavsumi. Ma'lumot bo'lmasa None (o'rniga taxminiy qiymat qo'yilmaydi)."""
+    try:
+        agro = weather_service.get_agro_year(weather_service._cell(lat, lon))
+        return iqlim_model.profil_kuzatuv(agro, "sugoriladigan", lang)
+    except (weather_service.WeatherUnavailable, iqlim_model.IqlimYetarliEmas):
+        return None
+    except Exception:  # noqa: BLE001
+        logging.getLogger("weather").exception("Laboratoriya hisobi uchun ob-havo olinmadi")
+        return None
+
+
+class LabKirish(BaseModel):
+    lat: float = Field(ge=37.0, le=46.0)
+    lon: float = Field(ge=55.0, le=74.0)
+    ph: Optional[float] = None
+    ec: Optional[float] = None
+    ec_turi: str = "bilmayman"
+    esp: Optional[float] = None
+    lang: str = "uz"
+
+
+@app.post("/api/lab")
+def lab_hisobi(k: LabKirish):
+    """Laboratoriya raqamlari bo'yicha v2 balli. Raqamlar saqlanmaydi."""
+    lang = norm_lang(k.lang)
+    if not is_inside_uzbekistan(k.lon, k.lat):
+        raise HTTPException(status_code=422, detail=tr("err_outside", lang))
+    kirish, xato = laboratoriya.tekshir(k.ph, k.ec, k.ec_turi, k.esp, lang)
+    if xato:
+        raise HTTPException(status_code=422, detail=". ".join(xato))
+    return {"status": "success", "lat": k.lat, "lon": k.lon,
+            **laboratoriya.hisobla(kirish, _kuzatilgan_iqlim(k.lat, k.lon, lang), lang)}
+
+
+XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+
+
+@app.get("/api/lab/sozlama")
+def lab_sozlama():
+    """EC turlari va kiritish chegaralari (data/laboratoriya.json): sahifadagi jonli shkala uchun."""
+    return laboratoriya.sozlama()
+
+
+@app.get("/api/lab/shablon.xlsx")
+def lab_shablon():
+    """Laboratoriya raqamlari uchun bo'sh Excel shabloni."""
+    return Response(laboratoriya.shablon(), media_type=XLSX,
+                    headers={"Content-Disposition": 'attachment; filename="tuproq_tahlili.xlsx"'})
+
+
+@app.post("/api/lab/excel")
+def lab_excel(
+    fayl: bytes = Body(..., media_type=XLSX),
+    lat: Optional[float] = Query(None, ge=37.0, le=46.0),
+    lon: Optional[float] = Query(None, ge=55.0, le=74.0),
+    lang: str = Query("uz"),
+):
+    """Shablon bo'yicha to'ldirilgan fayl: har qatorga alohida natija yoki xato. Joyi yo'q qatorga lat/lon ishlatiladi."""
+    lang = norm_lang(lang)
+    try:
+        qatorlar = laboratoriya.excel_oqi(fayl, lang)
+    except laboratoriya.FaylXato as e:
+        raise HTTPException(status_code=422, detail=str(e))
+    iqlimlar, natija = {}, []
+    for q in qatorlar:
+        joy, xato = q["joy"] or ((lat, lon) if lat is not None and lon is not None else None), list(q["xato"])
+        if joy is None and not xato:
+            xato.append(tr("lab_joy", lang))
+        if joy is not None and not is_inside_uzbekistan(joy[1], joy[0]):
+            xato.append(tr("err_outside", lang))
+        r = {"qator": q["qator"], "nom": q["nom"], "lat": joy and joy[0], "lon": joy and joy[1], "xato": xato}
+        if not xato:
+            katak = weather_service._cell(*joy)
+            if katak not in iqlimlar:
+                iqlimlar[katak] = _kuzatilgan_iqlim(*joy, lang)
+            r.update(laboratoriya.hisobla(q["kirish"], iqlimlar[katak], lang))
+        natija.append(r)
+    return {"status": "success", "qatorlar": natija}
 
 
 @app.get("/api/regions")

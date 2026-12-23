@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Dalam: ekinlar qanchalik mos</title>
+  <script>
+    try { const f = localStorage.getItem("dala_fon"); if (f) document.documentElement.dataset.fon = f; } catch (e) { /* xotira yopiq */ }
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
+  <link rel="stylesheet" href="/static/css/dala.css?v=1.0.0">
+</head>
+<body data-qadam="1">
+  <header class="bosh">
+    <a class="belgi" href="/" aria-label="SoilGrids UZ bosh sahifasi">
+      <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" rx="8" fill="#10b981"/><path d="M7 12l10-5 10 5-10 5z M7 17l10 5 10-5 M7 22l10 5 10-5" fill="none" stroke="#04150e" stroke-width="2.2" stroke-linejoin="round"/></svg>
+      <span>SoilGrids UZ</span>
+    </a>
+    <button type="button" id="fonTugma" class="fon-tugma">Och fon</button>
+  </header>
+
+  <h1 class="q1" id="sarlavha1" tabindex="-1">Dalangizni belgilang</h1>
+
+  <section class="xarita-quti" aria-label="Xarita">
+    <div id="xarita"></div>
+    <form id="qidiruv" class="qidiruv" role="search">
+      <input id="joyNomi" type="search" aria-label="Joyni qidirish" placeholder="Tuman yoki qishloq nomi" autocomplete="off" enterkeyhint="search">
+      <button type="button" id="menTurgan" class="asosiy">Men turgan joy</button>
+      <ul id="topilgan" class="topilgan" hidden></ul>
+    </form>
+    <div class="xarita-past">
+      <div id="gap" class="gap" role="status">Dalangizning bir burchagini bosing</div>
+      <button type="button" id="orqaga" class="ikkinchi" disabled>Orqaga</button>
+      <button type="button" id="boshidan" class="ikkinchi" disabled>Boshidan</button>
+    </div>
+  </section>
+
+  <main class="yon">
+    <section class="q1 ustun" aria-label="Tanlov">
+      <button type="button" id="tahlilBor" class="asosiy katta">Tuproq tahlilim bor</button>
+      <button type="button" id="tahlilYoq" class="ikkinchi">Tahlilim yo'q, taxminiy hisoblang</button>
+      <p class="mayda ortada">Datchik bilan hisoblash tez orada qo'shiladi</p>
+    </section>
+
+    <form id="raqamlar" class="kirit ustun" novalidate>
+      <button type="button" class="havola" data-qadam="1">← Dalaga qaytish</button>
+      <div>
+        <h1 id="sarlavha2" tabindex="-1">Tahlil qog'ozidan ikki raqam</h1>
+        <p class="izoh">Qog'ozda qanday yozilgan bo'lsa, shunday ko'chiring.</p>
+      </div>
+      <div class="karta raqam-karta">
+        <div class="maydon" id="phMaydon">
+          <label for="ph">pH</label>
+          <input id="ph" inputmode="decimal" autocomplete="off" aria-describedby="phIzoh">
+          <div class="shkala shkala-ph" aria-hidden="true"><i></i></div>
+          <div class="uchlar" aria-hidden="true"><span>nordon</span><span>ishqoriy</span></div>
+          <span class="mayda" id="phIzoh" data-asl="Qog'ozda: pH">Qog'ozda: pH</span>
+        </div>
+        <div class="maydon" id="ecMaydon">
+          <label for="ec">Sho'rlanish</label>
+          <input id="ec" inputmode="decimal" autocomplete="off" aria-describedby="ecIzoh">
+          <div class="shkala shkala-ec" aria-hidden="true"><i></i></div>
+          <div class="uchlar" aria-hidden="true"><span>sho'r emas</span><span>juda sho'r</span></div>
+          <span class="mayda" id="ecIzoh" data-asl="Qog'ozda: EC yoki ECe">Qog'ozda: EC yoki ECe</span>
+        </div>
+        <div class="maydon keng">
+          <label for="ecTuri">Sho'rlanish yonida nima yozilgan?</label>
+          <select id="ecTuri">
+            <option value="ece">ECe</option>
+            <option value="1:1">EC 1:1</option>
+            <option value="1:5">EC 1:5</option>
+            <option value="quruq">Quruq qoldiq, %</option>
+            <option value="bilmayman" selected>Bilmayman</option>
+          </select>
+        </div>
+      </div>
+      <button type="submit" id="hisobla" class="asosiy katta">Natijani ko'rish</button>
+      <div class="qator">
+        <button type="button" id="excelTugma" class="ikkinchi">Excel fayldan yuklash</button>
+        <a class="havola" href="/api/lab/shablon.xlsx" download>Bo'sh shablon</a>
+      </div>
+      <input id="excelFayl" type="file" accept=".xlsx" hidden>
+    </form>
+
+    <p id="xato" class="xato" role="alert" hidden></p>
+
+    <section id="natija" class="natija ustun" aria-live="polite">
+      <div class="qator faqat-telefon">
+        <button type="button" class="havola" id="raqamgaQayt" data-qadam="2">← Raqamlar</button>
+        <button type="button" class="havola" data-qadam="1">Boshqa dala</button>
+      </div>
+      <button type="button" class="havola faqat-kompyuter taxminiy-ga" data-qadam="1">← Dalaga qaytish</button>
+      <h1 id="sarlavha3" tabindex="-1">Yeringizga ekinlar qanchalik mos</h1>
+      <p id="manba" class="izoh"></p>
+      <div class="maydon" id="namunaMaydon" hidden>
+        <label for="namuna">Fayldagi namuna</label>
+        <select id="namuna"></select>
+      </div>
+      <div class="sinflar" aria-hidden="true">
+        <span data-sinf="S1">Juda mos</span><span data-sinf="S2">Mos</span><span data-sinf="S3">Kam mos</span><span data-sinf="N">Mos emas</span>
+      </div>
+      <ul id="ekinlar" class="karta ekinlar"></ul>
+      <ul id="eslatmalar" class="eslatmalar"></ul>
+      <p class="mayda">Bu tavsiya, hosil va'dasi emas.</p>
+    </section>
+  </main>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+  <script src="/static/js/dala.js?v=1.0.0"></script>
+</body>
+</html>
