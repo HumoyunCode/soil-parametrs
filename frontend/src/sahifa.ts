@@ -1,5 +1,5 @@
 /**
- * "Dalam" sahifasi (T32): 1) dala, 2) laboratoriya raqamlari, 3) natija (oddiy va ilmiy).
+ * "Mos ekin" sahifasi (T32): 1) dala, 2) laboratoriya raqamlari, 3) natija (oddiy va ilmiy).
  * Hisob serverda. Yig'ish: frontend/ ichida `npm run yig` -> static/js/dala.js.
  */
 import * as api from "./api.ts";
@@ -304,7 +304,7 @@ $("csvTugma").onclick = () => {
   if (!natija) return;
   const a = el("a"), u = URL.createObjectURL(new Blob([csv(natija)], { type: "text/csv;charset=utf-8" }));
   a.href = u;
-  a.download = `dalam_${natija.joy ? natija.joy.map((x) => x.toFixed(4)).join("_") : "natija"}.csv`;
+  a.download = `mos_ekin_${natija.joy ? natija.joy.map((x) => x.toFixed(4)).join("_") : "natija"}.csv`;
   a.click();
   setTimeout(() => URL.revokeObjectURL(u), 1000);
 };

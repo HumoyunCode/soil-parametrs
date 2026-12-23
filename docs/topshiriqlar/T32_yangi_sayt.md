@@ -19,7 +19,10 @@ Humoyun bilan maketda kelishilgan (2026-12-23). Foydalanuvchi uchun sodda bo'lis
 `npm install`, `npm run tekshir` (turlar), `npm run yig` (yig'ish).
 
 ## Keyingi bosqichlar
-Sayt nomi, ingliz tili, `/` ni yangi sahifaga o'tkazish va `app.js` ni ko'chirish, joylash.
+Ingliz tili, `/` ni yangi sahifaga o'tkazish va `app.js` ni ko'chirish, joylash.
+
+## Nom (2026-12-23, Humoyun qarori)
+Sayt nomi "Mos ekin", domen `mosekin.uz` (Humoyun band qiladi). Eski portal (`/`) nomi yangi sahifaga o'tkazilganda almashadi.
 
 ## Xarita (2026-12-23, Humoyun qarori)
 - Asosiy xarita Mapbox (`satellite-streets-v12`), zaxira Esri. 6 viloyatda bittadan joyda solishtirildi: z17 da ikkalasi ham bor, z18 da Esri 2/6, Mapbox 6/6.
