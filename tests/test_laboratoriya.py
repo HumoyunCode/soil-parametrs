@@ -31,10 +31,10 @@ def _excel(*qatorlar):
 def test_ec_turlari_manbali_va_togri_ogiriladi():
     for t in lab.sozlama()["ec_turlari"].values():
         assert t["koef"] is None or t["manba"]
-    ece = lambda tur: lab.tekshir(7.9, 2.0, tur, None)[0]
-    assert (ece("ece")["ece"], ece("ece")["ece_taxminiy"]) == (2.0, False)
-    assert (ece("1:1")["ece"], ece("1:5")["ece"], ece("1:5")["ece_taxminiy"]) == (7.0, 7.0, True)
-    assert ece("quruq")["ece"] is None and ece("bilmayman")["ece"] is None
+    ece = lambda tur: lab.tekshir(7.9, 2.0, tur, None)[0]["ece_oraliq"]
+    assert ece("ece") == [2.0, 2.0]
+    assert ece("1:1") == pytest.approx([4.12, 7.2]) and ece("1:5") == pytest.approx([7.0, 13.3])
+    assert ece("quruq") is None and ece("bilmayman") is None
 
 
 @pytest.mark.parametrize("ph,ec,tur,esp", [(None, None, "ece", None), (79, 2, "ece", None), (7.9, -1, "ece", None),
@@ -48,6 +48,28 @@ def test_yoq_raqam_toldirilmaydi():
     r = lab.hisobla(lab.tekshir(7.9, 3.0, "bilmayman", None)[0], None)
     assert all(e["mu"]["ec"] is None and e["mu"]["harorat"] is None and e["toliq_emas"] for e in r["ekinlar"])
     assert len(r["eslatmalar"]) == 2
+
+
+def test_oraliq_ikki_chegarada_hisoblanadi():
+    r = lab.hisobla(lab.tekshir(7.9, 1.1, "1:5", None)[0], None)
+    chegara = [{(e["ekin"], e["takroriy"]): e for e in gt2.ekinlar_hisobi(7.9, ec, None, None)} for ec in (1.1 * 6.65, 1.1 * 3.5)]
+    assert any(e["oraliq"] for e in r["ekinlar"])
+    for e in r["ekinlar"]:
+        past, yuqori = (c[(e["ekin"], e["takroriy"])] for c in chegara)
+        assert e["S"] == past["S"] and past["S"] <= yuqori["S"]      # sho'r oshsa ball oshmaydi
+        assert e["oraliq"] == (None if past["S"] == yuqori["S"] else
+                               {"S": [past["S"], yuqori["S"]], "sinf": [past["sinf"], yuqori["sinf"]]})
+    for lang in ("uz", "en"):
+        m = lab.hisobla(lab.tekshir(7.9, 1.1, "1:5", None, lang)[0], None, lang)["eslatmalar"]
+        assert all(x in m[0] for x in ("EC 1:5 = 1.1", "3.9–7.3", "WUFMAS, 1997", "Akramkhanov et al., 2010")) and "ECe" in m[1]
+
+
+def test_ece_bitta_natija_va_shor_ogohlantirishi():
+    r = lab.hisobla(lab.tekshir(7.9, 5.1, "ece", None)[0], None)
+    assert all(e["oraliq"] is None for e in r["ekinlar"]) and len(r["eslatmalar"]) == 1      # faqat ob-havo yo'qligi
+    es = lambda ec, tur: " ".join(lab.hisobla(lab.tekshir(7.9, ec, tur, None)[0], None)["eslatmalar"])
+    assert "bo'lishi mumkin" in es(1.5, "1:5") and "Kuchli sho'rlangan" not in es(1.5, "1:5")     # 5.3-10.0
+    assert "Kuchli sho'rlangan" in es(3.0, "1:5") and "Kuchli sho'rlangan" in es(9, "ece")
 
 
 def test_lab_natijasi_v2_bilan_bir_xil():
@@ -78,7 +100,7 @@ def test_excel_aylanma_va_qator_xatosi(env):  # noqa: F811
     q = client.post("/api/lab/excel", params=JOY, content=f).json()["qatorlar"]
     assert [x["nom"] for x in q] == ["A1", "A2", "A3", "A4"]
     assert [bool(x["xato"]) for x in q] == [False, False, True, True]
-    assert q[0]["kirish"]["ph"] == 7.9 and q[0]["lat"] == JOY["lat"] and q[1]["kirish"]["ece"] is None
+    assert q[0]["kirish"]["ph"] == 7.9 and q[0]["lat"] == JOY["lat"] and q[1]["kirish"]["ece_oraliq"] is None
     joysiz = client.post("/api/lab/excel", content=f).json()["qatorlar"]
     assert joysiz[0]["xato"] and not joysiz[1]["xato"]
 

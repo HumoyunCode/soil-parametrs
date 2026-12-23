@@ -5,7 +5,7 @@ Dizayn Humoyun bilan maketda kelishilgan (2026-12-22). Hozirgi portal (`/`) o'zg
 ## Qoidalar
 1. Hisob faqat v2 (`gibrid_v2`), formula va parametrlar o'zgarmaydi. Laboratoriya faqat kirish qiymatini almashtiradi.
 2. Tahlilda yo'q raqam to'ldirilmaydi: xaritadan ham olinmaydi, "hisobga olinmadi" deb ko'rsatiladi.
-3. EC faqat ECe bo'lsa to'g'ridan-to'g'ri olinadi. 1:1 va 1:5 manbali koeffitsiyent bilan o'giriladi va "taxminiy" deb belgilanadi (`data/laboratoriya.json`). Quruq qoldiq (%) va noma'lum tur o'girilmaydi, sho'rlanish hisobdan chiqadi.
+3. EC faqat ECe bo'lsa to'g'ridan-to'g'ri olinadi. 1:1 va 1:5 uchun bitta ishonchli koeffitsiyent yo'q (gips miqdoriga qarab o'zgaradi), shuning uchun nashr etilgan ikki qiymat oraliq bo'ladi: 1:1 da 2.06–3.6, 1:5 da 3.5–6.65 (`data/laboratoriya.json`, Humoyun qarori 2026-12-23). Ekin ikkala chegarada hisoblanadi, ball va sinf oraliq bilan ko'rsatiladi. Quruq qoldiq (%) va noma'lum tur o'girilmaydi, sho'rlanish hisobdan chiqadi.
 4. Ob-havo: tanlangan joydagi ERA5-Land kuzatilgan mavsumi, `/api/recommend` dagidek.
 5. Foydalanuvchi raqamlari serverda saqlanmaydi (yig'ish alohida topshiriq, rozilik bilan).
 

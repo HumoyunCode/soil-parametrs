@@ -73,11 +73,13 @@ const SINF_NOMI = { S1: "Juda mos", S2: "Mos", S3: "Kam mos", N: "Mos emas" };
 
 /** Server qatoridan ekranga: sinf, joy va izoh. Ball yo'q bo'lsa son ko'rsatilmaydi. */
 function ekinKorinishi(e, chala) {
-  if (e.S === null || e.S === undefined) return { sinf: "", nomi: "Hisoblanmadi", joy: 0, izoh: "ma'lumot yetarli emas" };
+  if (e.S === null || e.S === undefined) return { sinf: "", nomi: "Hisoblanmadi", joy: 0, eni: 0, izoh: "ma'lumot yetarli emas" };
   // Pastga yaxlitlanadi: 89.6 "90 ball" bo'lib, "Juda mos" chegarasiga zid ko'rinmasin
-  const izoh = [`${Math.floor(e.S)} ball`, e.sabab || "cheklov topilmadi"];
+  const [a, b] = e.oraliq ? e.oraliq.S : [e.S, e.S], [sa, sb] = e.oraliq ? e.oraliq.sinf : [e.sinf, e.sinf];
+  const ball = Math.floor(a) === Math.floor(b) ? Math.floor(a) : `${Math.floor(a)}\u2013${Math.floor(b)}`;
+  const izoh = [`${ball} ball`, e.sabab || "cheklov topilmadi"];
   if (chala) izoh.push("ma'lumot to'liq emas");
-  return { sinf: e.sinf, nomi: SINF_NOMI[e.sinf], joy: Math.max(0, Math.min(100, e.S)), izoh: izoh.join(" · ") };
+  return { sinf: sa, nomi: sa === sb ? SINF_NOMI[sa] : `${SINF_NOMI[sa]} \u2013 ${SINF_NOMI[sb]}`, joy: a, eni: b - a, izoh: izoh.join(" · ") };
 }
 
 if (typeof module !== "undefined") {
@@ -210,12 +212,16 @@ function dalaSahifasi() {
   function xatoYoz(matn) { $("xato").textContent = matn; $("xato").hidden = !matn; }
 
   /* ---- 2-qadam: raqamlar, jonli shkala */
+  const belgiQoy = (i, joy, eni) => { i.style.left = joy + "%"; i.style.width = `calc(18px + ${eni}%)`; };
   const CHEGARA = { ph: [4, 10], ec: [0, 16] };     // shkala uchlari, faqat ko'rinish uchun
 
-  function shkalaSur(id, x) {
+  /** o = [past, yuqori] yoki null. Oraliq bo'lsa belgi cho'ziladi. */
+  function shkalaSur(id, o) {
     const s = document.querySelector(`#${id}Maydon .shkala`), [a, b] = CHEGARA[id];
-    s.classList.toggle("bor", x !== null);
-    if (x !== null) s.firstElementChild.style.left = Math.max(0, Math.min(100, (x - a) / (b - a) * 100)) + "%";
+    s.classList.toggle("bor", o !== null);
+    if (o === null) return;
+    const [p, q] = o.map((x) => Math.max(0, Math.min(100, (x - a) / (b - a) * 100)));
+    belgiQoy(s.firstElementChild, p, q - p);
   }
 
   /** Maydon qiymati va xatosi. Xato matni yozib bo'lingach (majbur) yoki aniq xatoda chiqadi. */
@@ -231,12 +237,12 @@ function dalaSahifasi() {
     $(id + "Maydon").classList.toggle("yomon", Boolean(korsat));
     $(id).setAttribute("aria-invalid", korsat ? "true" : "false");
     iz.textContent = korsat ? xato : iz.dataset.asl;
-    let joy = xato ? null : x;
+    let joy = xato || x === null ? null : [x, x];
     if (id === "ec" && joy !== null) {
       const t = sozlama && sozlama.ec_turlari[tur];
-      joy = t && t.koef !== null ? joy * t.koef : null;      // turi noma'lum bo'lsa shkalada joyi ham noma'lum
+      joy = t && t.koef !== null ? t.koef.map((c) => x * c) : null;      // turi noma'lum bo'lsa shkalada joyi ham noma'lum
       if (!xato && joy === null && sozlama) iz.textContent = "Bu turda sho'rlanish hisobga olinmaydi";
-      else if (!xato && t && t.taxminiy) iz.textContent = `ECe ga o'girilganda taxminan ${joy.toFixed(1)}`;
+      else if (!xato && joy && joy[0] !== joy[1]) iz.textContent = `ECe da ${joy.map((v) => v.toFixed(1)).join("\u2013")}`;
     }
     shkalaSur(id, joy);
     return { x, xato };
@@ -313,7 +319,7 @@ function dalaSahifasi() {
     if (tur === "taxminiy") return `Taxminiy: ochiq tuproq xaritasidan (bir katagi taxminan 250 metr), ${ob}.`;
     const k = d.kirish, r = [];
     if (k.ph !== null) r.push(`pH ${k.ph}`);
-    if (k.ece !== null) r.push(`sho'rlanish ${Number(k.ece.toFixed(1))}`);
+    if (k.ece_oraliq !== null) r.push(`sho'rlanish (ECe) ${[...new Set(k.ece_oraliq.map((v) => String(Number(v.toFixed(1)))))].join("\u2013")}`);
     return `${r.length ? r.join(", ") : "Raqamlar hisobga olinmadi"}, ${ob}.`;
   }
 
@@ -336,12 +342,12 @@ function dalaSahifasi() {
       li.querySelector(".ekin-nom").textContent = e.ekin_nom;
       li.querySelector(".ekin-sinf").textContent = k.nomi;
       li.querySelector(".ekin-izoh").textContent = k.izoh;
-      return { li, joy: k.joy, kalit };
+      return { li, joy: k.joy, eni: k.eni, kalit };
     });
     ul.replaceChildren(...yangi.map((y) => y.li));
     void ul.offsetWidth;                       // yangi belgilar 0 dan surilib borishi uchun
-    yangi.forEach(({ li, joy, kalit }) => {
-      li.querySelector(".yol i").style.left = joy + "%";
+    yangi.forEach(({ li, joy, eni, kalit }) => {
+      belgiQoy(li.querySelector(".yol i"), joy, eni);
       const e = eski.get(kalit);
       if (!e || sokin.matches) return;
       const y = li.getBoundingClientRect(), dx = e.y.left - y.left, dy = e.y.top - y.top;

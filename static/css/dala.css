@@ -96,7 +96,7 @@ input:focus, select:focus { outline: none; border-color: var(--havola); box-shad
 .shkala { position: relative; height: 8px; margin: 8px 8px 0; border-radius: 4px; }
 .shkala-ph { background: linear-gradient(90deg, #d9822b, #7fb069 50%, #4a6fa5); }
 .shkala-ec { background: linear-gradient(90deg, #7fb069, #e0b13c 45%, #c8553d); }
-.shkala i { position: absolute; top: -5px; left: 0; width: 18px; height: 18px; margin-left: -9px; border: 3px solid var(--karta); border-radius: 50%; background: var(--matn); opacity: 0; transition: left .45s cubic-bezier(.3, 1.4, .5, 1), opacity .25s; }
+.shkala i { position: absolute; top: -5px; left: 0; width: 18px; height: 18px; margin-left: -9px; border: 3px solid var(--karta); border-radius: 9px; background: var(--matn); opacity: 0; transition: left .45s cubic-bezier(.3, 1.4, .5, 1), width .45s, opacity .25s; }
 .shkala.bor i { opacity: 1; }
 .uchlar { display: flex; justify-content: space-between; font-size: 12px; color: var(--matn3); }
 
@@ -117,7 +117,7 @@ input:focus, select:focus { outline: none; border-color: var(--havola); box-shad
 .ekin-sinf { flex: none; color: var(--rang); font-size: 14px; font-weight: 700; }
 /* Chegaralar gibrid_v2.sinf bilan bir xil: 50, 70, 90 */
 .yol { position: relative; height: 10px; margin: 0 9px; border-radius: 5px; background: linear-gradient(90deg, var(--n-yol) 50%, var(--s3-yol) 50% 70%, var(--s2-yol) 70% 90%, var(--s1-yol) 90%); }
-.yol i { position: absolute; top: -4px; left: 0; width: 18px; height: 18px; margin-left: -9px; border: 3px solid var(--karta); border-radius: 50%; background: var(--rang); transition: left .7s cubic-bezier(.25, 1, .4, 1), background-color .4s; }
+.yol i { position: absolute; top: -4px; left: 0; width: 18px; height: 18px; margin-left: -9px; border: 3px solid var(--karta); border-radius: 9px; background: var(--rang); transition: left .7s cubic-bezier(.25, 1, .4, 1), width .7s cubic-bezier(.25, 1, .4, 1), background-color .4s; }
 [data-sinf=""] .yol { opacity: .4; } [data-sinf=""] .yol i { display: none; }
 .ekin-izoh { font-size: 13px; color: var(--matn3); font-variant-numeric: tabular-nums; }
 .eslatmalar { display: grid; gap: 8px; }

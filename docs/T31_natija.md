@@ -25,7 +25,7 @@ Shartli guruh (EC usuli maqolada yozilmagan, Buxoro bug'doy va makkajo'xori) qo'
 2. **WUFMAS buni tasdiqlamaydi.** 5 davlatdagi 92 paxta dalasida, hosili nol 2 dala chiqarilsa, manba "bog'liqlik yo'q" deydi (bizda E1 = 0.518). Demak paxta bo'yicha ikki manba bir-biriga zid.
 3. **Sholida tuproq ECe si yolg'iz yetarli emas.** SH1 da hosil 11 baravar farq qiladi (0.59–6.56 t/ga), ECe esa 2.3–3.0 oralig'ida. Farqni sug'orish suvining sho'rligi beradi, model suv sifatini hisobga olmaydi.
 4. **SH2 modelga qarshi:** eng sho'r variantda hosil eng yuqori. Variantlar sug'orish usuli bilan farq qiladi va maqola jadvallari o'zaro mos emas.
-5. **J1 da yo'nalish to'g'ri, miqdor noto'g'ri:** kuzatilgan yo'qotish 15–26 %, model ancha kattasini beradi. Sababi noaniq: EC1:5 → ECe koeffitsiyenti (3.5) manbaning o'zida ishonchsiz deyilgan. Koeffitsiyent 2 bo'lsa xato 0.530 dan 0.075 ga tushadi.
+5. **J1 da yo'nalish to'g'ri, miqdor noto'g'ri:** kuzatilgan yo'qotish 15–26 %, model ancha kattasini beradi. Sababi noaniq: EC1:5 → ECe koeffitsiyenti (3.5) manbaning o'zida ishonchsiz deyilgan. Koeffitsiyent 2 bo'lsa xato 0.530 dan 0.075 ga tushadi. Cheklov (2026-12-23 da qo'shildi, natija qayta hisoblanmagan): 1:5 uchun nashr etilgan boshqa qiymatlar yuqoriroq (Shirokova va b. 2000: 5.6; Akramkhanov va b. 2010, Xorazm: 6.65). Ular qo'llansa ECe oshadi va J1 dagi farq kamaymaydi.
 
 ## Cheklovlar
 - P1 va P2 da hosil eng yaxshi dalaga nisbatan olingan, unda sho'rlanishdan boshqa sabablar ham bor. Shuning uchun xato qiymatlari ikki shkalani solishtirishga yaraydi, mutlaq aniqlik bahosi emas.

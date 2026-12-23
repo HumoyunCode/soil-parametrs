@@ -44,6 +44,8 @@ const tests = {
     assert(!/\d/.test(y.izoh));
     const b = d.ekinKorinishi({ S: 77.4, sinf: "S2", sabab: "yer sho'r" });
     assert.deepStrictEqual([b.nomi, b.joy, b.izoh], ["Mos", 77.4, "77 ball · yer sho'r"]);
+    const o = d.ekinKorinishi({ S: 59.2, sinf: "S3", sabab: "yer sho'r", oraliq: { S: [59.2, 77.4], sinf: ["S3", "S2"] } });
+    assert.deepStrictEqual([o.nomi, o.sinf, o.joy, Math.round(o.eni), o.izoh], ["Kam mos \u2013 Mos", "S3", 59.2, 18, "59\u201377 ball · yer sho'r"]);
     assert(/^89 ball/.test(d.ekinKorinishi({ S: 89.6, sinf: "S2", sabab: null }).izoh));
     assert.strictEqual(d.ekinKorinishi({ S: 0, sinf: "N", sabab: "yer sho'r" }).nomi, "Mos emas");
   },

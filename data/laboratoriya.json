@@ -1,11 +1,13 @@
 {
-  "izoh": "Laboratoriya raqamlarini v2 kirishiga o'tkazish (T21). koef null = ishonchli o'girish yo'q, EC hisobga olinmaydi.",
+  "izoh": "Laboratoriya raqamlarini v2 kirishiga o'tkazish (T21). koef = [past, yuqori]: nashr etilgan o'rtacha qiymatlar, mutlaq chegara emas. null = ishonchli o'girish yo'q, EC hisobga olinmaydi.",
   "ec_turlari": {
-    "ece": {"koef": 1.0, "taxminiy": false, "manba": "ECe: model kirishining o'zi (docs/MODEL.md, 3-bo'lim)"},
-    "1:1": {"koef": 3.5, "taxminiy": true, "manba": "Shirokova va b. (2000), 10.14976/jals.25.3_201 da keltirilgan"},
-    "1:5": {"koef": 3.5, "taxminiy": true, "manba": "WUFMAS 1997, 14-bo'lim (mintaqa uchun o'rtacha 3-3.5); shu manba koeffitsiyent ishonchsizligini aytadi (Table 5.19: 1.0-4.9)"},
-    "quruq": {"koef": null, "taxminiy": false, "manba": null},
-    "bilmayman": {"koef": null, "taxminiy": false, "manba": null}
+    "ece": {"koef": [1.0, 1.0], "manba_qisqa": null, "manba": "ECe: model kirishining o'zi (docs/MODEL.md, 3-bo'lim)"},
+    "1:1": {"koef": [2.06, 3.6], "manba_qisqa": "Akramkhanov et al., 2010; Shirokova et al., 2000",
+      "manba": "2.06: Akramkhanov va b. (2010), Xorazm, n = 180, Table 1 (repo.mel.cgiar.org/handle/20.500.11766/8468). 3.6: Shirokova va b. (2000), Irrig. Drain. Syst. 14:199-205, Sirdaryo, bitta xo'jalik, suspenziya"},
+    "1:5": {"koef": [3.5, 6.65], "manba_qisqa": "WUFMAS, 1997; Akramkhanov et al., 2010",
+      "manba": "3.5: WUFMAS 1997, 14-bo'lim (5 davlat; mahalliy tuz sinflariga moslab tanlangan, Table 5.19 da o'lchangan oraliq 1.0-4.9). 6.65: Akramkhanov va b. (2010), Xorazm, n = 180, mualliflar slaydi (maqola Table 1 da bu qator xato bosilgan). Orasida: 5.6, Shirokova va b. (2000), Sirdaryo"},
+    "quruq": {"koef": null, "manba_qisqa": null, "manba": null},
+    "bilmayman": {"koef": null, "manba_qisqa": null, "manba": null}
   },
   "chegaralar": {
     "izoh": "Faqat yozishdagi xatoni ushlash uchun, modelga ta'sir qilmaydi.",

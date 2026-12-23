@@ -33,7 +33,7 @@ def sozlama() -> Dict[str, Any]:
 
 
 def tekshir(ph, ec, ec_turi, esp, lang="uz") -> Tuple[Dict[str, Any], List[str]]:
-    """(kirish, xatolar). kirish["ece"] - modelga beriladigan ECe yoki None."""
+    """(kirish, xatolar). kirish["ece_oraliq"] - modelga beriladigan ECe [past, yuqori] yoki None."""
     s, xato = sozlama(), []
     for k, x in (("ph", ph), ("ec", ec), ("esp", esp)):
         a, b = (0, 100) if k == "ec" and ec_turi == "quruq" else s["chegaralar"][k]     # quruq qoldiq % da
@@ -44,34 +44,55 @@ def tekshir(ph, ec, ec_turi, esp, lang="uz") -> Tuple[Dict[str, Any], List[str]]
     if ph is None and ec is None:
         xato.append(tr("lab_kerak", lang))
     t = s["ec_turlari"][ec_turi]
-    ece = None if ec is None or t["koef"] is None else ec * t["koef"]
-    return {"ph": ph, "ec": ec, "ec_turi": ec_turi, "ece": ece, "ece_taxminiy": ece is not None and t["taxminiy"], "esp": esp}, xato
+    oraliq = None if ec is None or t["koef"] is None else [ec * c for c in t["koef"]]
+    return {"ph": ph, "ec": ec, "ec_turi": ec_turi, "ece_oraliq": oraliq, "esp": esp}, xato
 
 
-def _eslatmalar(k: Dict[str, Any], iqlim, lang: str) -> List[str]:
-    out = []
+def _eslatmalar(k: Dict[str, Any], iqlim, sinf_farqi: bool, lang: str) -> List[str]:
+    out, o = [], k["ece_oraliq"]
     if k["ph"] is None:
         out.append(tr("lab_ph_yoq", lang))
     if k["ec"] is None:
         out.append(tr("lab_ec_yoq", lang))
-    elif k["ece"] is None:
+    elif o is None:
         out.append(tr("lab_ec_" + k["ec_turi"], lang))
-    elif k["ece_taxminiy"]:
-        out.append(tr("lab_ec_taxminiy", lang, tur=k["ec_turi"], ec=f"{k['ec']:g}", ece=f"{k['ece']:.1f}"))
-    if k["ece"] is not None and k["ece"] > gibrid_v2.EC_SHOR_YUVISH:
-        out.append(tr("gib2_shor_yuvish", lang, ec=f"{k['ece']:.1f}"))
+    elif o[0] != o[1]:
+        out.append(tr("lab_ec_oraliq", lang, tur=k["ec_turi"], ec=f"{k['ec']:g}", past=f"{o[0]:.1f}", yuqori=f"{o[1]:.1f}",
+                      manba=sozlama()["ec_turlari"][k["ec_turi"]]["manba_qisqa"]))
+        if sinf_farqi:
+            out.append(tr("lab_ece_sorang", lang))
+    if o and o[0] > gibrid_v2.EC_SHOR_YUVISH:
+        out.append(tr("gib2_shor_yuvish", lang, ec=f"{o[0]:.1f}" if o[0] == o[1] else f"{o[0]:.1f}–{o[1]:.1f}"))
+    elif o and o[1] > gibrid_v2.EC_SHOR_YUVISH:
+        out.append(tr("lab_shor_ehtimol", lang))
     if iqlim is None:
         out.append(tr("lab_iqlim_yoq", lang))
     return out
 
 
+def _ekinlar(k: Dict[str, Any], iqlim, lang: str) -> List[Dict[str, Any]]:
+    """Ekin ballari. ECe oraliq bo'lsa, ikki chegarada hisoblanadi: qator sho'rroq chegaradan (ehtiyotkor baho),
+    oraliq = {"S": [past, yuqori], "sinf": [past, yuqori]}."""
+    o = k["ece_oraliq"] or [None, None]
+    ekinlar = gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[1], k["esp"], iqlim, lang=lang)
+    past_ec = {}
+    if o[0] != o[1]:
+        past_ec = {(e["ekin"], e["takroriy"]): e for e in gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[0], k["esp"], iqlim, lang=lang)}
+    for e in ekinlar:
+        b = past_ec.get((e["ekin"], e["takroriy"]))
+        e["oraliq"] = {"S": [e["S"], b["S"]], "sinf": [e["sinf"], b["sinf"]]} if b and e["S"] is not None and b["S"] != e["S"] else None
+    return ekinlar
+
+
 def hisobla(kirish: Dict[str, Any], iqlim, lang="uz") -> Dict[str, Any]:
+    ekinlar = _ekinlar(kirish, iqlim, lang)
+    sinf_farqi = any(e["oraliq"] and e["oraliq"]["sinf"][0] != e["oraliq"]["sinf"][1] for e in ekinlar)
     return {
         "versiya": gibrid_v2.yukla()["versiya"],
         "kirish": kirish,
         "iqlim": {"used": iqlim is not None, "davr": iqlim.davr if iqlim else None},
-        "ekinlar": gibrid_v2_tavsiya.ekinlar_hisobi(kirish["ph"], kirish["ece"], kirish["esp"], iqlim, lang=lang),
-        "eslatmalar": _eslatmalar(kirish, iqlim, lang),
+        "ekinlar": ekinlar,
+        "eslatmalar": _eslatmalar(kirish, iqlim, sinf_farqi, lang),
     }
 
 
