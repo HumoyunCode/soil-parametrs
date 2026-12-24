@@ -1,7 +1,7 @@
 /** Server javoblari (main.py, laboratoriya.py, gibrid_v2_tavsiya.py). Yo'q qiymat doim null. */
 export type Nuqta = [number, number];              // [kenglik, uzunlik]
 export type Sinf = "S1" | "S2" | "S3" | "N";
-export type Omil = "ph" | "ec" | "esp" | "harorat" | "sovuqsiz";
+export type Omil = "ph" | "ec" | "esp" | "harorat" | "sovuqsiz" | "karbonat" | "gips";
 export type Manba = "ochiq" | "lab" | "excel";
 
 export interface Ekin {
@@ -15,7 +15,9 @@ export interface Ekin {
   yoq_omillar: string[];
   parametr_yoq: string[];
   toliq_emas: boolean;
-  mu: Record<Omil, number | null>;
+  /** karbonat va gips faqat laboratoriya modelida (v3) bor. */
+  mu: Partial<Record<Omil, number | null>>;
+  unumdorlik?: { S: number; sinf: Sinf } | null;
   t_mavsum: number | null;
   yaxshilash: string[];
   ogoh: string[];
@@ -29,6 +31,8 @@ export interface Kirish {
   ece_oraliq: [number, number] | null;
   esp: number | null;
   gumus: number | null;
+  karbonat: number | null;
+  gips: number | null;
   tekstura_nom: string | null;
 }
 
@@ -79,6 +83,8 @@ export interface Natija {
   ece: [number, number] | null;
   esp: number | null;
   gumus: number | null;
+  karbonat: number | null;
+  gips: number | null;
   teksturaNomi: string | null;
   tuproqManba: string;
   ecManba: string;

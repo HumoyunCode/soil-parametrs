@@ -115,6 +115,8 @@
       ece: ec === null ? null : [ec, ec],
       esp: d.salinity?.esp_0_30 ?? null,
       gumus: null,
+      karbonat: null,
+      gips: null,
       teksturaNomi: null,
       tuproqManba: "SoilGrids 2.0, 0–30 sm",
       ecManba: ec === null ? "ma'lumot yo'q" : manba,
@@ -134,6 +136,8 @@
       ece: k.ece_oraliq,
       esp: k.esp,
       gumus: k.gumus,
+      karbonat: k.karbonat,
+      gips: k.gips,
       teksturaNomi: k.tekstura_nom,
       tuproqManba: "laboratoriya tahlili",
       ecManba: k.ec === null ? "kiritilmagan" : `${vergul(k.ec, 3)} (${TUR_NOMI[k.ec_turi] ?? k.ec_turi})`,
@@ -146,6 +150,8 @@
     if (n.ece !== null) r.push(`sho'rlanish (ECe) ${oraliqMatni(n.ece)}`);
     if (n.esp !== null) r.push(`natriy ${vergul(n.esp)} %`);
     if (n.gumus !== null) r.push(`gumus ${vergul(n.gumus, 2)} %`);
+    if (n.karbonat !== null) r.push(`karbonat ${vergul(n.karbonat)} %`);
+    if (n.gips !== null) r.push(`gips ${vergul(n.gips)} %`);
     if (n.teksturaNomi) r.push(n.teksturaNomi);
     return r.length ? r.join(", ") : "Raqamlar hisobga olinmadi";
   }
@@ -186,6 +192,11 @@
     }
     return [...kim].map(([m, e]) => `${m}.${e.length === mos.length ? "" : e.length > 3 ? ` Bu ${mos.length} mos ekindan ${e.length} tasiga tegishli.` : ` Bu quyidagilar uchun: ${e.join(", ")}.`}`);
   }
+  var UNUM_NOMI = { S1: "Yetarli", S2: "O'rtacha", S3: "Past", N: "Juda past" };
+  function unumdorlik(n) {
+    const mos = n.ekinlar.filter((e) => !e.takroriy && e.unumdorlik && (e.sinf === "S1" || e.sinf === "S2"));
+    return SINFLAR.map((s) => [s, mos.filter((e) => e.unumdorlik.sinf === s).map((e) => e.ekin_nom)]).filter(([, e]) => e.length).map(([s, e]) => `${UNUM_NOMI[s]}: ${e.join(", ")}`);
+  }
   function ballMatni(e) {
     if (e.S === null) return "hisoblanmadi";
     const s = e.oraliq ? e.oraliq.sinf : [e.sinf, e.sinf];
@@ -196,7 +207,9 @@
     ec: "Sho'rlanish (ECe)",
     harorat: "Mavsum harorati",
     sovuqsiz: "Sovuqsiz davr",
-    esp: "Natriy (ESP)"
+    esp: "Natriy (ESP)",
+    karbonat: "Karbonat (CaCO₃)",
+    gips: "Gips"
   };
   function omillar(n, e) {
     const q = {
@@ -204,16 +217,20 @@
       ec: n.ece && `${oraliqMatni(n.ece)} dS/m`,
       esp: n.esp === null ? null : `${vergul(n.esp)} %`,
       harorat: e.t_mavsum === null ? null : `${vergul(e.t_mavsum)} °C`,
-      sovuqsiz: n.sovuqsizKun === null ? null : `${vergul(n.sovuqsizKun, 0)} kun`
+      sovuqsiz: n.sovuqsizKun === null ? null : `${vergul(n.sovuqsizKun, 0)} kun`,
+      karbonat: n.karbonat === null ? null : `${vergul(n.karbonat)} %`,
+      gips: n.gips === null ? null : `${vergul(n.gips)} %`
     };
-    return Object.keys(OMIL_NOMI).map((o) => {
-      const mu = e.mu[o];
+    const r = Object.keys(OMIL_NOMI).filter((o) => e.mu[o] !== void 0).map((o) => {
+      const mu = e.mu[o] ?? null;
       return {
         nomi: OMIL_NOMI[o],
         qiymat: q[o] ?? (mu === null ? "ma'lumot yo'q" : "bor"),
         moslik: mu !== null ? mu.toFixed(3).replace(".", ",") : e.parametr_yoq.includes(o) ? "chegara yo'q" : "hisobda yo'q"
       };
     });
+    if (e.unumdorlik && n.gumus !== null) r.push({ nomi: "Gumus (unumdorlik, alohida ball)", qiymat: `${vergul(n.gumus, 2)} %`, moslik: (e.unumdorlik.S / 100).toFixed(3).replace(".", ",") });
+    return r;
   }
   function omilIzohi(n, e) {
     const r = [e.S === null ? "Ball hisoblanmadi: ma'lumot yetarli emas." : e.min_omil ? `Ballni eng past omil belgilaydi: ${OMIL_NOMI[e.min_omil]}.` : "Cheklovchi omil topilmadi."];
@@ -250,7 +267,7 @@
   function csv(n) {
     const omil = Object.keys(OMIL_NOMI);
     const q = (x) => x === null || x === void 0 ? "" : /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x);
-    const bosh = ["ekin", "ball", "ball_yuqori", "sinf", "sinf_yuqori", "cheklovchi", ...omil.map((o) => `mu_${o}`), "manba", "lat", "lon", "davr"];
+    const bosh = ["ekin", "ball", "ball_yuqori", "sinf", "sinf_yuqori", "cheklovchi", ...omil.map((o) => `mu_${o}`), "unumdorlik", "manba", "lat", "lon", "davr"];
     const qator = n.ekinlar.map((e) => [
       e.ekin_nom,
       e.S,
@@ -259,6 +276,7 @@
       e.oraliq?.sinf[1] ?? e.sinf,
       e.min_omil,
       ...omil.map((o) => e.mu[o]),
+      e.unumdorlik?.S,
       n.manba,
       n.joy?.[0],
       n.joy?.[1],
@@ -571,7 +589,7 @@
     sorov++;
     qadam(1);
   };
-  var MAYDONLAR = ["ph", "ec", "esp", "gumus"];
+  var MAYDONLAR = ["ph", "ec", "esp", "gumus", "karbonat", "gips"];
   var SHKALA = { ph: [4, 10], ec: [0, 16] };
   var qiymat = (id) => sonOqi($(id).value);
   var ecTuri = () => $("ecTuri").value;
@@ -666,6 +684,8 @@
       ec_turi: ecTuri(),
       esp: qiymat("esp"),
       gumus: qiymat("gumus"),
+      karbonat: qiymat("karbonat"),
+      gips: qiymat("gips"),
       tekstura: Number($("tekstura").value) || null
     }), joy, "lab");
     return () => {
@@ -706,7 +726,7 @@
   function natijaChiz(n) {
     natija = n;
     tana.manba = n.manba;
-    const g = guruhla(n), m = maslahatlar(n);
+    const g = guruhla(n), m = maslahatlar(n), u = unumdorlik(n);
     $("belgi").textContent = n.manba === "ochiq" ? "Taxminiy: ochiq xaritalardan" : "Laboratoriya tahlili asosida";
     $("sarlavha3").textContent = sarlavha(g);
     $("kirishMatni").textContent = kirishMatni(n);
@@ -714,6 +734,10 @@
     $("tanlang").hidden = !g.some((x) => x.sinf === "S1" || x.sinf === "S2");
     $("eslatmalar").replaceChildren(...n.eslatmalar.map((x) => el("li", x)));
     $("guruhlar").replaceChildren(...g.map(guruhChiz));
+    $("unum").hidden = !u.length;
+    $("unumMatni").textContent = n.gumus === null ? "" : `Gumus ${vergul(n.gumus, 2)} %. Shu yerga mos ekinlar uchun:`;
+    $("unumRoyxat").replaceChildren(...u.map((x) => el("li", x)));
+    $("v3Izoh").hidden = n.manba === "ochiq";
     $("maslahat").hidden = !m.length;
     $("maslahatRoyxat").replaceChildren(...m.map((x) => el("li", x)));
     const tanla = $("ekinTanla"), eski = tanla.value;

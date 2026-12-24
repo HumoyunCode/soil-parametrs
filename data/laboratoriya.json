@@ -11,6 +11,6 @@
   },
   "chegaralar": {
     "izoh": "Faqat yozishdagi xatoni ushlash uchun, modelga ta'sir qilmaydi.",
-    "ph": [3, 11], "ec": [0, 60], "esp": [0, 100], "gumus": [0, 30]
+    "ph": [3, 11], "ec": [0, 60], "esp": [0, 100], "gumus": [0, 30], "karbonat": [0, 100], "gips": [0, 100]
   }
 }

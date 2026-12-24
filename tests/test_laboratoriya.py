@@ -132,7 +132,7 @@ def test_dala_sahifasi_va_js():
     idlar = set(re.findall(r'\bid="([^"]+)"', r.text))
     assert set(re.findall(r'\$\("([^"]+)"\)', js)) <= idlar
     assert {f"{m}{q}" for m in ("ph", "ec") for q in ("", "Izoh", "Maydon", "Shkala")} <= idlar
-    assert {f"{m}{q}" for m in ("esp", "gumus") for q in ("", "Izoh", "Maydon")} <= idlar      # JS da nomi yig'iladigan id'lar
+    assert {f"{m}{q}" for m in ("esp", "gumus", "karbonat", "gips") for q in ("", "Izoh", "Maydon")} <= idlar      # JS da nomi yig'iladigan id'lar
     royxat = lambda i: dict(re.findall(r'<option value="([^"]*)"[^>]*>([^<]+)<', re.search(rf'<select id="{i}">(.*?)</select>', r.text, re.S)[1]))
     assert set(royxat("ecTuri")) == set(lab.sozlama()["ec_turlari"])
     assert {int(k): v.lower() for k, v in royxat("tekstura").items() if k} == lab.ekin_tavsiya.MILLIY_SINF_NOMI
@@ -155,12 +155,15 @@ def test_gumus_va_tekstura_ballni_ozgartirmaydi():
 def test_excel_yangi_ustunlar_va_eski_shablon():
     q = lab.excel_oqi(_excel(("A", None, None, 7.9, 5, "ECe", 12, "1,2", "Og'ir qumoq"), ("B", None, None, 7.9, 5, "ECe", None, None, "loy")))
     assert (q[0]["kirish"]["gumus"], q[0]["kirish"]["tekstura"], q[0]["xato"]) == (1.2, 6, []) and "loy" in q[1]["xato"][0]
-    wb = load_workbook(io.BytesIO(_excel(("A", None, None, 7.9, 5, "ECe", None))))
-    wb.worksheets[0].delete_cols(8, 2)
-    b = io.BytesIO()
-    wb.save(b)
-    e = lab.excel_oqi(b.getvalue())
-    assert not e[0]["xato"] and e[0]["kirish"]["gumus"] is None
+    for n in lab.ESKI_USTUNLAR:
+        wb = load_workbook(io.BytesIO(_excel(("A", None, None, 7.9, 5, "ECe", None))))
+        wb.worksheets[0].delete_cols(n + 1, len(lab.USTUNLAR) - n)
+        b = io.BytesIO()
+        wb.save(b)
+        e = lab.excel_oqi(b.getvalue())
+        assert not e[0]["xato"] and e[0]["kirish"]["gumus"] is None and e[0]["kirish"]["gips"] is None
+    y = lab.excel_oqi(_excel(("A", None, None, 7.9, 5, "ECe", None, None, None, 15, "1,5")))[0]["kirish"]
+    assert (y["karbonat"], y["gips"]) == (15, 1.5)
 
 
 def test_xarita_kaliti(monkeypatch, tmp_path):

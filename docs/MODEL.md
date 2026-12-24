@@ -1,4 +1,6 @@
-# Gibrid model spetsifikatsiyasi (v2.1, 2026-12-22)
+# Gibrid model spetsifikatsiyasi (v2.1, 2026-12-22; laboratoriya uchun v3.0, 2026-12-24)
+
+**Uch bo'lim (Humoyun qarori, 2026-12-24):** ochiq manbalar v2.1 bilan, laboratoriya v3.0 bilan (10-bo'lim), datchik keyin. Har biri o'z ma'lumotidan alohida tavsiya beradi, natijalar o'rtacha qilinmaydi.
 
 **Kod:** `gibrid_v2.py`, `gibrid_v2_tavsiya.py`, `data/ekin_parametrlari_v2.json` (T26). v1 (`gibrid_model.py`, `docs/MODEL_v1.md`) taqqoslash uchun qoladi.
 
@@ -130,3 +132,37 @@ Ko'rsatkichlar ikki marta beriladi: hamma ekin bilan va "to'liq emas" ekinlarsiz
 2. Mosh va g'o'za uchun ESP, mosh uchun OC chegaralari.
 3. 8 yangi ekin uchun sovuqqa sezgirlik va `gmin`.
 4. Sys (1993) asl kitobi betlari.
+
+## 10. Laboratoriya modeli v3.0 (Humoyun tasdig'i: 2026-12-24)
+Kod: `gibrid_v3.py`, `laboratoriya.py`; chegaralar `data/lab_omillari_v3.json` (`scripts/t34_lab_omillari.py`). Faqat laboratoriya raqamlari uchun, v2 o'zgarmaydi.
+
+**1. Moslik balli.** `S = 100 · K · min(μ')`, omillar: v2 dagilar (pH, ECe, ESP, harorat, sovuqsiz davr) + **karbonat (CaCO₃)** + **gips**. Ikkala yangi omil "kam yaxshi", ESP bilan bir xil o'tkaziladi: 100 (0.5 · S1|S2), 90, 70, 50, 10 (100 %). Veto emas. Kiritilmasa omil chiqadi va natija v2 bilan bir xil.
+
+**2. Unumdorlik balli.** Gumusdan: OC = gumus / 1.724; 10 (0 %), 50 (S3|N), 70 (S2|S3), 90 (S1|S2), 100 (2 · S1|S2). Moslik balliga qo'shilmaydi. Sabab: shartli namunada (pH 7.9, ECe 2, ESP 6, gumus 0.95 %) gumus minimumga qo'shilsa, mos ekinlar 11 tadan 4 taga tushdi, g'o'za 75 dan 38 ga. Gumusni dehqon o'zgartira oladi.
+
+**3. Ogohlantirish.** Mexanik tarkib (3.1).
+
+Azot, fosfor va kaliy: manbali chegara topilmaguncha hisobga kirmaydi.
+
+| Ekin | CaCO₃, % 90/70/50 | Gips, % 90/70/50 | OC, % 90/70/50 |
+|---|---|---|---|
+| g'o'za | 20/30/40 | 6/10/15 | 0.8/0.7/0.7 |
+| kuzgi bug'doy | 30/40/60 | 5/10/20 | 1/0.5/0.4 |
+| makkajo'xori | 15/25/35 | 4/10/20 | 0.8/0.5/0.4 |
+| sholi | 6/15/25 | 3/10/25 | 1.5/0.8/0.7 |
+| kartoshka | 10/15/30 | — | 1.2/0.8/0.7 |
+| beda | 15/25/35 | 4/10/20 | 1.2/0.8/0.7 |
+| kungaboqar | 15/25/35 | 4/10/20 | 1.2/0.8/0.7 |
+| soya | 15/20/25 | 0.2/1/2 | 1.2/0.8/0.7 |
+| mosh | — | — | — |
+| sabzi | 5/10/20 | 2/3/5 | 1.2/0.8/0.7 |
+| piyoz | 5/10/20 | 2/3/5 | 1.2/0.8/0.7 |
+| pomidor | 5/10/25 | 2/3/5 | 1.2/0.8/0.7 |
+| arpa | 30/40/60 | 5/10/20 | 0.8/0.4/0.3 |
+| oq jo'xori | 30/45/75 | 5/10/20 | 0.4/0.3/0.3 |
+
+Manba: Sys (1993), ALUES v0.2.1 raqamli nusxasi, asl betlar tekshirilmagan. "—" = manbada qator yo'q. Sholi: RICEIW qatori.
+
+**Farazlar:** 90/70/50 ballari (4-bo'lim), 100 va 10 nuqtalari. S3|N = S2|S3 bo'lgan OC qatorlarida pog'ona 0.01 %.
+
+**Holati:** v3 mustaqil ma'lumotda tekshirilmagan, T27 natijasi unga dalil emas. Tekshirish uchun karbonat, gips, joy va ekin yoki hosil ma'lumoti bor laboratoriya to'plami kerak.

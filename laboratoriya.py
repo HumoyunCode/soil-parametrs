@@ -1,6 +1,6 @@
-"""Laboratoriya raqamlari bo'yicha v2 hisobi (docs/topshiriqlar/T21_laboratoriya.md).
+"""Laboratoriya raqamlari bo'yicha v3 hisobi (docs/MODEL.md 10-bo'lim; docs/topshiriqlar/T21, T33, T34).
 
-Formula va parametrlar gibrid_v2 dan. Kiritilmagan raqam to'ldirilmaydi: omil hisobdan chiqadi va eslatma beriladi.
+Formula va parametrlar gibrid_v2 va gibrid_v3 dan. Kiritilmagan raqam to'ldirilmaydi: omil hisobdan chiqadi va eslatma beriladi.
 """
 from __future__ import annotations
 
@@ -14,16 +14,17 @@ from typing import Any, Dict, List, Optional, Tuple
 import ekin_tavsiya
 import gibrid_v2
 import gibrid_v2_tavsiya
+import gibrid_v3
 from i18n_server import tr
 
 YOL = Path(__file__).resolve().parent / "data" / "laboratoriya.json"
 MAX_BAYT, MAX_OCHILGAN, MAX_QATOR = 1_000_000, 20_000_000, 200
 USTUNLAR = ("Namuna nomi", "Kenglik", "Uzunlik", "pH", "Sho'rlanish (EC), dS/m", "Sho'rlanish turi", "Natriy ulushi (ESP), %",
-            "Gumus, %", "Mexanik tarkibi")
-ESKI_USTUNLAR = 7        # gumus va mexanik tarkib qo'shilmasidan oldingi shablon ham o'qiladi
+            "Gumus, %", "Mexanik tarkibi", "Karbonat (CaCO3), %", "Gips, %")
+ESKI_USTUNLAR = (7, 9)       # T21 va T33 dagi qisqaroq shablonlar ham o'qiladi
 # Excel ro'yxatidagi yozuv -> data/laboratoriya.json kaliti (vergulsiz: Excel ro'yxatida vergul ajratuvchi)
 EXCEL_TURLAR = {"ECe": "ece", "EC 1:1": "1:1", "EC 1:5": "1:5", "Quruq qoldiq %": "quruq", "Bilmayman": "bilmayman"}
-NOMLAR = {"ph": "pH", "ec": "EC", "esp": "ESP", "gumus": "Gumus"}
+NOMLAR = {"ph": "pH", "ec": "EC", "esp": "ESP", "gumus": "Gumus", "karbonat": "Karbonat", "gips": "Gips"}
 
 
 class FaylXato(ValueError):
@@ -35,11 +36,11 @@ def sozlama() -> Dict[str, Any]:
     return json.loads(YOL.read_text(encoding="utf-8"))
 
 
-def tekshir(ph, ec, ec_turi, esp, lang="uz", gumus=None, tekstura=None) -> Tuple[Dict[str, Any], List[str]]:
+def tekshir(ph, ec, ec_turi, esp, lang="uz", gumus=None, tekstura=None, karbonat=None, gips=None) -> Tuple[Dict[str, Any], List[str]]:
     """(kirish, xatolar). kirish["ece_oraliq"] - modelga beriladigan ECe [past, yuqori] yoki None.
-    gumus (%) va tekstura (milliy sinf 1-7) ballga kirmaydi: maslahat va ogohlantirish beradi (docs/MODEL.md)."""
+    karbonat va gips (%) moslik balliga, gumus (%) unumdorlik balliga kiradi, tekstura (milliy sinf 1-7) ogohlantirish beradi."""
     s, xato = sozlama(), []
-    for k, x in (("ph", ph), ("ec", ec), ("esp", esp), ("gumus", gumus)):
+    for k, x in (("ph", ph), ("ec", ec), ("esp", esp), ("gumus", gumus), ("karbonat", karbonat), ("gips", gips)):
         a, b = (0, 100) if k == "ec" and ec_turi == "quruq" else s["chegaralar"][k]     # quruq qoldiq % da
         if x is not None and not a <= x <= b:       # NaN ham shu yerda ushlanadi
             xato.append(tr("lab_oraliq", lang, nom=NOMLAR[k], a=a, b=b))
@@ -51,7 +52,7 @@ def tekshir(ph, ec, ec_turi, esp, lang="uz", gumus=None, tekstura=None) -> Tuple
         xato.append(tr("lab_kerak", lang))
     t = s["ec_turlari"][ec_turi]
     oraliq = None if ec is None or t["koef"] is None else [ec * c for c in t["koef"]]
-    return {"ph": ph, "ec": ec, "ec_turi": ec_turi, "ece_oraliq": oraliq, "esp": esp, "gumus": gumus, "tekstura": tekstura,
+    return {"ph": ph, "ec": ec, "ec_turi": ec_turi, "ece_oraliq": oraliq, "esp": esp, "gumus": gumus, "karbonat": karbonat, "gips": gips, "tekstura": tekstura,
             "tekstura_nom": tr(f"tex_{tekstura}", lang) if tekstura in ekin_tavsiya.MILLIY_SINF_NOMI else None}, xato
 
 
@@ -82,11 +83,13 @@ def _ekinlar(k: Dict[str, Any], iqlim, lang: str) -> List[Dict[str, Any]]:
     oraliq = {"S": [past, yuqori], "sinf": [past, yuqori]}."""
     o = k["ece_oraliq"] or [None, None]
     oc = None if k["gumus"] is None else k["gumus"] / 1.724       # gibrid_v2_tavsiya dagi bilan bir xil
-    ekinlar = gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[1], k["esp"], iqlim, oc, k["tekstura"], lang)
+    q = {"karbonat": k["karbonat"], "gips": k["gips"]}
+    ekinlar = gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[1], k["esp"], iqlim, oc, k["tekstura"], lang, q)
     past_ec = {}
     if o[0] != o[1]:
-        past_ec = {(e["ekin"], e["takroriy"]): e for e in gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[0], k["esp"], iqlim, lang=lang)}
+        past_ec = {(e["ekin"], e["takroriy"]): e for e in gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[0], k["esp"], iqlim, lang=lang, qoshimcha=q)}
     for e in ekinlar:
+        e["unumdorlik"] = gibrid_v3.unumdorlik(e["ekin"], k["gumus"])
         b = past_ec.get((e["ekin"], e["takroriy"]))
         e["oraliq"] = {"S": [e["S"], b["S"]], "sinf": [e["sinf"], b["sinf"]]} if b and e["S"] is not None and b["S"] != e["S"] else None
     return ekinlar
@@ -96,7 +99,7 @@ def hisobla(kirish: Dict[str, Any], iqlim, lang="uz") -> Dict[str, Any]:
     ekinlar = _ekinlar(kirish, iqlim, lang)
     sinf_farqi = any(e["oraliq"] and e["oraliq"]["sinf"][0] != e["oraliq"]["sinf"][1] for e in ekinlar)
     return {
-        "versiya": gibrid_v2.yukla()["versiya"],
+        "versiya": gibrid_v3.yukla()["versiya"],
         "kirish": kirish,
         "iqlim": {"used": iqlim is not None, "davr": iqlim.davr if iqlim else None},
         "ekinlar": ekinlar,
@@ -128,8 +131,8 @@ def shablon() -> bytes:
     for m in ("Har qatorga bitta namuna yozing. Bo'sh katak bo'sh qoladi, o'rniga son qo'yilmaydi.",
               "Kenglik va uzunlik bo'sh bo'lsa, xaritada belgilagan dalangiz olinadi.",
               "Sho'rlanish turi tahlil qog'ozida yozilgan bo'ladi. Eng yaxshisi ECe.",
-              "Natriy ulushi (ESP), gumus yoki mexanik tarkib bo'lmasa, bo'sh qoldiring.",
-              "Gumus va mexanik tarkib ballni o'zgartirmaydi, ular bo'yicha maslahat va ogohlantirish beriladi."):
+              "Tahlilda yo'q ko'rsatkichni bo'sh qoldiring.",
+              "Karbonat, gips va natriy moslik balliga kiradi. Gumus yer unumdorligini ko'rsatadi. Mexanik tarkib bo'yicha ogohlantirish beriladi."):
         y.append([m])
     y.column_dimensions["A"].width = 95
     b = io.BytesIO()
@@ -166,7 +169,7 @@ def _tekstura(x) -> Optional[int]:
 
 def _qator(n: int, q: tuple, lang: str) -> Dict[str, Any]:
     xato, son = [], {}
-    for i in (1, 2, 3, 4, 6, 7):
+    for i in (1, 2, 3, 4, 6, 7, 9, 10):
         try:
             son[i] = _son(q[i])
         except ValueError:
@@ -180,7 +183,7 @@ def _qator(n: int, q: tuple, lang: str) -> Dict[str, Any]:
     kirish = {}
     joy = (son[1], son[2]) if son[1] is not None and son[2] is not None else None
     if not xato:
-        kirish, xato = tekshir(son[3], son[4], _tur(q[5]), son[6], lang, son[7], tekstura)
+        kirish, xato = tekshir(son[3], son[4], _tur(q[5]), son[6], lang, son[7], tekstura, son[9], son[10])
         if (son[1] is None) != (son[2] is None):
             xato.append(tr("lab_joy", lang))
     return {"qator": n, "nom": str(q[0]).strip() if q[0] is not None else None, "joy": joy, "kirish": kirish, "xato": xato}
@@ -204,7 +207,7 @@ def excel_oqi(b: bytes, lang="uz") -> List[Dict[str, Any]]:
         raise FaylXato(tr("lab_fayl", lang)) from e
     qatorlar = [tuple(q) + (None,) * (n_u - len(q)) for q in qatorlar]
     bosh = tuple(str(x or "").strip() for x in qatorlar[0]) if qatorlar else ()
-    if bosh not in (USTUNLAR, USTUNLAR[:ESKI_USTUNLAR] + ("",) * (n_u - ESKI_USTUNLAR)):
+    if bosh not in {USTUNLAR[:n] + ("",) * (n_u - n) for n in (*ESKI_USTUNLAR, n_u)}:
         raise FaylXato(tr("lab_ustun", lang))
     tola = [(i, q) for i, q in enumerate(qatorlar[1:], 2) if any(x is not None and str(x).strip() for x in q)]
     if not tola:

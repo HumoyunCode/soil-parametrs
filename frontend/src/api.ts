@@ -22,7 +22,7 @@ export const kosinus = (p: Nuqta) => tavsiya<KosinusJavob>(p, "kosinus");
 const yubor = <T>(url: string, d: object) =>
   fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).then((r) => javob<T>(r));
 
-export interface LabRaqamlari { ph: number | null; ec: number | null; ec_turi: string; esp: number | null; gumus: number | null; tekstura: number | null }
+export interface LabRaqamlari { ph: number | null; ec: number | null; ec_turi: string; esp: number | null; gumus: number | null; karbonat: number | null; gips: number | null; tekstura: number | null }
 export const lab = ([lat, lon]: Nuqta, k: LabRaqamlari) => yubor<LabJavob>("/api/lab", { lat, lon, ...k });
 export const yer = (nuqtalar: Nuqta[]) => yubor<YerJavob>("/api/yer", { nuqtalar });
 

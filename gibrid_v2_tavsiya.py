@@ -10,6 +10,7 @@ from typing import Any, Dict, List, Optional
 import ekin_tavsiya
 import gibrid_model
 import gibrid_v2
+import gibrid_v3
 import iqlim_model
 import soil_service
 from i18n_server import norm_lang, tr
@@ -75,8 +76,11 @@ def _izohlar(ekin: str, e: dict, oc: Optional[float], milliy_sinf: Optional[int]
     return yaxshilash, ogoh
 
 
-def ekinlar_hisobi(ph, ec, esp, iqlim, oc=None, milliy_sinf=None, lang="uz") -> List[Dict[str, Any]]:
-    """Hamma ekin balli, tartiblangan. Kirish manbasi (xarita yoki laboratoriya) farqsiz; yo'q qiymat None."""
+def ekinlar_hisobi(ph, ec, esp, iqlim, oc=None, milliy_sinf=None, lang="uz", qoshimcha=None) -> List[Dict[str, Any]]:
+    """Hamma ekin balli, tartiblangan. Yo'q qiymat None.
+
+    qoshimcha: {"karbonat": %, "gips": %} berilsa laboratoriya modeli (gibrid_v3), aks holda v2.
+    """
     yozuvlar = []
     for ekin, e in gibrid_v2.yukla()["ekinlar"].items():
         for takroriy in ((False, True) if e["harorat"]["oylar_takroriy"] else (False,)):
@@ -84,8 +88,12 @@ def ekinlar_hisobi(ph, ec, esp, iqlim, oc=None, milliy_sinf=None, lang="uz") -> 
             t = iqlim_model.mavsum_harorati(iqlim, oylar) if iqlim and oylar else None
             q = {"ph": ph, "ec": ec, "esp": esp, "t_mavsum": t, "sovuqsiz_kun": iqlim.sovuqsiz_kun if iqlim else None}
             mu = gibrid_v2.ekin_mu(ekin, q)
-            a = gibrid_v2.ball(mu)
             yoq, prm = _yoq_ajrat(mu, q, e, oylar)
+            if qoshimcha is not None:
+                mu3, yoq3, prm3 = gibrid_v3.qoshimcha_mu(ekin, qoshimcha)
+                mu.update(mu3)
+                yoq, prm = yoq + yoq3, prm + prm3
+            a = gibrid_v2.ball(mu, omillar=gibrid_v3.OMILLAR)
             yaxshilash, ogoh = _izohlar(ekin, e, oc, milliy_sinf, lang)
             nom = tr("gib_crop_" + ekin, lang)
             cheklovchi = a["min_omil"] if a["min_omil"] and mu[a["min_omil"]] < 1.0 else None

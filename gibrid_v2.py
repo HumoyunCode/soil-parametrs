@@ -88,10 +88,10 @@ def ekin_mu(ekin, q):
     }
 
 
-def ball(mu, gamma=None):
-    """gibrid_model.agregat natijasi, teng vaznlar bilan. gamma berilmasa JSON dagi (1.0)."""
+def ball(mu, gamma=None, omillar=OMILLAR):
+    """gibrid_model.agregat natijasi, teng vaznlar bilan. gamma berilmasa JSON dagi (1.0). omillar: v3 da kengroq."""
     a = yukla()["agregatsiya"]
-    bor = [k for k in OMILLAR if mu.get(k) is not None]
+    bor = [k for k in omillar if mu.get(k) is not None]
     return gibrid_model.agregat(mu, {k: 1.0 / len(bor) for k in bor}, a["gamma"] if gamma is None else gamma, VETO, a["eps"])
 
 

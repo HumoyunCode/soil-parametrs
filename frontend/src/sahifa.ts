@@ -4,8 +4,8 @@
  */
 import * as api from "./api.ts";
 import { dalaTayyor, markaz } from "./geo.ts";
-import { ekinJoyiEmas, gapMatni, gektar, oraliqMatni, sonOqi, yerMatni } from "./matn.ts";
-import { ballMatni, csv, guruhla, kirishMatni, labdan, manbalar, maslahatlar, ochiqdan, omilIzohi, omillar, sarlavha, solishtir } from "./natija.ts";
+import { ekinJoyiEmas, gapMatni, gektar, oraliqMatni, sonOqi, vergul, yerMatni } from "./matn.ts";
+import { ballMatni, csv, guruhla, kirishMatni, labdan, manbalar, maslahatlar, ochiqdan, omilIzohi, omillar, sarlavha, solishtir, unumdorlik } from "./natija.ts";
 import type { EkinKorinishi, Guruh } from "./natija.ts";
 import type { Ekin, ExcelQator, Manba, Natija, Nuqta, Sozlama, YerJavob } from "./turlar.ts";
 import { DalaXaritasi } from "./xarita.ts";
@@ -143,8 +143,8 @@ $("labTugma").onclick = $("labTab").onclick = $("labgaOt").onclick = $("raqamgaQ
 $("dalagaQayt").onclick = $("almashtir").onclick = () => { sorov++; qadam(1); };
 
 /* ------------------------------------------------------------ 2-qadam: laboratoriya raqamlari */
-type Maydon = "ph" | "ec" | "esp" | "gumus";
-const MAYDONLAR: Maydon[] = ["ph", "ec", "esp", "gumus"];
+type Maydon = "ph" | "ec" | "esp" | "gumus" | "karbonat" | "gips";
+const MAYDONLAR: Maydon[] = ["ph", "ec", "esp", "gumus", "karbonat", "gips"];
 const SHKALA: Partial<Record<Maydon, [number, number]>> = { ph: [4, 10], ec: [0, 16] };     // shkala uchlari, faqat ko'rinish uchun
 const qiymat = (id: Maydon) => sonOqi($<HTMLInputElement>(id).value);
 const ecTuri = () => $<HTMLSelectElement>("ecTuri").value;
@@ -225,7 +225,7 @@ async function yubor(f: (joy: Nuqta) => Promise<() => void>, tugma: HTMLButtonEl
 const hisobla = (manba: Manba, tugma: HTMLButtonElement | null, jonli = false) => yubor(async (joy) => {
   if (manba === "ochiq" && ekinJoyiEmas(await yerTekshir())) return () => qadam(2);      // sababi #yer da yozilgan
   const n = manba === "ochiq" ? ochiqdan(await api.ochiq(joy), joy) : labdan(await api.lab(joy, {
-    ph: qiymat("ph"), ec: qiymat("ec"), ec_turi: ecTuri(), esp: qiymat("esp"), gumus: qiymat("gumus"),
+    ph: qiymat("ph"), ec: qiymat("ec"), ec_turi: ecTuri(), esp: qiymat("esp"), gumus: qiymat("gumus"), karbonat: qiymat("karbonat"), gips: qiymat("gips"),
     tekstura: Number($<HTMLSelectElement>("tekstura").value) || null,
   }), joy, "lab");
   return () => { $("namunaMaydon").hidden = true; natijaChiz(n); if (!jonli) qadam(3); };
@@ -262,7 +262,7 @@ function guruhChiz(g: Guruh): HTMLElement {
 function natijaChiz(n: Natija): void {
   natija = n;
   tana.manba = n.manba;
-  const g = guruhla(n), m = maslahatlar(n);
+  const g = guruhla(n), m = maslahatlar(n), u = unumdorlik(n);
   $("belgi").textContent = n.manba === "ochiq" ? "Taxminiy: ochiq xaritalardan" : "Laboratoriya tahlili asosida";
   $("sarlavha3").textContent = sarlavha(g);
   $("kirishMatni").textContent = kirishMatni(n);
@@ -270,6 +270,10 @@ function natijaChiz(n: Natija): void {
   $("tanlang").hidden = !g.some((x) => x.sinf === "S1" || x.sinf === "S2");
   $("eslatmalar").replaceChildren(...n.eslatmalar.map((x) => el("li", x)));
   $("guruhlar").replaceChildren(...g.map(guruhChiz));
+  $("unum").hidden = !u.length;
+  $("unumMatni").textContent = n.gumus === null ? "" : `Gumus ${vergul(n.gumus, 2)} %. Shu yerga mos ekinlar uchun:`;
+  $("unumRoyxat").replaceChildren(...u.map((x) => el("li", x)));
+  $("v3Izoh").hidden = n.manba === "ochiq";
   $("maslahat").hidden = !m.length;
   $("maslahatRoyxat").replaceChildren(...m.map((x) => el("li", x)));
   // Ilmiy

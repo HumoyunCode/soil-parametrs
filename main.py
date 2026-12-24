@@ -486,16 +486,18 @@ class LabKirish(BaseModel):
     esp: Optional[float] = None
     gumus: Optional[float] = None
     tekstura: Optional[int] = None
+    karbonat: Optional[float] = None
+    gips: Optional[float] = None
     lang: str = "uz"
 
 
 @app.post("/api/lab")
 def lab_hisobi(k: LabKirish):
-    """Laboratoriya raqamlari bo'yicha v2 balli. Raqamlar saqlanmaydi."""
+    """Laboratoriya raqamlari bo'yicha v3 balli. Raqamlar saqlanmaydi."""
     lang = norm_lang(k.lang)
     if not is_inside_uzbekistan(k.lon, k.lat):
         raise HTTPException(status_code=422, detail=tr("err_outside", lang))
-    kirish, xato = laboratoriya.tekshir(k.ph, k.ec, k.ec_turi, k.esp, lang, k.gumus, k.tekstura)
+    kirish, xato = laboratoriya.tekshir(k.ph, k.ec, k.ec_turi, k.esp, lang, k.gumus, k.tekstura, k.karbonat, k.gips)
     if xato:
         raise HTTPException(status_code=422, detail=". ".join(xato))
     return {"status": "success", "lat": k.lat, "lon": k.lon,

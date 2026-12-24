@@ -12,7 +12,7 @@ export function ochiqdan(d: OchiqJavob, joy: Nuqta): Natija {
     eslatmalar: d.iqlim.used ? [...d.warnings] : [d.iqlim.message, ...d.warnings],
     davr: d.iqlim.used && d.iqlim.info ? d.iqlim.info.davr : null, sovuqsizKun: d.iqlim.info?.sovuqsiz_kun ?? null,
     ph: d.profile.ph, ece: ec === null ? null : [ec, ec], esp: d.salinity?.esp_0_30 ?? null,
-    gumus: null, teksturaNomi: null,
+    gumus: null, karbonat: null, gips: null, teksturaNomi: null,
     tuproqManba: "SoilGrids 2.0, 0–30 sm", ecManba: ec === null ? "ma'lumot yo'q" : manba, joy,
   };
 }
@@ -23,7 +23,7 @@ export function labdan(d: LabJavob, joy: Nuqta | null, manba: "lab" | "excel"): 
   const k = d.kirish;
   return {
     manba, ekinlar: d.ekinlar, eslatmalar: d.eslatmalar, davr: d.iqlim.used ? d.iqlim.davr : null, sovuqsizKun: null,
-    ph: k.ph, ece: k.ece_oraliq, esp: k.esp, gumus: k.gumus, teksturaNomi: k.tekstura_nom, tuproqManba: "laboratoriya tahlili",
+    ph: k.ph, ece: k.ece_oraliq, esp: k.esp, gumus: k.gumus, karbonat: k.karbonat, gips: k.gips, teksturaNomi: k.tekstura_nom, tuproqManba: "laboratoriya tahlili",
     ecManba: k.ec === null ? "kiritilmagan" : `${vergul(k.ec, 3)} (${TUR_NOMI[k.ec_turi] ?? k.ec_turi})`,
     joy: d.lat != null && d.lon != null ? [d.lat, d.lon] : joy,
   };
@@ -36,6 +36,8 @@ export function kirishMatni(n: Natija): string {
   if (n.ece !== null) r.push(`sho'rlanish (ECe) ${oraliqMatni(n.ece)}`);
   if (n.esp !== null) r.push(`natriy ${vergul(n.esp)} %`);
   if (n.gumus !== null) r.push(`gumus ${vergul(n.gumus, 2)} %`);
+  if (n.karbonat !== null) r.push(`karbonat ${vergul(n.karbonat)} %`);
+  if (n.gips !== null) r.push(`gips ${vergul(n.gips)} %`);
   if (n.teksturaNomi) r.push(n.teksturaNomi);
   return r.length ? r.join(", ") : "Raqamlar hisobga olinmadi";
 }
@@ -89,6 +91,15 @@ export function maslahatlar(n: Natija): string[] {
   return [...kim].map(([m, e]) => `${m}.${e.length === mos.length ? "" : e.length > 3 ? ` Bu ${mos.length} mos ekindan ${e.length} tasiga tegishli.` : ` Bu quyidagilar uchun: ${e.join(", ")}.`}`);
 }
 
+const UNUM_NOMI: Record<Sinf, string> = { S1: "Yetarli", S2: "O'rtacha", S3: "Past", N: "Juda past" };
+
+/** Gumus mos ekinlarga qanchalik yetishi. Moslik balliga qo'shilmaydi. */
+export function unumdorlik(n: Natija): string[] {
+  const mos = n.ekinlar.filter((e) => !e.takroriy && e.unumdorlik && (e.sinf === "S1" || e.sinf === "S2"));
+  return SINFLAR.map((s) => [s, mos.filter((e) => e.unumdorlik!.sinf === s).map((e) => e.ekin_nom)] as const)
+    .filter(([, e]) => e.length).map(([s, e]) => `${UNUM_NOMI[s]}: ${e.join(", ")}`);
+}
+
 /* ------------------------------------------------------------ Ilmiy ko'rinish */
 export function ballMatni(e: Ekin): string {
   if (e.S === null) return "hisoblanmadi";
@@ -98,6 +109,7 @@ export function ballMatni(e: Ekin): string {
 
 const OMIL_NOMI: Record<Omil, string> = {
   ph: "pH", ec: "Sho'rlanish (ECe)", harorat: "Mavsum harorati", sovuqsiz: "Sovuqsiz davr", esp: "Natriy (ESP)",
+  karbonat: "Karbonat (CaCO₃)", gips: "Gips",
 };
 
 export interface OmilQatori { nomi: string; qiymat: string; moslik: string }
@@ -106,14 +118,17 @@ export function omillar(n: Natija, e: Ekin): OmilQatori[] {
   const q: Record<Omil, string | null> = {
     ph: n.ph === null ? null : vergul(n.ph, 2), ec: n.ece && `${oraliqMatni(n.ece)} dS/m`, esp: n.esp === null ? null : `${vergul(n.esp)} %`,
     harorat: e.t_mavsum === null ? null : `${vergul(e.t_mavsum)} °C`, sovuqsiz: n.sovuqsizKun === null ? null : `${vergul(n.sovuqsizKun, 0)} kun`,
+    karbonat: n.karbonat === null ? null : `${vergul(n.karbonat)} %`, gips: n.gips === null ? null : `${vergul(n.gips)} %`,
   };
-  return (Object.keys(OMIL_NOMI) as Omil[]).map((o) => {
-    const mu = e.mu[o];
+  const r = (Object.keys(OMIL_NOMI) as Omil[]).filter((o) => e.mu[o] !== undefined).map((o) => {
+    const mu = e.mu[o] ?? null;
     return {
       nomi: OMIL_NOMI[o], qiymat: q[o] ?? (mu === null ? "ma'lumot yo'q" : "bor"),
       moslik: mu !== null ? mu.toFixed(3).replace(".", ",") : e.parametr_yoq.includes(o) ? "chegara yo'q" : "hisobda yo'q",
     };
   });
+  if (e.unumdorlik && n.gumus !== null) r.push({ nomi: "Gumus (unumdorlik, alohida ball)", qiymat: `${vergul(n.gumus, 2)} %`, moslik: (e.unumdorlik.S / 100).toFixed(3).replace(".", ",") });
+  return r;
 }
 
 export function omilIzohi(n: Natija, e: Ekin): string {
@@ -151,8 +166,8 @@ export function manbalar(n: Natija): [string, string][] {
 export function csv(n: Natija): string {
   const omil = Object.keys(OMIL_NOMI) as Omil[];
   const q = (x: unknown) => (x === null || x === undefined ? "" : /[",\n]/.test(String(x)) ? `"${String(x).replace(/"/g, '""')}"` : String(x));
-  const bosh = ["ekin", "ball", "ball_yuqori", "sinf", "sinf_yuqori", "cheklovchi", ...omil.map((o) => `mu_${o}`), "manba", "lat", "lon", "davr"];
+  const bosh = ["ekin", "ball", "ball_yuqori", "sinf", "sinf_yuqori", "cheklovchi", ...omil.map((o) => `mu_${o}`), "unumdorlik", "manba", "lat", "lon", "davr"];
   const qator = n.ekinlar.map((e) => [e.ekin_nom, e.S, e.oraliq?.S[1] ?? e.S, e.sinf, e.oraliq?.sinf[1] ?? e.sinf, e.min_omil,
-    ...omil.map((o) => e.mu[o]), n.manba, n.joy?.[0], n.joy?.[1], n.davr]);
+    ...omil.map((o) => e.mu[o]), e.unumdorlik?.S, n.manba, n.joy?.[0], n.joy?.[1], n.davr]);
   return "\ufeff" + [bosh, ...qator].map((r) => r.map(q).join(",")).join("\r\n") + "\r\n";
 }

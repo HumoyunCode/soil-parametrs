@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="/static/css/dala.css?v=2.2.0">
+  <link rel="stylesheet" href="/static/css/dala.css?v=2.3.0">
 </head>
 <body data-qadam="1" data-dala="chizish" data-korinish="oddiy">
   <header class="bosh">
@@ -117,6 +117,16 @@
           <input id="gumus" inputmode="decimal" autocomplete="off" aria-describedby="gumusIzoh">
           <span class="mayda" id="gumusIzoh" data-asl="Bo'lmasa bo'sh qoldiring">Bo'lmasa bo'sh qoldiring</span>
         </div>
+        <div class="maydon" id="karbonatMaydon">
+          <label for="karbonat">Karbonat, %</label>
+          <input id="karbonat" inputmode="decimal" autocomplete="off" aria-describedby="karbonatIzoh">
+          <span class="mayda" id="karbonatIzoh" data-asl="Qog'ozda: CaCO₃">Qog'ozda: CaCO₃</span>
+        </div>
+        <div class="maydon" id="gipsMaydon">
+          <label for="gips">Gips, %</label>
+          <input id="gips" inputmode="decimal" autocomplete="off" aria-describedby="gipsIzoh">
+          <span class="mayda" id="gipsIzoh" data-asl="Qog'ozda: CaSO₄">Qog'ozda: CaSO₄</span>
+        </div>
         <div class="maydon keng">
           <label for="tekstura">Mexanik tarkibi</label>
           <select id="tekstura">
@@ -130,7 +140,7 @@
             <option value="7">Gil</option>
           </select>
         </div>
-        <p class="mayda keng">Gumus va mexanik tarkib ballni o'zgartirmaydi, ular bo'yicha maslahat beriladi. Azot, fosfor va kaliy hozircha hisobga olinmaydi.</p>
+        <p class="mayda keng">Tahlilda yo'q ko'rsatkichni bo'sh qoldiring. Gumus yer unumdorligini ko'rsatadi, qolganlari qaysi ekin mosligini. Azot, fosfor va kaliy hozircha hisobga olinmaydi.</p>
       </div>
       <button type="submit" id="hisobla" class="asosiy katta">Natijani ko'rish</button>
       <div class="juft">
@@ -167,6 +177,11 @@
           </div>
           <ul id="eslatmalar" class="eslatmalar"></ul>
           <div id="guruhlar" class="ustun"></div>
+          <section id="unum" class="karta quti" hidden>
+            <h2>Yer unumdorligi</h2>
+            <p id="unumMatni"></p>
+            <ul id="unumRoyxat"></ul>
+          </section>
           <section id="maslahat" class="karta quti" hidden>
             <h2>Nima qilsa foydali</h2>
             <ul id="maslahatRoyxat"></ul>
@@ -193,6 +208,7 @@
             <tbody id="omillar"></tbody>
           </table>
           <p id="omilIzoh" class="mayda"></p>
+          <p id="v3Izoh" class="mayda" hidden>Laboratoriya modeli (v3) yangi: u hali mustaqil ma'lumotda tekshirilmagan.</p>
           <section id="taqqos" class="ustun" hidden>
             <h2>Uch model yonma-yon</h2>
             <table class="jadval modellar">
@@ -215,6 +231,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/static/js/dala.js?v=2.2.0"></script>
+  <script src="/static/js/dala.js?v=2.3.0"></script>
 </body>
 </html>

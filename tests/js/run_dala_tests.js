@@ -11,7 +11,7 @@ const ekin = (o) => ({
 });
 const natija = (ekinlar, o) => ({
   manba: "ochiq", ekinlar, eslatmalar: [], davr: "2025-10 - 2026-09", sovuqsizKun: 201, ph: 7.4, ece: [1, 1], esp: 2,
-  gumus: null, teksturaNomi: null, tuproqManba: "t", ecManba: "e", joy: [39.85, 64.35], ...o,
+  gumus: null, karbonat: null, gips: null, teksturaNomi: null, tuproqManba: "t", ecManba: "e", joy: [39.85, 64.35], ...o,
 });
 
 const kv = [[41, 65], [41, 65.001], [41.001, 65.001], [41.001, 65]];
@@ -24,6 +24,18 @@ const tests = {
   },
   "natija: kiritilgan qo'shimcha xossalar ko'rinadi"() {
     assert.strictEqual(d.kirishMatni(natija([], { gumus: 1.25, teksturaNomi: "og'ir qumoq" })), "pH 7,4, sho'rlanish (ECe) 1, natriy 2 %, gumus 1,25 %, og'ir qumoq");
+    assert(d.kirishMatni(natija([], { karbonat: 15, gips: 1.5 })).endsWith("karbonat 15 %, gips 1,5 %"));
+  },
+  "v3: karbonat, gips qatorlari va unumdorlik faqat laboratoriyada"() {
+    const nomlar = (e, n) => d.omillar(n, e).map((o) => o.nomi).join("|");
+    const v2 = ekin({}), u = (sinf) => ({ S: 41.9, sinf });
+    const v3 = ekin({ mu: { ...v2.mu, karbonat: 0.6, gips: null }, unumdorlik: u("N") });
+    assert(!/Karbonat|Gips|Gumus/.test(nomlar(v2, natija([v2]))));
+    const n = natija([v3, ekin({ ekin_nom: "Arpa", unumdorlik: u("S2") }), ekin({ ekin_nom: "Soya", sinf: "S3", unumdorlik: u("N") })], { manba: "lab", karbonat: 15, gumus: 0.95 });
+    const q = d.omillar(n, v3);
+    assert.deepStrictEqual(q.slice(-3).map((o) => [o.qiymat, o.moslik]), [["15 %", "0,600"], ["ma'lumot yo'q", "hisobda yo'q"], ["0,95 %", "0,419"]]);
+    assert.deepStrictEqual(d.unumdorlik(n), ["O'rtacha: Arpa", "Juda past: G'o'za (paxta)"]);
+    assert.deepStrictEqual(d.unumdorlik(natija([v2])), []);
   },
   "xarita: Mapbox manzili va tiniqlik"() {
     const u = d.mapboxUrl("pk.a&b");
@@ -127,7 +139,7 @@ const tests = {
   "CSV: bo'sh qiymat bo'sh qoladi"() {
     const q = d.csv(natija([ekin({ S: null, sinf: null })])).split("\r\n");
     assert.strictEqual(q[0].split(",").length, q[1].split(",").length);
-    assert(q[1].startsWith("G'o'za (paxta),,,,,,1,1,1,,,ochiq,39.85,64.35,"), q[1]);
+    assert(q[1].startsWith("G'o'za (paxta),,,,,,1,1,1,,,,,,ochiq,39.85,64.35,"), q[1]);
   },
 };
 let yiqildi = 0;
@@ -135,4 +147,4 @@ for (const [nom, f] of Object.entries(tests)) {
   try { f(); console.log("ok   " + nom); } catch (e) { yiqildi++; console.log("XATO " + nom + "\n" + e.stack); }
 }
 console.log(`${Object.keys(tests).length - yiqildi} o'tdi, ${yiqildi} yiqildi`);
-process.exit(yiqildi ? 1 : 0);
+process.exitCode = yiqildi ? 1 : 0;      // process.exit() Windows'da yopilishda ba'zan qulaydi

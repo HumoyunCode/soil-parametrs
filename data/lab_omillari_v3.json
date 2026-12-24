@@ -1,0 +1,271 @@
+{
+ "versiya": "3.0",
+ "sana": "2026-12-24",
+ "spetsifikatsiya": "docs/MODEL.md, 10-bo'lim",
+ "birlik": "karbonat, gips, oc: %",
+ "manbalar": {
+  "SYS": "Sys va boshq. (1993), Land Evaluation Part III; raqamli nusxa: ALUES R paketi v0.2.1 (CRAN), asl bet tekshirilmagan"
+ },
+ "ekinlar": {
+  "g'o'za": {
+   "karbonat": {
+    "b90": 20.0,
+    "b70": 30.0,
+    "b50": 40.0,
+    "manba": "SYS: COTTONSoil CaCO3"
+   },
+   "gips": {
+    "b90": 6.0,
+    "b70": 10.0,
+    "b50": 15.0,
+    "manba": "SYS: COTTONSoil Gyps"
+   },
+   "oc": {
+    "b90": 0.8,
+    "b70": 0.7,
+    "b50": 0.7,
+    "manba": "SYS: COTTONSoil OC7"
+   }
+  },
+  "kuzgi bug'doy": {
+   "karbonat": {
+    "b90": 30.0,
+    "b70": 40.0,
+    "b50": 60.0,
+    "manba": "SYS: WHEATSoil CaCO3"
+   },
+   "gips": {
+    "b90": 5.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: WHEATSoil Gyps"
+   },
+   "oc": {
+    "b90": 1.0,
+    "b70": 0.5,
+    "b50": 0.4,
+    "manba": "SYS: WHEATSoil OC7"
+   }
+  },
+  "makkajo'xori": {
+   "karbonat": {
+    "b90": 15.0,
+    "b70": 25.0,
+    "b50": 35.0,
+    "manba": "SYS: MAIZESoil CaCO3"
+   },
+   "gips": {
+    "b90": 4.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: MAIZESoil Gyps"
+   },
+   "oc": {
+    "b90": 0.8,
+    "b70": 0.5,
+    "b50": 0.4,
+    "manba": "SYS: MAIZESoil OC7"
+   }
+  },
+  "sholi": {
+   "karbonat": {
+    "b90": 6.0,
+    "b70": 15.0,
+    "b50": 25.0,
+    "manba": "SYS: RICEIWSoil CaCO3"
+   },
+   "gips": {
+    "b90": 3.0,
+    "b70": 10.0,
+    "b50": 25.0,
+    "manba": "SYS: RICEIWSoil Gyps"
+   },
+   "oc": {
+    "b90": 1.5,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: RICEIWSoil OC"
+   }
+  },
+  "kartoshka": {
+   "karbonat": {
+    "b90": 10.0,
+    "b70": 15.0,
+    "b50": 30.0,
+    "manba": "SYS: POTATOSoil CaCO3"
+   },
+   "gips": null,
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: POTATOSoil OC"
+   }
+  },
+  "beda": {
+   "karbonat": {
+    "b90": 15.0,
+    "b70": 25.0,
+    "b50": 35.0,
+    "manba": "SYS: ALFALFASoil CaCO3"
+   },
+   "gips": {
+    "b90": 4.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: ALFALFASoil Gyps"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: ALFALFASoil OC"
+   }
+  },
+  "kungaboqar": {
+   "karbonat": {
+    "b90": 15.0,
+    "b70": 25.0,
+    "b50": 35.0,
+    "manba": "SYS: SUNFLOWERSoil CaCO3"
+   },
+   "gips": {
+    "b90": 4.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: SUNFLOWERSoil Gyps"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: SUNFLOWERSoil OC"
+   }
+  },
+  "soya": {
+   "karbonat": {
+    "b90": 15.0,
+    "b70": 20.0,
+    "b50": 25.0,
+    "manba": "SYS: SOYASoil CaCO3"
+   },
+   "gips": {
+    "b90": 0.2,
+    "b70": 1.0,
+    "b50": 2.0,
+    "manba": "SYS: SOYASoil Gyps"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: SOYASoil OC"
+   }
+  },
+  "mosh": {
+   "karbonat": null,
+   "gips": null,
+   "oc": null
+  },
+  "sabzi": {
+   "karbonat": {
+    "b90": 5.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: CARROTSSoil CaCO3"
+   },
+   "gips": {
+    "b90": 2.0,
+    "b70": 3.0,
+    "b50": 5.0,
+    "manba": "SYS: CARROTSSoil Gyps"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: CARROTSSoil OC"
+   }
+  },
+  "piyoz": {
+   "karbonat": {
+    "b90": 5.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: ONIONSoil CaCO3"
+   },
+   "gips": {
+    "b90": 2.0,
+    "b70": 3.0,
+    "b50": 5.0,
+    "manba": "SYS: ONIONSoil Gyps"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: ONIONSoil OC"
+   }
+  },
+  "pomidor": {
+   "karbonat": {
+    "b90": 5.0,
+    "b70": 10.0,
+    "b50": 25.0,
+    "manba": "SYS: TOMATOSoil CaCO3"
+   },
+   "gips": {
+    "b90": 2.0,
+    "b70": 3.0,
+    "b50": 5.0,
+    "manba": "SYS: TOMATOSoil Gyps"
+   },
+   "oc": {
+    "b90": 1.2,
+    "b70": 0.8,
+    "b50": 0.7,
+    "manba": "SYS: TOMATOSoil OC"
+   }
+  },
+  "arpa": {
+   "karbonat": {
+    "b90": 30.0,
+    "b70": 40.0,
+    "b50": 60.0,
+    "manba": "SYS: BARLEYSoil CaCO3"
+   },
+   "gips": {
+    "b90": 5.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: BARLEYSoil Gyps"
+   },
+   "oc": {
+    "b90": 0.8,
+    "b70": 0.4,
+    "b50": 0.3,
+    "manba": "SYS: BARLEYSoil OC7"
+   }
+  },
+  "oq jo'xori": {
+   "karbonat": {
+    "b90": 30.0,
+    "b70": 45.0,
+    "b50": 75.0,
+    "manba": "SYS: SORGHUMSoil CaCO3"
+   },
+   "gips": {
+    "b90": 5.0,
+    "b70": 10.0,
+    "b50": 20.0,
+    "manba": "SYS: SORGHUMSoil Gyps"
+   },
+   "oc": {
+    "b90": 0.4,
+    "b70": 0.3,
+    "b50": 0.3,
+    "manba": "SYS: SORGHUMSoil OC7"
+   }
+  }
+ }
+}
