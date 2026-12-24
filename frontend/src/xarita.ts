@@ -16,7 +16,13 @@ const MAPBOX_MANBA = [
 export class DalaXaritasi {
   readonly xarita: L.Map;
   nuqta: Nuqta[] = [];
-  chizish = true;
+  /** Bosilganda burchak qo'yiladimi. Ikki marta bosib yaqinlashtirish shu paytda o'chadi, aks holda ortiqcha burchak qo'yilardi. */
+  private _chizish = true;
+  get chizish(): boolean { return this._chizish; }
+  set chizish(x: boolean) {
+    this._chizish = x;
+    if (x) this.xarita.doubleClickZoom.disable(); else this.xarita.doubleClickZoom.enable();
+  }
   private belgilar: L.Marker[] = [];
   private readonly shakl: L.Polygon;
   private readonly sokin = matchMedia("(prefers-reduced-motion: reduce)");
@@ -25,7 +31,7 @@ export class DalaXaritasi {
   constructor(id: string, ozgardi: (tugadi: boolean) => void) {
     this.ozgardi = ozgardi;
     this.xarita = L.map(id, {
-      center: [41.3775, 64.5883], zoom: 6, minZoom: 5, maxZoom: 19, maxBounds: [[36.0, 54.0], [46.5, 74.5]], zoomControl: false,
+      center: [41.3775, 64.5883], zoom: 6, minZoom: 5, maxZoom: 19, maxBounds: [[36.0, 54.0], [46.5, 74.5]], zoomControl: false, doubleClickZoom: false,
     });
     this.xarita.attributionControl.setPrefix(false);
     L.control.zoom({ position: "topright", zoomInTitle: "Yaqinlashtirish", zoomOutTitle: "Uzoqlashtirish" }).addTo(this.xarita);
@@ -89,10 +95,10 @@ export class DalaXaritasi {
     if (this.sokin.matches) this.xarita.setView(p, z); else this.xarita.flyTo(p, z, { duration: 1.2 });
   }
 
-  /** Dalani ko'rinadigan joyga sig'diradi. tepa va past: ustidagi oynalar yopib turgan balandlik, px. */
-  dalagaMosla(tepa = 0, past = 0): void {
+  /** Dalani ko'rinadigan joyga sig'diradi. tepa, past, ong: ustidagi oyna va tugmalar yopib turgan joy, px. */
+  dalagaMosla(tepa = 0, past = 0, ong = 0): void {
     this.xarita.invalidateSize({ animate: false });
     if (this.nuqta.length < 2) return;
-    this.xarita.fitBounds(L.latLngBounds(this.nuqta), { paddingTopLeft: [24, 24 + tepa], paddingBottomRight: [24, 24 + past], maxZoom: 18, animate: false });
+    this.xarita.fitBounds(L.latLngBounds(this.nuqta), { paddingTopLeft: [24, 24 + tepa], paddingBottomRight: [24 + ong, 24 + past], maxZoom: 18, animate: false });
   }
 }

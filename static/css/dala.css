@@ -1,5 +1,5 @@
 /* "Dalam" sahifasi (T32). Och va qora fon: tizimdan, tugma bilan almashtiriladi (html[data-fon]).
-   Holat body'da: data-qadam (1 dala, 2 raqamlar, 3 natija), data-dala (chizish, tayyor), data-korinish (oddiy, ilmiy), data-manba. */
+   Holat body'da: data-qadam (1 dala, 2 raqamlar, 3 natija), data-dala (chizish, tayyor), data-asbob (qol, belgi), data-korinish (oddiy, ilmiy), data-manba. */
 :root {
   --fon: #0a0e17; --karta: #131b29; --chiziq: #263041; --kirit-chiziq: #6b7890; --tab: #1c2636;
   --matn: #f9fafb; --matn2: #c3cad5; --matn3: #a3adbb; --urgu: #10b981; --urgu-matn: #04150e; --havola: #34d399;
@@ -74,7 +74,11 @@ button:disabled { opacity: .5; cursor: default; }
 /* Xarita */
 .xarita-quti { position: relative; isolation: isolate; background: #1c2f28; }
 #xarita { position: absolute; inset: 0; background: #1c2f28; font-family: inherit; }
-body[data-dala="chizish"] #xarita.leaflet-grab { cursor: crosshair; }
+body[data-dala="chizish"][data-asbob="belgi"] #xarita.leaflet-grab { cursor: crosshair; }
+body[data-asbob="qol"] .burchak { pointer-events: none !important; }      /* qo'l rejimida burchak ustidan ham xarita suriladi */
+.asboblar { position: absolute; z-index: 1000; right: 10px; top: 84px; display: grid; gap: 4px; padding: 4px; border-radius: 14px; background: var(--karta); box-shadow: 0 2px 14px rgb(0 0 0 / .3); }
+.asboblar button { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 10px; background: none; color: var(--matn2); }
+.asboblar button[aria-pressed="true"] { background: var(--urgu); color: var(--urgu-matn); }
 .mapbox-logo { display: block; width: 80px; height: 20px; background: url("../img/mapbox.svg") center / contain no-repeat; }
 .leaflet-container .leaflet-control-attribution { background: rgb(255 255 255 / .88); color: #10201a; font-size: 11px; }
 .burchak { border: 4px solid #059669; border-radius: 50%; background: #fff; box-shadow: 0 1px 6px rgb(0 0 0 / .5); }
@@ -178,6 +182,8 @@ body:is([data-qadam="2"], [data-qadam="3"]) .dala-oyna { display: none; }
   .bosh :is(.belgi-nom, .fon-tugma) { display: none; }
   .qidiruv :is(input, .joy-tugma) { box-shadow: 0 2px 12px rgb(0 0 0 / .25); }
   .leaflet-top.leaflet-right { top: 66px; }
+  .asboblar { top: 150px; }
+  body[data-qadam="3"] .asboblar { display: none; }
   body[data-qadam="1"] .xarita-quti { position: fixed; inset: 0; }
   body[data-qadam="1"] .leaflet-bottom { bottom: calc(var(--oyna, 190px) + 2px); }
   body[data-qadam="1"] .yon { position: fixed; z-index: 10; left: 0; right: 0; bottom: 0; max-height: 75dvh; overflow: auto; padding: 20px 20px calc(20px + env(safe-area-inset-bottom)); border-radius: 22px 22px 0 0; background: var(--karta); box-shadow: 0 -6px 24px rgb(0 0 0 / .22); }

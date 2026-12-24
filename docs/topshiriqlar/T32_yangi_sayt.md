@@ -27,6 +27,10 @@ Ingliz tili, `app.js` ni ko'chirish, domenni ulash.
 - Kalit Vercel sozlamasida `MAPBOX_TOKEN` nomi bilan turadi.
 - `vercel.json`: server Frankfurtda (`fra1`). Vashingtonda (`iad1`) bitta tavsiya 13-20 s olgan, tuproq rasterlari esa Yevropadan o'qiladi.
 
+## Xarita asboblari (2026-12-24, Humoyun taklifi)
+- Qo'l (H): xarita suriladi va kattalashtiriladi, burchak qo'yilmaydi ham, surilmaydi ham. Ko'rsatkich (V): burchak qo'yiladi va suriladi.
+- "Tayyor" bosilganda qo'l, "O'zgartirish", "Boshidan" va "Boshqa dala" da ko'rsatkich o'zi tanlanadi. Chizish paytida ikki marta bosib yaqinlashtirish o'chiq.
+
 ## Nom (2026-12-23, Humoyun qarori)
 Sayt nomi "Mos ekin", domen `mosekin.uz` (Humoyun band qiladi). Eski portal `/portal` da o'z nomi bilan qoldi.
 

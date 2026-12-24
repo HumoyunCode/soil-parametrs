@@ -19,6 +19,9 @@ export function gektar(n: Nuqta[]): string {
   return ga < 0.01 ? "0,01 gektardan kichik" : `${vergul(ga, ga < 10 ? 2 : ga < 100 ? 1 : 0)} gektar`;
 }
 
+/** Qo'l asbobi: xarita suriladi, burchak qo'yilmaydi. */
+export const QOL_GAPI = "Xaritani suring. Belgilash uchun xaritadagi ko'rsatkichni bosing";
+
 export function gapMatni(n: Nuqta[]): string {
   if (n.length === 0) return "Xaritada dalangizning bir burchagini bosing";
   if (n.length < 3) return "Keyingi burchakni bosing";

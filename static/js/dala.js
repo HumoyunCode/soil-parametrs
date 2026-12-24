@@ -90,6 +90,7 @@
     const ga = maydonGa(n);
     return ga < 0.01 ? "0,01 gektardan kichik" : `${vergul(ga, ga < 10 ? 2 : ga < 100 ? 1 : 0)} gektar`;
   }
+  var QOL_GAPI = "Xaritani suring. Belgilash uchun xaritadagi ko'rsatkichni bosing";
   function gapMatni(n) {
     if (n.length === 0) return "Xaritada dalangizning bir burchagini bosing";
     if (n.length < 3) return "Keyingi burchakni bosing";
@@ -310,7 +311,16 @@
   var DalaXaritasi = class {
     xarita;
     nuqta = [];
-    chizish = true;
+    /** Bosilganda burchak qo'yiladimi. Ikki marta bosib yaqinlashtirish shu paytda o'chadi, aks holda ortiqcha burchak qo'yilardi. */
+    _chizish = true;
+    get chizish() {
+      return this._chizish;
+    }
+    set chizish(x) {
+      this._chizish = x;
+      if (x) this.xarita.doubleClickZoom.disable();
+      else this.xarita.doubleClickZoom.enable();
+    }
     belgilar = [];
     shakl;
     sokin = matchMedia("(prefers-reduced-motion: reduce)");
@@ -323,7 +333,8 @@
         minZoom: 5,
         maxZoom: 19,
         maxBounds: [[36, 54], [46.5, 74.5]],
-        zoomControl: false
+        zoomControl: false,
+        doubleClickZoom: false
       });
       this.xarita.attributionControl.setPrefix(false);
       L.control.zoom({ position: "topright", zoomInTitle: "Yaqinlashtirish", zoomOutTitle: "Uzoqlashtirish" }).addTo(this.xarita);
@@ -399,11 +410,11 @@
       if (this.sokin.matches) this.xarita.setView(p, z);
       else this.xarita.flyTo(p, z, { duration: 1.2 });
     }
-    /** Dalani ko'rinadigan joyga sig'diradi. tepa va past: ustidagi oynalar yopib turgan balandlik, px. */
-    dalagaMosla(tepa = 0, past = 0) {
+    /** Dalani ko'rinadigan joyga sig'diradi. tepa, past, ong: ustidagi oyna va tugmalar yopib turgan joy, px. */
+    dalagaMosla(tepa = 0, past = 0, ong = 0) {
       this.xarita.invalidateSize({ animate: false });
       if (this.nuqta.length < 2) return;
-      this.xarita.fitBounds(L.latLngBounds(this.nuqta), { paddingTopLeft: [24, 24 + tepa], paddingBottomRight: [24, 24 + past], maxZoom: 18, animate: false });
+      this.xarita.fitBounds(L.latLngBounds(this.nuqta), { paddingTopLeft: [24, 24 + tepa], paddingBottomRight: [24 + ong, 24 + past], maxZoom: 18, animate: false });
     }
   };
 
@@ -437,15 +448,30 @@
     const n = dala.nuqta, tayyor = dalaTayyor(n);
     if (!tayyor) rejim("chizish");
     $("sarlavha1").textContent = tana.dala === "tayyor" ? "Dalangiz belgilandi" : "Dalangizni belgilang";
-    $("gap").textContent = tana.dala === "tayyor" ? `${gektar(n)}. Burchakni surib tuzating` : gapMatni(n);
+    $("gap").textContent = tana.dala === "tayyor" ? `${gektar(n)}. ${tana.asbob === "belgi" ? "Burchakni surib tuzating" : "Tuzatish uchun xaritadagi ko'rsatkichni bosing"}` : tana.asbob === "qol" ? QOL_GAPI : gapMatni(n);
     $("dalaYozuv").textContent = tayyor ? `Dalangiz: ${gektar(n)}` : "Dala belgilanmagan";
     $("orqaga").disabled = $("boshidan").disabled = n.length === 0;
     $("tayyor").disabled = !tayyor;
   }
   function rejim(r) {
     tana.dala = r;
-    dala.chizish = r === "chizish";
+    dala.chizish = r === "chizish" && tana.asbob === "belgi";
   }
+  function asbob(a) {
+    tana.asbob = a;
+    $("qolTugma").setAttribute("aria-pressed", String(a === "qol"));
+    $("belgiTugma").setAttribute("aria-pressed", String(a === "belgi"));
+    rejim(tana.dala);
+    dalaYoz();
+  }
+  $("qolTugma").onclick = () => asbob("qol");
+  $("belgiTugma").onclick = () => asbob("belgi");
+  document.addEventListener("keydown", (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, select, textarea")) return;
+    const k = e.key.toLowerCase();
+    if (k === "h") asbob("qol");
+    else if (k === "v") asbob("belgi");
+  });
   var yerKaliti = "";
   var yerJavobi = Promise.resolve(null);
   var yerYoz = (y) => {
@@ -482,29 +508,33 @@
   }
   var pastOyna = () => telefon.matches && tana.qadam === "1" ? $("yon").offsetHeight : 0;
   function dalagaMosla() {
-    if (!telefon.matches) dala.dalagaMosla(60);
-    else if (tana.qadam === "1") dala.dalagaMosla(60, pastOyna());
+    if (!telefon.matches) dala.dalagaMosla(60, 0, 50);
+    else if (tana.qadam === "1") dala.dalagaMosla(60, pastOyna(), 50);
     else dala.dalagaMosla(0, 24);
   }
   new ResizeObserver(() => document.body.style.setProperty("--oyna", `${pastOyna()}px`)).observe($("yon"));
   $("orqaga").onclick = () => dala.qoy(dala.nuqta.slice(0, -1));
-  $("boshidan").onclick = () => dala.qoy([]);
+  $("boshidan").onclick = () => {
+    asbob("belgi");
+    dala.qoy([]);
+  };
   $("tayyor").onclick = () => {
     rejim("tayyor");
-    dalaYoz();
+    asbob("qol");
     void yerTekshir();
     dalagaMosla();
     $("sarlavha1").focus({ preventScroll: true });
   };
   $("ozgartir").onclick = () => {
     rejim("chizish");
-    dalaYoz();
+    asbob("belgi");
   };
   $("boshqaDala").onclick = () => {
     sorov++;
     clearTimeout(kechikish);
     natija = null;
     qadam(1);
+    asbob("belgi");
     dala.qoy([]);
   };
   function gapAyt(matn) {

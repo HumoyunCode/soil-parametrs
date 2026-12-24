@@ -4,7 +4,7 @@
  */
 import * as api from "./api.ts";
 import { dalaTayyor, markaz } from "./geo.ts";
-import { ekinJoyiEmas, gapMatni, gektar, oraliqMatni, sonOqi, vergul, yerMatni } from "./matn.ts";
+import { ekinJoyiEmas, gapMatni, gektar, oraliqMatni, QOL_GAPI, sonOqi, vergul, yerMatni } from "./matn.ts";
 import { ballMatni, csv, guruhla, kirishMatni, labdan, manbalar, maslahatlar, ochiqdan, omilIzohi, omillar, sarlavha, solishtir, unumdorlik } from "./natija.ts";
 import type { EkinKorinishi, Guruh } from "./natija.ts";
 import type { Ekin, ExcelQator, Manba, Natija, Nuqta, Sozlama, YerJavob } from "./turlar.ts";
@@ -34,13 +34,31 @@ function dalaYoz(): void {
   const n = dala.nuqta, tayyor = dalaTayyor(n);
   if (!tayyor) rejim("chizish");
   $("sarlavha1").textContent = tana.dala === "tayyor" ? "Dalangiz belgilandi" : "Dalangizni belgilang";
-  $("gap").textContent = tana.dala === "tayyor" ? `${gektar(n)}. Burchakni surib tuzating` : gapMatni(n);
+  $("gap").textContent = tana.dala === "tayyor"
+    ? `${gektar(n)}. ${tana.asbob === "belgi" ? "Burchakni surib tuzating" : "Tuzatish uchun xaritadagi ko'rsatkichni bosing"}`
+    : tana.asbob === "qol" ? QOL_GAPI : gapMatni(n);
   $("dalaYozuv").textContent = tayyor ? `Dalangiz: ${gektar(n)}` : "Dala belgilanmagan";
   $<HTMLButtonElement>("orqaga").disabled = $<HTMLButtonElement>("boshidan").disabled = n.length === 0;
   $<HTMLButtonElement>("tayyor").disabled = !tayyor;
 }
 
-function rejim(r: "chizish" | "tayyor"): void { tana.dala = r; dala.chizish = r === "chizish"; }
+function rejim(r: "chizish" | "tayyor"): void { tana.dala = r; dala.chizish = r === "chizish" && tana.asbob === "belgi"; }
+
+/** qol: faqat xarita suriladi. belgi: burchak qo'yiladi va suriladi. */
+function asbob(a: "qol" | "belgi"): void {
+  tana.asbob = a;
+  $("qolTugma").setAttribute("aria-pressed", String(a === "qol"));
+  $("belgiTugma").setAttribute("aria-pressed", String(a === "belgi"));
+  rejim(tana.dala as "chizish" | "tayyor");
+  dalaYoz();
+}
+$("qolTugma").onclick = () => asbob("qol");
+$("belgiTugma").onclick = () => asbob("belgi");
+document.addEventListener("keydown", (e) => {
+  if (e.ctrlKey || e.metaKey || e.altKey || (e.target as HTMLElement).closest("input, select, textarea")) return;
+  const k = e.key.toLowerCase();
+  if (k === "h") asbob("qol"); else if (k === "v") asbob("belgi");
+});
 
 let yerKaliti = "", yerJavobi: Promise<YerJavob | null> = Promise.resolve(null);
 const yerYoz = (y: YerJavob | null) => { $("yer").textContent = yerMatni(y); $("yer").hidden = !yerMatni(y); };
@@ -72,17 +90,17 @@ function dalaOzgardi(tugadi: boolean): void {
 const pastOyna = () => (telefon.matches && tana.qadam === "1" ? $("yon").offsetHeight : 0);
 /** Telefonda: 1-qadamda tepada qidiruv, pastda oyna; natijada pastda varaqning yumaloq cheti xaritani yopadi. */
 function dalagaMosla(): void {
-  if (!telefon.matches) dala.dalagaMosla(60);
-  else if (tana.qadam === "1") dala.dalagaMosla(60, pastOyna());
+  if (!telefon.matches) dala.dalagaMosla(60, 0, 50);
+  else if (tana.qadam === "1") dala.dalagaMosla(60, pastOyna(), 50);
   else dala.dalagaMosla(0, 24);
 }
 new ResizeObserver(() => document.body.style.setProperty("--oyna", `${pastOyna()}px`)).observe($("yon"));      // xarita manbasi yozuvi oyna ustida tursin
 
 $("orqaga").onclick = () => dala.qoy(dala.nuqta.slice(0, -1));
-$("boshidan").onclick = () => dala.qoy([]);
-$("tayyor").onclick = () => { rejim("tayyor"); dalaYoz(); void yerTekshir(); dalagaMosla(); $("sarlavha1").focus({ preventScroll: true }); };
-$("ozgartir").onclick = () => { rejim("chizish"); dalaYoz(); };
-$("boshqaDala").onclick = () => { sorov++; clearTimeout(kechikish); natija = null; qadam(1); dala.qoy([]); };
+$("boshidan").onclick = () => { asbob("belgi"); dala.qoy([]); };
+$("tayyor").onclick = () => { rejim("tayyor"); asbob("qol"); void yerTekshir(); dalagaMosla(); $("sarlavha1").focus({ preventScroll: true }); };
+$("ozgartir").onclick = () => { rejim("chizish"); asbob("belgi"); };
+$("boshqaDala").onclick = () => { sorov++; clearTimeout(kechikish); natija = null; qadam(1); asbob("belgi"); dala.qoy([]); };
 
 function gapAyt(matn: string): void {
   const g = $("gap");
