@@ -11,16 +11,19 @@ from functools import lru_cache
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 
+import ekin_tavsiya
 import gibrid_v2
 import gibrid_v2_tavsiya
 from i18n_server import tr
 
 YOL = Path(__file__).resolve().parent / "data" / "laboratoriya.json"
 MAX_BAYT, MAX_OCHILGAN, MAX_QATOR = 1_000_000, 20_000_000, 200
-USTUNLAR = ("Namuna nomi", "Kenglik", "Uzunlik", "pH", "Sho'rlanish (EC), dS/m", "Sho'rlanish turi", "Natriy ulushi (ESP), %")
+USTUNLAR = ("Namuna nomi", "Kenglik", "Uzunlik", "pH", "Sho'rlanish (EC), dS/m", "Sho'rlanish turi", "Natriy ulushi (ESP), %",
+            "Gumus, %", "Mexanik tarkibi")
+ESKI_USTUNLAR = 7        # gumus va mexanik tarkib qo'shilmasidan oldingi shablon ham o'qiladi
 # Excel ro'yxatidagi yozuv -> data/laboratoriya.json kaliti (vergulsiz: Excel ro'yxatida vergul ajratuvchi)
 EXCEL_TURLAR = {"ECe": "ece", "EC 1:1": "1:1", "EC 1:5": "1:5", "Quruq qoldiq %": "quruq", "Bilmayman": "bilmayman"}
-NOMLAR = {"ph": "pH", "ec": "EC", "esp": "ESP"}
+NOMLAR = {"ph": "pH", "ec": "EC", "esp": "ESP", "gumus": "Gumus"}
 
 
 class FaylXato(ValueError):
@@ -32,20 +35,24 @@ def sozlama() -> Dict[str, Any]:
     return json.loads(YOL.read_text(encoding="utf-8"))
 
 
-def tekshir(ph, ec, ec_turi, esp, lang="uz") -> Tuple[Dict[str, Any], List[str]]:
-    """(kirish, xatolar). kirish["ece_oraliq"] - modelga beriladigan ECe [past, yuqori] yoki None."""
+def tekshir(ph, ec, ec_turi, esp, lang="uz", gumus=None, tekstura=None) -> Tuple[Dict[str, Any], List[str]]:
+    """(kirish, xatolar). kirish["ece_oraliq"] - modelga beriladigan ECe [past, yuqori] yoki None.
+    gumus (%) va tekstura (milliy sinf 1-7) ballga kirmaydi: maslahat va ogohlantirish beradi (docs/MODEL.md)."""
     s, xato = sozlama(), []
-    for k, x in (("ph", ph), ("ec", ec), ("esp", esp)):
+    for k, x in (("ph", ph), ("ec", ec), ("esp", esp), ("gumus", gumus)):
         a, b = (0, 100) if k == "ec" and ec_turi == "quruq" else s["chegaralar"][k]     # quruq qoldiq % da
         if x is not None and not a <= x <= b:       # NaN ham shu yerda ushlanadi
             xato.append(tr("lab_oraliq", lang, nom=NOMLAR[k], a=a, b=b))
     if ec_turi not in s["ec_turlari"]:
         return {}, xato + [tr("lab_tur", lang, tur=ec_turi)]
+    if tekstura is not None and tekstura not in ekin_tavsiya.MILLIY_SINF_NOMI:
+        xato.append(tr("lab_tekstura", lang, x=tekstura))
     if ph is None and ec is None:
         xato.append(tr("lab_kerak", lang))
     t = s["ec_turlari"][ec_turi]
     oraliq = None if ec is None or t["koef"] is None else [ec * c for c in t["koef"]]
-    return {"ph": ph, "ec": ec, "ec_turi": ec_turi, "ece_oraliq": oraliq, "esp": esp}, xato
+    return {"ph": ph, "ec": ec, "ec_turi": ec_turi, "ece_oraliq": oraliq, "esp": esp, "gumus": gumus, "tekstura": tekstura,
+            "tekstura_nom": tr(f"tex_{tekstura}", lang) if tekstura in ekin_tavsiya.MILLIY_SINF_NOMI else None}, xato
 
 
 def _eslatmalar(k: Dict[str, Any], iqlim, sinf_farqi: bool, lang: str) -> List[str]:
@@ -74,7 +81,8 @@ def _ekinlar(k: Dict[str, Any], iqlim, lang: str) -> List[Dict[str, Any]]:
     """Ekin ballari. ECe oraliq bo'lsa, ikki chegarada hisoblanadi: qator sho'rroq chegaradan (ehtiyotkor baho),
     oraliq = {"S": [past, yuqori], "sinf": [past, yuqori]}."""
     o = k["ece_oraliq"] or [None, None]
-    ekinlar = gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[1], k["esp"], iqlim, lang=lang)
+    oc = None if k["gumus"] is None else k["gumus"] / 1.724       # gibrid_v2_tavsiya dagi bilan bir xil
+    ekinlar = gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[1], k["esp"], iqlim, oc, k["tekstura"], lang)
     past_ec = {}
     if o[0] != o[1]:
         past_ec = {(e["ekin"], e["takroriy"]): e for e in gibrid_v2_tavsiya.ekinlar_hisobi(k["ph"], o[0], k["esp"], iqlim, lang=lang)}
@@ -113,11 +121,15 @@ def shablon() -> bytes:
     dv = DataValidation(type="list", formula1='"' + ",".join(EXCEL_TURLAR) + '"', allow_blank=True)
     dv.add(f"F2:F{MAX_QATOR + 1}")
     ws.add_data_validation(dv)
+    dt = DataValidation(type="list", formula1='"' + ",".join(ekin_tavsiya.MILLIY_SINF_NOMI.values()) + '"', allow_blank=True)
+    dt.add(f"I2:I{MAX_QATOR + 1}")
+    ws.add_data_validation(dt)
     y = wb.create_sheet("Yordam")
     for m in ("Har qatorga bitta namuna yozing. Bo'sh katak bo'sh qoladi, o'rniga son qo'yilmaydi.",
               "Kenglik va uzunlik bo'sh bo'lsa, xaritada belgilagan dalangiz olinadi.",
               "Sho'rlanish turi tahlil qog'ozida yozilgan bo'ladi. Eng yaxshisi ECe.",
-              "Natriy ulushi (ESP) bo'lmasa, bo'sh qoldiring."):
+              "Natriy ulushi (ESP), gumus yoki mexanik tarkib bo'lmasa, bo'sh qoldiring.",
+              "Gumus va mexanik tarkib ballni o'zgartirmaydi, ular bo'yicha maslahat va ogohlantirish beriladi."):
         y.append([m])
     y.column_dimensions["A"].width = 95
     b = io.BytesIO()
@@ -141,18 +153,34 @@ def _tur(x) -> str:
     return {n.lower(): k for n, k in EXCEL_TURLAR.items()}.get(matn.lower().replace(",", ""), matn)
 
 
+def _tekstura(x) -> Optional[int]:
+    """Mexanik tarkib nomi -> milliy sinf raqami. Noma'lum nom -> ValueError."""
+    if x is None or not str(x).strip():
+        return None
+    matn = str(x).strip().lower().replace("‘", "'").replace("’", "'").replace("ʻ", "'")
+    for k, nom in ekin_tavsiya.MILLIY_SINF_NOMI.items():
+        if nom == matn:
+            return k
+    raise ValueError(x)
+
+
 def _qator(n: int, q: tuple, lang: str) -> Dict[str, Any]:
     xato, son = [], {}
-    for i in (1, 2, 3, 4, 6):
+    for i in (1, 2, 3, 4, 6, 7):
         try:
             son[i] = _son(q[i])
         except ValueError:
             son[i] = None
             xato.append(tr("lab_son", lang, nom=USTUNLAR[i]))
+    try:
+        tekstura = _tekstura(q[8])
+    except ValueError:
+        tekstura = None
+        xato.append(tr("lab_tekstura", lang, x=q[8]))
     kirish = {}
     joy = (son[1], son[2]) if son[1] is not None and son[2] is not None else None
     if not xato:
-        kirish, xato = tekshir(son[3], son[4], _tur(q[5]), son[6], lang)
+        kirish, xato = tekshir(son[3], son[4], _tur(q[5]), son[6], lang, son[7], tekstura)
         if (son[1] is None) != (son[2] is None):
             xato.append(tr("lab_joy", lang))
     return {"qator": n, "nom": str(q[0]).strip() if q[0] is not None else None, "joy": joy, "kirish": kirish, "xato": xato}
@@ -175,7 +203,8 @@ def excel_oqi(b: bytes, lang="uz") -> List[Dict[str, Any]]:
     except Exception as e:  # noqa: BLE001  (buzuq fayl turli xato beradi)
         raise FaylXato(tr("lab_fayl", lang)) from e
     qatorlar = [tuple(q) + (None,) * (n_u - len(q)) for q in qatorlar]
-    if not qatorlar or tuple(str(x or "").strip() for x in qatorlar[0]) != USTUNLAR:
+    bosh = tuple(str(x or "").strip() for x in qatorlar[0]) if qatorlar else ()
+    if bosh not in (USTUNLAR, USTUNLAR[:ESKI_USTUNLAR] + ("",) * (n_u - ESKI_USTUNLAR)):
         raise FaylXato(tr("lab_ustun", lang))
     tola = [(i, q) for i, q in enumerate(qatorlar[1:], 2) if any(x is not None and str(x).strip() for x in q)]
     if not tola:

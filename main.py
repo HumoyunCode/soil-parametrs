@@ -9,7 +9,7 @@ import json
 import os
 import math
 import logging
-from typing import Optional
+from typing import List, Optional, Tuple
 
 from fastapi import Body, FastAPI, Query, HTTPException
 from fastapi.responses import HTMLResponse, FileResponse, Response, StreamingResponse
@@ -24,6 +24,7 @@ import ekin_tavsiya
 import gibrid_tavsiya
 import gibrid_v2_tavsiya
 import laboratoriya
+import yer_qoplami
 from i18n_server import tr, norm_lang, crop_name
 
 # Loglar (masalan ISRIC so'rovi davomiyligi) konsolda ko'rinishi uchun
@@ -451,6 +452,19 @@ def xarita_sozlamasi(response: Response):
     return {"mapbox": _mapbox_kaliti()}
 
 
+class Dala(BaseModel):
+    nuqtalar: List[Tuple[float, float]] = Field(min_length=1, max_length=500)      # [kenglik, uzunlik]
+    lang: str = "uz"
+
+
+@app.post("/api/yer")
+def yer_holati(d: Dala):
+    """Belgilangan dala suv yoki tik yonbag'irga tushganmi (T33). Ball hisoblanmaydi."""
+    if not all(37.0 <= y <= 46.0 and 55.0 <= x <= 74.0 for y, x in d.nuqtalar):
+        raise HTTPException(status_code=422, detail=tr("err_outside", norm_lang(d.lang)))
+    return yer_qoplami.tekshir(d.nuqtalar, norm_lang(d.lang))
+
+
 def _kuzatilgan_iqlim(lat: float, lon: float, lang: str):
     """Tanlangan joyning kuzatilgan mavsumi. Ma'lumot bo'lmasa None (o'rniga taxminiy qiymat qo'yilmaydi)."""
     try:
@@ -470,6 +484,8 @@ class LabKirish(BaseModel):
     ec: Optional[float] = None
     ec_turi: str = "bilmayman"
     esp: Optional[float] = None
+    gumus: Optional[float] = None
+    tekstura: Optional[int] = None
     lang: str = "uz"
 
 
@@ -479,7 +495,7 @@ def lab_hisobi(k: LabKirish):
     lang = norm_lang(k.lang)
     if not is_inside_uzbekistan(k.lon, k.lat):
         raise HTTPException(status_code=422, detail=tr("err_outside", lang))
-    kirish, xato = laboratoriya.tekshir(k.ph, k.ec, k.ec_turi, k.esp, lang)
+    kirish, xato = laboratoriya.tekshir(k.ph, k.ec, k.ec_turi, k.esp, lang, k.gumus, k.tekstura)
     if xato:
         raise HTTPException(status_code=422, detail=". ".join(xato))
     return {"status": "success", "lat": k.lat, "lon": k.lon,

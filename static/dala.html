@@ -13,7 +13,7 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="">
-  <link rel="stylesheet" href="/static/css/dala.css?v=2.1.0">
+  <link rel="stylesheet" href="/static/css/dala.css?v=2.2.0">
 </head>
 <body data-qadam="1" data-dala="chizish" data-korinish="oddiy">
   <header class="bosh">
@@ -44,6 +44,9 @@
       <button type="button" id="labTab" aria-pressed="false">
         <svg width="24" height="24" viewBox="0 0 24 24" class="chiz" aria-hidden="true"><path d="M9 3h6M10 3v6.5L4.8 18a2 2 0 0 0 1.7 3h11a2 2 0 0 0 1.7-3L14 9.5V3M7.5 15h9"/></svg>Laboratoriya</button>
     </div>
+
+    <!-- Dala suv yoki tik yonbag'irga tushsa, hamma qadamda ko'rinadi -->
+    <p id="yer" class="yer" role="status" hidden></p>
 
     <!-- 1-qadam -->
     <section class="dala-oyna ustun" aria-label="Dala">
@@ -104,6 +107,30 @@
             <option value="bilmayman" selected>Bilmayman</option>
           </select>
         </div>
+        <div class="maydon" id="espMaydon">
+          <label for="esp">Natriy, %</label>
+          <input id="esp" inputmode="decimal" autocomplete="off" aria-describedby="espIzoh">
+          <span class="mayda" id="espIzoh" data-asl="Qog'ozda: ESP. Bo'lmasa bo'sh qoldiring">Qog'ozda: ESP. Bo'lmasa bo'sh qoldiring</span>
+        </div>
+        <div class="maydon" id="gumusMaydon">
+          <label for="gumus">Gumus, %</label>
+          <input id="gumus" inputmode="decimal" autocomplete="off" aria-describedby="gumusIzoh">
+          <span class="mayda" id="gumusIzoh" data-asl="Bo'lmasa bo'sh qoldiring">Bo'lmasa bo'sh qoldiring</span>
+        </div>
+        <div class="maydon keng">
+          <label for="tekstura">Mexanik tarkibi</label>
+          <select id="tekstura">
+            <option value="" selected>Bilmayman</option>
+            <option value="1">Qum</option>
+            <option value="2">Yengil qumloq</option>
+            <option value="3">Qumloq</option>
+            <option value="4">Yengil qumoq</option>
+            <option value="5">O'rta qumoq</option>
+            <option value="6">Og'ir qumoq</option>
+            <option value="7">Gil</option>
+          </select>
+        </div>
+        <p class="mayda keng">Gumus va mexanik tarkib ballni o'zgartirmaydi, ular bo'yicha maslahat beriladi. Azot, fosfor va kaliy hozircha hisobga olinmaydi.</p>
       </div>
       <button type="submit" id="hisobla" class="asosiy katta">Natijani ko'rish</button>
       <div class="juft">
@@ -188,6 +215,6 @@
 
   <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
-  <script src="/static/js/dala.js?v=2.1.0"></script>
+  <script src="/static/js/dala.js?v=2.2.0"></script>
 </body>
 </html>

@@ -28,6 +28,14 @@ export interface Kirish {
   ec_turi: string;
   ece_oraliq: [number, number] | null;
   esp: number | null;
+  gumus: number | null;
+  tekstura_nom: string | null;
+}
+
+/** Dala suv yoki tik yonbag'irga tushganmi. holat null: ma'lumot yo'q. */
+export interface YerJavob {
+  holat: "suv" | "tog" | "qisman" | "yaroqli" | null;
+  xabar: string | null;
 }
 
 export interface LabJavob {
@@ -70,6 +78,8 @@ export interface Natija {
   ph: number | null;
   ece: [number, number] | null;
   esp: number | null;
+  gumus: number | null;
+  teksturaNomi: string | null;
   tuproqManba: string;
   ecManba: string;
   joy: Nuqta | null;

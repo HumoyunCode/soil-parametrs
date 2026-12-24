@@ -37,6 +37,7 @@ Holatni dasturchi va Claude yangilaydi. Maqola raqamlari faqat T06 dan keyin oli
 | T30 | Maqola: JAMRIS ning 4 rad sababi bo'yicha | — | T27–T29 | rejada | 2026-12-22 |
 | T31 | Nashr etilgan dala tajribalari bilan tekshirish (o'lchangan ECe va hosil) | Claude Code | T26 | hisoblandi: dalil yetarli emas, 8 o'rniga 5 mustaqil tajriba, E1 = 0.601 (0.348–0.848) (`docs/T31_natija.md`); 693 Python + 87 JS test o'tdi. To'ldirish: yana 5 maqola o'qildi, asosiy guruh 5 taligicha qoldi, 1 tasi shartli (BG1), qolganida EC yo'q; 695 Python + 87 JS test o'tdi | 2026-12-22 |
 | T32 | Yangi sayt ko'rinishi, TypeScript (`docs/topshiriqlar/T32_yangi_sayt.md`) | Claude Code | T21 | 1-bosqich tugadi: `/dala` yangi ko'rinishda (ochiq xaritalar va laboratoriya, Oddiy va Ilmiy), manba `frontend/src`; xarita: asosiy Mapbox, zaxira Esri; 714 Python + 87 portal JS + 17 sahifa JS test o'tdi. nomi "Mos ekin". 2-bosqich: `/` endi "Mos ekin", eski portal `/portal` da, Vercel'ga joylandi (https://mosekin.vercel.app); 715 Python + 126 JS test o'tdi. Qolgani: ingliz tili, domen | 2026-12-24 |
+| T33 | Suv va tog'ni aniqlash, laboratoriyaga natriy, gumus va mexanik tarkib (`docs/topshiriqlar/T33_yer_va_xossalar.md`) | Claude Code | T32 | tugadi; ball formulasi o'zgarmadi; 726 Python + 128 JS test o'tdi. Qolgani: azot, fosfor, kaliy (manbali chegara kerak) | 2026-12-24 |
 
 ## T04 uchun buyruqlar (Humoyun ishga tushiradi, bittadan)
 ```

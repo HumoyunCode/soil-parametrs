@@ -14,7 +14,9 @@
   var ochiq = (p) => tavsiya(p, "gibrid_v2");
   var gibridV1 = (p) => tavsiya(p, "gibrid");
   var kosinus = (p) => tavsiya(p, "kosinus");
-  var lab = ([lat, lon], k) => fetch("/api/lab", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat, lon, ...k }) }).then((r) => javob(r));
+  var yubor = (url, d) => fetch(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(d) }).then((r) => javob(r));
+  var lab = ([lat, lon], k) => yubor("/api/lab", { lat, lon, ...k });
+  var yer = (nuqtalar) => yubor("/api/yer", { nuqtalar });
   var excel = (p, f) => fetch("/api/lab/excel?" + new URLSearchParams(joyParam(p)), {
     method: "POST",
     body: f,
@@ -94,6 +96,8 @@
     if (kesishadi(n)) return 'Chiziqlar kesishib qoldi. Burchakni suring yoki "Orqaga" ni bosing';
     return `${gektar(n)}. Yana burchak qo'shing yoki "Tayyor" ni bosing`;
   }
+  var ekinJoyiEmas = (y) => y?.holat === "suv" || y?.holat === "tog";
+  var yerMatni = (y) => !y?.xabar ? "" : ekinJoyiEmas(y) ? `${y.xabar} Bu yerda ekin ekilsa, tuproq tahlilini laboratoriya bo'limida kiriting.` : y.xabar;
   var davrMatni = (davr) => davr.replace(/(\d{4})-(\d{2})/g, "$2.$1").replace(/ - /g, " – ");
 
   // src/natija.ts
@@ -110,6 +114,8 @@
       ph: d.profile.ph,
       ece: ec === null ? null : [ec, ec],
       esp: d.salinity?.esp_0_30 ?? null,
+      gumus: null,
+      teksturaNomi: null,
       tuproqManba: "SoilGrids 2.0, 0–30 sm",
       ecManba: ec === null ? "ma'lumot yo'q" : manba,
       joy
@@ -127,6 +133,8 @@
       ph: k.ph,
       ece: k.ece_oraliq,
       esp: k.esp,
+      gumus: k.gumus,
+      teksturaNomi: k.tekstura_nom,
       tuproqManba: "laboratoriya tahlili",
       ecManba: k.ec === null ? "kiritilmagan" : `${vergul(k.ec, 3)} (${TUR_NOMI[k.ec_turi] ?? k.ec_turi})`,
       joy: d.lat != null && d.lon != null ? [d.lat, d.lon] : joy
@@ -136,6 +144,9 @@
     const r = [];
     if (n.ph !== null) r.push(`pH ${vergul(n.ph, 2)}`);
     if (n.ece !== null) r.push(`sho'rlanish (ECe) ${oraliqMatni(n.ece)}`);
+    if (n.esp !== null) r.push(`natriy ${vergul(n.esp)} %`);
+    if (n.gumus !== null) r.push(`gumus ${vergul(n.gumus, 2)} %`);
+    if (n.teksturaNomi) r.push(n.teksturaNomi);
     return r.length ? r.join(", ") : "Raqamlar hisobga olinmadi";
   }
   var boshHarf = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -232,6 +243,7 @@
       ["Tuproq", n.tuproqManba],
       ["Sho'rlanish", n.ecManba],
       ["Ob-havo", n.davr ? `ERA5-Land, ${davrMatni(n.davr)}` : "ma'lumot yo'q"],
+      ["Suv va qiyalik", "ESA WorldCover 2021; Copernicus DEM GLO-90 (© DLR, Airbus, EU, ESA)"],
       ["Nuqta", n.joy ? n.joy.map((x) => vergul(x, 5)).join("; ") : "belgilanmagan"]
     ];
   }
@@ -416,8 +428,33 @@
     tana.dala = r;
     dala.chizish = r === "chizish";
   }
+  var yerKaliti = "";
+  var yerJavobi = Promise.resolve(null);
+  var yerYoz = (y) => {
+    $("yer").textContent = yerMatni(y);
+    $("yer").hidden = !yerMatni(y);
+  };
+  function yerTekshir() {
+    const k = JSON.stringify(dala.nuqta);
+    if (k !== yerKaliti) {
+      yerKaliti = k;
+      yerJavobi = yer(dala.nuqta).catch(() => null).then((y) => {
+        if (yerKaliti === k) {
+          yerYoz(y);
+          if (!y) yerKaliti = "";
+        }
+        return y;
+      });
+    }
+    return yerJavobi;
+  }
   function dalaOzgardi(tugadi) {
     dalaYoz();
+    if (JSON.stringify(dala.nuqta) !== yerKaliti) {
+      yerKaliti = "";
+      yerYoz(null);
+    }
+    if (tugadi && tana.dala === "tayyor") void yerTekshir();
     if (tugadi && tana.qadam === "3" && natija && natija.manba !== "excel" && dalaTayyor(dala.nuqta)) {
       const m = natija.manba;
       kechiktir(() => {
@@ -437,6 +474,7 @@
   $("tayyor").onclick = () => {
     rejim("tayyor");
     dalaYoz();
+    void yerTekshir();
     dalagaMosla();
     $("sarlavha1").focus({ preventScroll: true });
   };
@@ -533,11 +571,14 @@
     sorov++;
     qadam(1);
   };
+  var MAYDONLAR = ["ph", "ec", "esp", "gumus"];
   var SHKALA = { ph: [4, 10], ec: [0, 16] };
   var qiymat = (id) => sonOqi($(id).value);
   var ecTuri = () => $("ecTuri").value;
   function shkalaSur(id, o) {
-    const s = $(`${id}Shkala`), i = s.firstElementChild, [a, b] = SHKALA[id];
+    const uch = SHKALA[id];
+    if (!uch) return;
+    const s = $(`${id}Shkala`), i = s.firstElementChild, [a, b] = uch;
     s.classList.toggle("bor", o !== null);
     if (!o) return;
     const [p, q] = o.map((x) => Math.max(0, Math.min(100, (x - a) / (b - a) * 100)));
@@ -565,32 +606,32 @@
     return { x, xato };
   }
   function raqamOzgardi() {
-    const p = maydonTekshir("ph"), e = maydonTekshir("ec");
+    const m = MAYDONLAR.map((id) => maydonTekshir(id));
     xatoYoz("");
     clearTimeout(kechikish);
-    if (tana.qadam === "3" && natija?.manba === "lab" && !p.xato && !e.xato && (p.x !== null || e.x !== null)) kechiktir(() => void hisobla("lab", null, true));
+    if (tana.qadam === "3" && natija?.manba === "lab" && m.every((x) => !x.xato) && (m[0].x !== null || m[1].x !== null)) kechiktir(() => void hisobla("lab", null, true));
   }
-  for (const id of ["ph", "ec"]) {
+  for (const id of MAYDONLAR) {
     $(id).oninput = raqamOzgardi;
     $(id).onblur = () => maydonTekshir(id, true);
   }
-  $("ecTuri").onchange = raqamOzgardi;
+  $("ecTuri").onchange = $("tekstura").onchange = raqamOzgardi;
   $("raqamlar").onsubmit = (e) => {
     e.preventDefault();
     clearTimeout(kechikish);
-    const p = maydonTekshir("ph", true), q = maydonTekshir("ec", true);
-    if (p.xato || q.xato) {
-      $(p.xato ? "ph" : "ec").focus();
+    const m = MAYDONLAR.map((id) => maydonTekshir(id, true)), yomon = m.findIndex((x) => x.xato);
+    if (yomon >= 0) {
+      $(MAYDONLAR[yomon]).focus();
       return;
     }
-    if (p.x === null && q.x === null) {
+    if (m[0].x === null && m[1].x === null) {
       xatoYoz("pH yoki sho'rlanishdan kamida bittasini yozing");
       $("ph").focus();
       return;
     }
     void hisobla("lab", $("hisobla"));
   };
-  async function yubor(f, tugma) {
+  async function yubor2(f, tugma) {
     if (!dalaTayyor(dala.nuqta)) {
       qadam(1);
       gapAyt(gapMatni(dala.nuqta));
@@ -617,8 +658,16 @@
       }
     }
   }
-  var hisobla = (manba, tugma, jonli = false) => yubor(async (joy) => {
-    const n = manba === "ochiq" ? ochiqdan(await ochiq(joy), joy) : labdan(await lab(joy, { ph: qiymat("ph"), ec: qiymat("ec"), ec_turi: ecTuri() }), joy, "lab");
+  var hisobla = (manba, tugma, jonli = false) => yubor2(async (joy) => {
+    if (manba === "ochiq" && ekinJoyiEmas(await yerTekshir())) return () => qadam(2);
+    const n = manba === "ochiq" ? ochiqdan(await ochiq(joy), joy) : labdan(await lab(joy, {
+      ph: qiymat("ph"),
+      ec: qiymat("ec"),
+      ec_turi: ecTuri(),
+      esp: qiymat("esp"),
+      gumus: qiymat("gumus"),
+      tekstura: Number($("tekstura").value) || null
+    }), joy, "lab");
     return () => {
       $("namunaMaydon").hidden = true;
       natijaChiz(n);
@@ -729,7 +778,7 @@
     const kir = $("excelFayl"), f = kir.files?.[0];
     kir.value = "";
     if (!f) return;
-    void yubor(async (joy) => {
+    void yubor2(async (joy) => {
       const d = await excel(joy, f);
       return () => {
         qatorlar = d.qatorlar;

@@ -117,6 +117,8 @@ select { font-size: 16px; }
 .juft { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .xato { padding: 12px 14px; border-radius: 12px; background: var(--xato-fon); color: var(--xato-matn); font-size: 15px; font-weight: 600; line-height: 1.45; }
 
+.yer { padding: 14px 16px; border-radius: 12px; background: var(--ogoh); color: var(--ogoh-matn); font-size: 15px; font-weight: 600; line-height: 1.5; }
+
 /* 3-qadam */
 .natija { transition: opacity .2s; }
 .natija.kutish { opacity: .6; }

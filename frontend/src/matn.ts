@@ -1,5 +1,5 @@
 import { kesishadi, maydonGa } from "./geo.ts";
-import type { Nuqta } from "./turlar.ts";
+import type { Nuqta, YerJavob } from "./turlar.ts";
 
 /** "7,9" -> 7.9; bo'sh -> null; son bo'lmasa NaN. */
 export function sonOqi(matn: string): number | null {
@@ -25,6 +25,12 @@ export function gapMatni(n: Nuqta[]): string {
   if (kesishadi(n)) return "Chiziqlar kesishib qoldi. Burchakni suring yoki \"Orqaga\" ni bosing";
   return `${gektar(n)}. Yana burchak qo'shing yoki "Tayyor" ni bosing`;
 }
+
+/** Dalaning ko'p qismi suv yoki tik yonbag'ir: ochiq xaritadan tavsiya berilmaydi, laboratoriya yo'li ochiq qoladi. */
+export const ekinJoyiEmas = (y: YerJavob | null): boolean => y?.holat === "suv" || y?.holat === "tog";
+
+export const yerMatni = (y: YerJavob | null): string =>
+  !y?.xabar ? "" : ekinJoyiEmas(y) ? `${y.xabar} Bu yerda ekin ekilsa, tuproq tahlilini laboratoriya bo'limida kiriting.` : y.xabar;
 
 /** "2025-10 - 2026-09" -> "10.2025 – 09.2026" (qator oxirida bo'linmaydi). */
 export const davrMatni = (davr: string): string =>

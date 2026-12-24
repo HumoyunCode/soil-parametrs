@@ -11,11 +11,20 @@ const ekin = (o) => ({
 });
 const natija = (ekinlar, o) => ({
   manba: "ochiq", ekinlar, eslatmalar: [], davr: "2025-10 - 2026-09", sovuqsizKun: 201, ph: 7.4, ece: [1, 1], esp: 2,
-  tuproqManba: "t", ecManba: "e", joy: [39.85, 64.35], ...o,
+  gumus: null, teksturaNomi: null, tuproqManba: "t", ecManba: "e", joy: [39.85, 64.35], ...o,
 });
 
 const kv = [[41, 65], [41, 65.001], [41.001, 65.001], [41.001, 65]];
 const tests = {
+  "yer: suv va tog'da laboratoriyaga yo'naltiradi, qismanda faqat xabar"() {
+    const m = (holat, xabar) => d.yerMatni({ holat, xabar });
+    assert(m("suv", "Suv.").startsWith("Suv. ") && m("tog", "Tog'.").includes("laboratoriya"));
+    assert.deepStrictEqual([m("qisman", "Q."), m("yaroqli", null), m(null, null), d.yerMatni(null)], ["Q.", "", "", ""]);
+    assert.deepStrictEqual(["suv", "tog", "qisman", "yaroqli", null].map((holat) => d.ekinJoyiEmas({ holat })), [true, true, false, false, false]);
+  },
+  "natija: kiritilgan qo'shimcha xossalar ko'rinadi"() {
+    assert.strictEqual(d.kirishMatni(natija([], { gumus: 1.25, teksturaNomi: "og'ir qumoq" })), "pH 7,4, sho'rlanish (ECe) 1, natriy 2 %, gumus 1,25 %, og'ir qumoq");
+  },
   "xarita: Mapbox manzili va tiniqlik"() {
     const u = d.mapboxUrl("pk.a&b");
     assert(u.includes("/tiles/512/{z}/{x}/{y}{r}?access_token=pk.a%26b"));
@@ -92,7 +101,7 @@ const tests = {
     assert.deepStrictEqual([g[0].sinf, g[0].izohli[0].izoh], ["S3", "yer sho'r; \"Mos\" bo'lishi ham mumkin"]);
     assert.strictEqual(d.ballMatni(e), "56,3\u201383,9 ball, S3\u2013S2");
     assert(/yuqori chegarasi/.test(d.omilIzohi(n, e)));
-    assert.strictEqual(d.kirishMatni(n), "pH 7,4, sho'rlanish (ECe) 4,2\u20138");
+    assert.strictEqual(d.kirishMatni(n), "pH 7,4, sho'rlanish (ECe) 4,2\u20138, natriy 2 %");
   },
   "maslahat: qavs ichi olinadi, hammaga tegishli bo'lmasa ekin yoziladi"() {
     const y = (c) => [`organik modda kam (uglerod 0.56 %, yaxshi daraja ${c} % dan): organik o'g'it foydali`];

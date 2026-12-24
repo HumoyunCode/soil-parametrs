@@ -12,6 +12,7 @@ export function ochiqdan(d: OchiqJavob, joy: Nuqta): Natija {
     eslatmalar: d.iqlim.used ? [...d.warnings] : [d.iqlim.message, ...d.warnings],
     davr: d.iqlim.used && d.iqlim.info ? d.iqlim.info.davr : null, sovuqsizKun: d.iqlim.info?.sovuqsiz_kun ?? null,
     ph: d.profile.ph, ece: ec === null ? null : [ec, ec], esp: d.salinity?.esp_0_30 ?? null,
+    gumus: null, teksturaNomi: null,
     tuproqManba: "SoilGrids 2.0, 0–30 sm", ecManba: ec === null ? "ma'lumot yo'q" : manba, joy,
   };
 }
@@ -22,7 +23,7 @@ export function labdan(d: LabJavob, joy: Nuqta | null, manba: "lab" | "excel"): 
   const k = d.kirish;
   return {
     manba, ekinlar: d.ekinlar, eslatmalar: d.eslatmalar, davr: d.iqlim.used ? d.iqlim.davr : null, sovuqsizKun: null,
-    ph: k.ph, ece: k.ece_oraliq, esp: k.esp, tuproqManba: "laboratoriya tahlili",
+    ph: k.ph, ece: k.ece_oraliq, esp: k.esp, gumus: k.gumus, teksturaNomi: k.tekstura_nom, tuproqManba: "laboratoriya tahlili",
     ecManba: k.ec === null ? "kiritilmagan" : `${vergul(k.ec, 3)} (${TUR_NOMI[k.ec_turi] ?? k.ec_turi})`,
     joy: d.lat != null && d.lon != null ? [d.lat, d.lon] : joy,
   };
@@ -33,6 +34,9 @@ export function kirishMatni(n: Natija): string {
   const r: string[] = [];
   if (n.ph !== null) r.push(`pH ${vergul(n.ph, 2)}`);
   if (n.ece !== null) r.push(`sho'rlanish (ECe) ${oraliqMatni(n.ece)}`);
+  if (n.esp !== null) r.push(`natriy ${vergul(n.esp)} %`);
+  if (n.gumus !== null) r.push(`gumus ${vergul(n.gumus, 2)} %`);
+  if (n.teksturaNomi) r.push(n.teksturaNomi);
   return r.length ? r.join(", ") : "Raqamlar hisobga olinmadi";
 }
 
@@ -139,6 +143,7 @@ export function manbalar(n: Natija): [string, string][] {
   return [
     ["Tuproq", n.tuproqManba], ["Sho'rlanish", n.ecManba],
     ["Ob-havo", n.davr ? `ERA5-Land, ${davrMatni(n.davr)}` : "ma'lumot yo'q"],
+    ["Suv va qiyalik", "ESA WorldCover 2021; Copernicus DEM GLO-90 (© DLR, Airbus, EU, ESA)"],
     ["Nuqta", n.joy ? n.joy.map((x) => vergul(x, 5)).join("; ") : "belgilanmagan"],
   ];
 }

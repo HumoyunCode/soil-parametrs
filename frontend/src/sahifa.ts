@@ -4,10 +4,10 @@
  */
 import * as api from "./api.ts";
 import { dalaTayyor, markaz } from "./geo.ts";
-import { gapMatni, gektar, oraliqMatni, sonOqi } from "./matn.ts";
+import { ekinJoyiEmas, gapMatni, gektar, oraliqMatni, sonOqi, yerMatni } from "./matn.ts";
 import { ballMatni, csv, guruhla, kirishMatni, labdan, manbalar, maslahatlar, ochiqdan, omilIzohi, omillar, sarlavha, solishtir } from "./natija.ts";
 import type { EkinKorinishi, Guruh } from "./natija.ts";
-import type { Ekin, ExcelQator, Manba, Natija, Nuqta, Sozlama } from "./turlar.ts";
+import type { Ekin, ExcelQator, Manba, Natija, Nuqta, Sozlama, YerJavob } from "./turlar.ts";
 import { DalaXaritasi } from "./xarita.ts";
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => document.getElementById(id) as T;
@@ -42,8 +42,26 @@ function dalaYoz(): void {
 
 function rejim(r: "chizish" | "tayyor"): void { tana.dala = r; dala.chizish = r === "chizish"; }
 
+let yerKaliti = "", yerJavobi: Promise<YerJavob | null> = Promise.resolve(null);
+const yerYoz = (y: YerJavob | null) => { $("yer").textContent = yerMatni(y); $("yer").hidden = !yerMatni(y); };
+
+/** Dala suv yoki tog'ga tushganini serverdan so'raydi (bir dala uchun bir marta). Javob kelmasa null: hisob to'xtamaydi. */
+function yerTekshir(): Promise<YerJavob | null> {
+  const k = JSON.stringify(dala.nuqta);
+  if (k !== yerKaliti) {
+    yerKaliti = k;
+    yerJavobi = api.yer(dala.nuqta).catch(() => null).then((y) => {
+      if (yerKaliti === k) { yerYoz(y); if (!y) yerKaliti = ""; }
+      return y;
+    });
+  }
+  return yerJavobi;
+}
+
 function dalaOzgardi(tugadi: boolean): void {
   dalaYoz();
+  if (JSON.stringify(dala.nuqta) !== yerKaliti) { yerKaliti = ""; yerYoz(null); }
+  if (tugadi && tana.dala === "tayyor") void yerTekshir();
   // Kompyuterda natija xarita yonida turadi: dala o'zgarsa natija ham yangilanadi
   if (tugadi && tana.qadam === "3" && natija && natija.manba !== "excel" && dalaTayyor(dala.nuqta)) {
     const m = natija.manba;
@@ -62,7 +80,7 @@ new ResizeObserver(() => document.body.style.setProperty("--oyna", `${pastOyna()
 
 $("orqaga").onclick = () => dala.qoy(dala.nuqta.slice(0, -1));
 $("boshidan").onclick = () => dala.qoy([]);
-$("tayyor").onclick = () => { rejim("tayyor"); dalaYoz(); dalagaMosla(); $("sarlavha1").focus({ preventScroll: true }); };
+$("tayyor").onclick = () => { rejim("tayyor"); dalaYoz(); void yerTekshir(); dalagaMosla(); $("sarlavha1").focus({ preventScroll: true }); };
 $("ozgartir").onclick = () => { rejim("chizish"); dalaYoz(); };
 $("boshqaDala").onclick = () => { sorov++; clearTimeout(kechikish); natija = null; qadam(1); dala.qoy([]); };
 
@@ -125,14 +143,17 @@ $("labTugma").onclick = $("labTab").onclick = $("labgaOt").onclick = $("raqamgaQ
 $("dalagaQayt").onclick = $("almashtir").onclick = () => { sorov++; qadam(1); };
 
 /* ------------------------------------------------------------ 2-qadam: laboratoriya raqamlari */
-type Maydon = "ph" | "ec";
-const SHKALA: Record<Maydon, [number, number]> = { ph: [4, 10], ec: [0, 16] };     // shkala uchlari, faqat ko'rinish uchun
+type Maydon = "ph" | "ec" | "esp" | "gumus";
+const MAYDONLAR: Maydon[] = ["ph", "ec", "esp", "gumus"];
+const SHKALA: Partial<Record<Maydon, [number, number]>> = { ph: [4, 10], ec: [0, 16] };     // shkala uchlari, faqat ko'rinish uchun
 const qiymat = (id: Maydon) => sonOqi($<HTMLInputElement>(id).value);
 const ecTuri = () => $<HTMLSelectElement>("ecTuri").value;
 
 /** Oraliq bo'lsa belgi cho'ziladi, null bo'lsa yashirinadi. */
 function shkalaSur(id: Maydon, o: [number, number] | null): void {
-  const s = $(`${id}Shkala`), i = s.firstElementChild as HTMLElement, [a, b] = SHKALA[id];
+  const uch = SHKALA[id];
+  if (!uch) return;
+  const s = $(`${id}Shkala`), i = s.firstElementChild as HTMLElement, [a, b] = uch;
   s.classList.toggle("bor", o !== null);
   if (!o) return;
   const [p, q] = o.map((x) => Math.max(0, Math.min(100, (x - a) / (b - a) * 100)));
@@ -163,21 +184,21 @@ function maydonTekshir(id: Maydon, majbur = false): { x: number | null; xato: st
 }
 
 function raqamOzgardi(): void {
-  const p = maydonTekshir("ph"), e = maydonTekshir("ec");
+  const m = MAYDONLAR.map((id) => maydonTekshir(id));
   xatoYoz("");
   clearTimeout(kechikish);
   // Natija ko'rinib tursa (kompyuter), raqam o'zgarishi bilan natija ham yangilanadi
-  if (tana.qadam === "3" && natija?.manba === "lab" && !p.xato && !e.xato && (p.x !== null || e.x !== null)) kechiktir(() => void hisobla("lab", null, true));
+  if (tana.qadam === "3" && natija?.manba === "lab" && m.every((x) => !x.xato) && (m[0].x !== null || m[1].x !== null)) kechiktir(() => void hisobla("lab", null, true));
 }
-for (const id of ["ph", "ec"] as const) { $(id).oninput = raqamOzgardi; $(id).onblur = () => maydonTekshir(id, true); }
-$("ecTuri").onchange = raqamOzgardi;
+for (const id of MAYDONLAR) { $(id).oninput = raqamOzgardi; $(id).onblur = () => maydonTekshir(id, true); }
+$("ecTuri").onchange = $("tekstura").onchange = raqamOzgardi;
 
 $("raqamlar").onsubmit = (e) => {
   e.preventDefault();
   clearTimeout(kechikish);
-  const p = maydonTekshir("ph", true), q = maydonTekshir("ec", true);
-  if (p.xato || q.xato) { $(p.xato ? "ph" : "ec").focus(); return; }
-  if (p.x === null && q.x === null) { xatoYoz("pH yoki sho'rlanishdan kamida bittasini yozing"); $("ph").focus(); return; }
+  const m = MAYDONLAR.map((id) => maydonTekshir(id, true)), yomon = m.findIndex((x) => x.xato);
+  if (yomon >= 0) { $(MAYDONLAR[yomon]).focus(); return; }
+  if (m[0].x === null && m[1].x === null) { xatoYoz("pH yoki sho'rlanishdan kamida bittasini yozing"); $("ph").focus(); return; }
   void hisobla("lab", $<HTMLButtonElement>("hisobla"));
 };
 
@@ -202,8 +223,11 @@ async function yubor(f: (joy: Nuqta) => Promise<() => void>, tugma: HTMLButtonEl
 }
 
 const hisobla = (manba: Manba, tugma: HTMLButtonElement | null, jonli = false) => yubor(async (joy) => {
-  const n = manba === "ochiq" ? ochiqdan(await api.ochiq(joy), joy)
-    : labdan(await api.lab(joy, { ph: qiymat("ph"), ec: qiymat("ec"), ec_turi: ecTuri() }), joy, "lab");
+  if (manba === "ochiq" && ekinJoyiEmas(await yerTekshir())) return () => qadam(2);      // sababi #yer da yozilgan
+  const n = manba === "ochiq" ? ochiqdan(await api.ochiq(joy), joy) : labdan(await api.lab(joy, {
+    ph: qiymat("ph"), ec: qiymat("ec"), ec_turi: ecTuri(), esp: qiymat("esp"), gumus: qiymat("gumus"),
+    tekstura: Number($<HTMLSelectElement>("tekstura").value) || null,
+  }), joy, "lab");
   return () => { $("namunaMaydon").hidden = true; natijaChiz(n); if (!jonli) qadam(3); };
 }, tugma);
 
