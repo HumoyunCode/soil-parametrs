@@ -115,6 +115,15 @@ def test_excel_yaroqsiz_fayl():
     assert r.status_code == 200 and r.content[:2] == b"PK"
 
 
+def test_bosh_sahifa_va_eski_portal():
+    bosh = client.get("/")
+    assert bosh.status_code == 200 and "no-cache" in bosh.headers["cache-control"]
+    assert "Mos ekin" in bosh.text and bosh.text == client.get("/dala").text
+    assert 'href="/portal"' in bosh.text
+    portal = client.get("/portal")
+    assert portal.status_code == 200 and "SoilGrids UZ" in portal.text
+
+
 def test_dala_sahifasi_va_js():
     r = client.get("/dala")
     assert r.status_code == 200 and "no-cache" in r.headers["cache-control"]

@@ -184,9 +184,9 @@ def _soilgrids_http_error(e: "soil_service.SoilGridsUnavailable", lang: str = "u
     return HTTPException(status_code=status, detail=detail)
 
 
-@app.get("/", response_class=HTMLResponse)
-async def index():
-    """Bosh sahifani uzatish."""
+@app.get("/portal", response_class=HTMLResponse)
+async def portal():
+    """Eski portal: modellarni taqqoslash uchun qoladi (T32)."""
     html_path = os.path.join(STATIC_DIR, "index.html")
     if os.path.exists(html_path):
         with open(html_path, "r", encoding="utf-8") as f:
@@ -424,9 +424,10 @@ def get_recommendation(
     }
 
 
+@app.get("/")
 @app.get("/dala")
 async def dala_sahifasi():
-    """Dalam sahifasi: dalani belgilash, laboratoriya raqamlari va ekinlar mosligi (T21)."""
+    """Bosh sahifa "Mos ekin" (/dala eski havolalar uchun qoladi): dalani belgilash, laboratoriya raqamlari va ekinlar mosligi (T21)."""
     return FileResponse(os.path.join(STATIC_DIR, "dala.html"), media_type="text/html")
 
 

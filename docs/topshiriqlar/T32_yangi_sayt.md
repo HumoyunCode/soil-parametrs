@@ -11,7 +11,7 @@ Humoyun bilan maketda kelishilgan (2026-12-23). Foydalanuvchi uchun sodda bo'lis
 
 ## Qoidalar
 - Hisob faqat serverda, model va parametrlar o'zgarmaydi.
-- `/` dagi portal bu bosqichda o'zgarmaydi.
+- `/` dagi portal 1-bosqichda o'zgarmaydi (2-bosqichda `/portal` ga ko'chdi).
 - EC oralig'i bo'lsa ekin yomonroq sinfga qo'yiladi va yaxshiroq sinf ham mumkinligi yoziladi.
 - Server bergan shart (masalan, sholi: "faqat suv yetarli bo'lsa") oddiy ko'rinishda ham chiqadi.
 
@@ -19,10 +19,16 @@ Humoyun bilan maketda kelishilgan (2026-12-23). Foydalanuvchi uchun sodda bo'lis
 `npm install`, `npm run tekshir` (turlar), `npm run yig` (yig'ish).
 
 ## Keyingi bosqichlar
-Ingliz tili, `/` ni yangi sahifaga o'tkazish va `app.js` ni ko'chirish, joylash.
+Ingliz tili, `app.js` ni ko'chirish, domenni ulash.
+
+## 2-bosqich (2026-12-24): bosh sahifa va joylash
+- `/` endi "Mos ekin", eski portal `/portal` da. `/dala` ham ishlayveradi.
+- Vercel (Hobby), `HumoyunCode/soil-parametrs`, `main` ga push qilinsa o'zi yangilanadi: https://mosekin.vercel.app
+- Kalit Vercel sozlamasida `MAPBOX_TOKEN` nomi bilan turadi.
+- `vercel.json`: server Frankfurtda (`fra1`). Vashingtonda (`iad1`) bitta tavsiya 13-20 s olgan, tuproq rasterlari esa Yevropadan o'qiladi.
 
 ## Nom (2026-12-23, Humoyun qarori)
-Sayt nomi "Mos ekin", domen `mosekin.uz` (Humoyun band qiladi). Eski portal (`/`) nomi yangi sahifaga o'tkazilganda almashadi.
+Sayt nomi "Mos ekin", domen `mosekin.uz` (Humoyun band qiladi). Eski portal `/portal` da o'z nomi bilan qoldi.
 
 ## Xarita (2026-12-23, Humoyun qarori)
 - Asosiy xarita Mapbox (`satellite-streets-v12`), zaxira Esri. 6 viloyatda bittadan joyda solishtirildi: z17 da ikkalasi ham bor, z18 da Esri 2/6, Mapbox 6/6.
